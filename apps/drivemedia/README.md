@@ -11,14 +11,15 @@
 - Provider capability registry. All provider integrations are explicitly marked unverified; no playback is falsely advertised.
 - Versioned settings model with safe defaults.
 - Fail-closed parked-only gate for driver-visible video output.
-- Node-compatible unit tests at repository root.
+- Read-only vehicle-state adapter subscribed to BMW speed and selector signals; stale or ambiguous signals fail closed.
+- Node-compatible unit tests at repository root (17 development-harness tests).
 
 ## Not implemented yet
 
 - Provider launch and authentication adapters.
 - Actual video stream playback.
 - Local-media filesystem adapter.
-- Vehicle signal binding and MGU display/cluster renderer integration.
+- On-car verification of vehicle signal decoding and MGU display/cluster renderer integration.
 - Final Russian-language RHMI/canvas presentation.
 - On-car packaging and compatibility validation.
 
