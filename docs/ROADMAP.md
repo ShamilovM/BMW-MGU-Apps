@@ -1,79 +1,76 @@
-# Platform Roadmap
+# DriveMedia and BMW MGU Platform Roadmap
 
-**Status:** Initial plan; hybrid architecture selected. Sequence may change after MGU runtime investigation.
+**Product direction:** one integrated Chromium browser shell plus local media library  
+**Target:** BMW G20 330i xDrive 2022 USA / MGU ID7
 
-## Phase 0 — Establish facts
-- [ ] Identify exact MGU hardware/software identifiers and firmware version.
-- [x] Review community-documented BMW OAP/RHMI runtime, Node.js 8-era app packaging and MGU Store workflow.
-- [ ] Verify exact runtime, OAP SDK, package installation path and firmware compatibility on the user's vehicle; browser/WebView remains unassumed.
-- [x] Confirm from MGU Store project documentation that third-party GitHub app sources and app package installation are supported by the community Store.
-- [ ] Validate private-repository access, build execution and update flow with the user's Store installation.
-- [ ] Inventory available OAP interfaces for media playback, permitted service launch, storage, network and vehicle data; confirm each on the target firmware.
-- [ ] Verify whether an OEM-supported instrument-cluster content/display interface exists, and whether reliable Park/vehicle-speed state is available through an authorized source.
-- [ ] Record display/input behavior, codecs, DRM constraints, storage, memory and runtime limits.
-- [ ] Test each requested media provider on the exact MGU: YouTube, Rutube, VK Video, Media Station X and ZONA.
-- [ ] Separate verified facts from community claims and unknowns.
+## Phase 0 — Confirm the target platform
+- [x] Review the community OAP/RHMI runtime, Node.js 8-era app packaging and MGU Store workflow.
+- [x] Identify the MGU Browser project as a candidate Chromium implementation.
+- [ ] Record exact headunit firmware, OAP/Node runtime, processor architecture, available storage, renderer and installed MGU Store/deploy versions.
+- [ ] Verify which OAP/browser/renderer components are installed on the actual G20.
+- [ ] Validate vehicle signal enums and parked-state freshness on the actual car.
+- [ ] Confirm available USB ports and factory media behavior; identify authorized third-party storage APIs separately.
+- [ ] Record available decoder/codec/audio interfaces and actual runtime limits.
 
-**Exit gate:** evidence-backed compatibility report and a minimal app/UI shell launched through a legitimate supported route.
+**Exit gate:** device-specific compatibility report, no guessed SDK/browser/storage APIs.
 
-## Phase 1 — Native MGU foundation
-- [x] Select CommonJS JavaScript compatible with the community-documented Node.js 8-era OAP runtime.
-- [x] Add native MGU app manifest with RHMI home/status screens and settings schema.
-- [x] Add provider registry for YouTube, Rutube, VK Video, Media Station X and ZONA.
-- [x] Add versioned settings model and safe defaults.
-- [x] Add fail-closed parked-only gate and motion-response policy.
-- [x] Add a read-only vehicle-state signal adapter and bind it to the app shell; on-car value/enum validation remains open.
-- [x] Add PC-side Node test runner and GitHub Actions workflow.
-- [x] Add pinned MGU App Kit build bootstrap without bundling BMW's proprietary SDK.
-- [ ] Build a package with the SDK extracted from the target car and validate the generated RHMI screens.
-- [ ] Bind vehicle signals and test app lifecycle, data persistence and resource limits on the car.
-- [ ] Implement Russian-capable canvas/UI navigation and accessibility.
+## Phase 1 — Native DriveMedia foundation (started)
+- [x] Native OAP manifest, home/status screens and settings model.
+- [x] Read-only vehicle-state adapter and fail-closed parked-only gate.
+- [x] Shared browser navigation domain contract and route registry for all five websites.
+- [x] HTTP(S)-only address policy and browser-host interface.
+- [x] Separate read-only media source contracts for USB Mass Storage and phone MTP/PTP.
+- [x] Tests for provider routing, address safety, missing runtime, source isolation and vehicle-state failures.
+- [ ] Build/test with the target car's local donor SDK.
+- [ ] Verify the actual RHMI UI, controller focus and lifecycle on the head unit.
 
-## Phase 2 — DriveMedia media features
-- [ ] Build unified home screen and provider catalog.
-- [ ] Implement the comprehensive Settings center from docs/DRIVEMEDIA_SPEC.md (language, subtitles, quality, audio, playback, appearance, library, accounts, network/cache, accessibility and safety).
-- [ ] Implement provider capability/status model.
-- [ ] Test YouTube, Rutube, VK Video, Media Station X and ZONA separately.
-- [ ] Use official API/SDK/embed or supported browser/deep-link integration where permitted.
-- [ ] Clearly distinguish in-app playback from opening a provider's own experience.
-- [ ] Validate codecs, DRM, authentication/session behavior, focus/navigation and playback controls.
-- [ ] Map every provider setting to verified provider/player capabilities; hide or disable unsupported options.
-- [ ] Implement versioned local preferences, settings migration, reset-to-default and optional opt-in sync.
-- [ ] Implement motion response as Pause or verified Audio-only; visual video on driver-visible displays remains blocked while moving.
-- [ ] Add local media library only through supported storage/media access.
-- [ ] Investigate optional video output to the digital instrument cluster through an OEM-supported interface; implement only as a strictly parked-only mode (transmission in Park and confirmed zero speed).
-- [ ] Require fail-closed behavior: do not start if vehicle-state signals are unavailable, stale or contradictory; stop immediately on movement, exit from Park or loss of the safety-state signal.
-- [ ] Ensure OEM speed, warnings, telltales and driver-assistance information remain unobstructed; otherwise declare cluster video unsupported. No undocumented cluster/CAN injection or safety-interlock bypass.
-- [ ] Handle pause/resume, lifecycle, errors, offline states and unsupported services.
-- [ ] Test performance and thermal/resource behavior on target hardware.
-- [ ] Document installation and rollback.
+## Phase 2 — Integrate the browser as DriveMedia
+- [ ] Pin and audit the selected MGU Browser source and required runtime/engine packages.
+- [ ] Review upstream code, package dependencies, licenses, binary redistribution and runtime security.
+- [ ] Port/fork the native browser frontend and backend into DriveMedia identity, or add an explicit authenticated IPC contract that registers the DriveMedia app UID.
+- [ ] Do not call a private browser socket from an unrelated app or assume undocumented WebView APIs.
+- [ ] Integrate Chromium rendering into DriveMedia's native HMI view and controller input path.
+- [ ] Implement address/search bar, Home, Back, Forward, Reload, Stop, tabs, bookmarks, history and site-data cleanup.
+- [ ] Implement one shared browser profile/session and cookie continuity.
+- [ ] Validate HTTPS certificate checking, site isolation, sandboxing, memory, process lifecycle and error handling.
+- [ ] Confirm ordinary forms, keyboards, popups, fullscreen, focus and iDrive rotary/controller behavior.
+- [ ] PC Preview must exercise the same browser host/IPC contract where possible; iframe-based HTML preview must be labelled a mock, not real Chromium.
 
-## Phase 3 — Read-only vehicle data
-- [ ] Confirm authorized data source and legal/safety constraints.
-- [ ] Implement normalized telemetry models with timestamps and freshness.
-- [ ] Add Diagnostics read-only views.
-- [ ] Add Cluster display prototype only if the runtime permits it.
-- [ ] Test missing, stale, malformed and disconnected data.
-- [ ] For any cluster display prototype, validate OEM display priority and parked-only safety-state transitions; do not use undocumented cluster injection or bypass safety interlocks.
+## Phase 3 — Validate the five services as websites
+- [ ] Open YouTube as a top-level site inside DriveMedia.
+- [ ] Open Rutube as a top-level site inside DriveMedia.
+- [ ] Open VK Видео as a top-level site inside DriveMedia.
+- [ ] Open Media Station X as a top-level site; configure a Start Parameter/JSON portal when needed.
+- [ ] Open ZONA as a top-level site; verify the optional MSX `m.zona.ms` hand-off.
+- [ ] Test each site's own login, search, browsing, video page, ordinary playback, seek, fullscreen and audio.
+- [ ] Verify cookie/session retention on restart and after sleep/wake.
+- [ ] Record each service's failures separately: provider policy, login, browser version, codec, DRM, network, audio focus or MGU renderer.
+- [ ] Do not introduce per-provider API gateways or iframe players as replacements for complete site browsing.
 
-## Phase 4 — Optional cloud services
-- [ ] Decide whether account features are necessary.
-- [ ] Select identity provider and companion-device pairing flow.
-- [ ] Implement backend API, token rotation, revocation and access scopes.
-- [ ] Add privacy controls and data deletion/retention policy.
-- [ ] Keep local app functionality independent from cloud availability.
+## Phase 4 — USB local media
+- [ ] Discover an authorized MGU/OEM API for USB mass-storage volumes. Do not assume mount paths.
+- [ ] Implement read-only enumeration and file streaming for supported volumes.
+- [ ] Test FAT32/exFAT and supported file systems on actual headunit hardware.
+- [ ] Probe real codecs and build a playlist/common-player path.
+- [ ] Handle volume eject/removal during scan or playback.
+- [ ] Add read-only Android MTP and iPhone/BMW media-provider adapters only if supported protocols are available.
+- [ ] Keep USB flash drive and USB-connected phone as separate sources and UI states.
+- [ ] If the target MGU does not expose a supported phone protocol, report it as unsupported instead of root-hacking or assuming mass storage.
 
-## Phase 5 — Comfort and release maturity
-- [ ] Map each proposed feature to a documented capability and permission.
-- [ ] Keep control/write operations out of scope until separately reviewed.
-- [ ] Add compatibility matrix, release signing and artifact verification.
-- [ ] Establish beta testing, crash triage and rollback process.
+## Phase 5 — Playback, audio and safety
+- [ ] Verify Chromium and local-media HTML5/codec playback paths on target firmware.
+- [ ] Verify BMW audio focus/output and clean release on pause, exit, sleep and crash.
+- [ ] Ensure all driver-visible video stops/blank on movement or loss of fresh Park/speed signals.
+- [ ] Verify fail-closed state transitions; no user override.
+- [ ] Cluster video only if an OEM-authorized display route is documented and independently validated.
 
-## Definition of done for each app
+## Phase 6 — Release maturity
+- [ ] Build reproducible MGU Store packages for exact ID7 runtime/architecture.
+- [ ] Validate package signatures/hashes, licenses and dependency versions.
+- [ ] Prepare install, update and rollback instructions.
+- [ ] Run on-car regression suite and publish evidence-backed capability matrix.
+- [ ] Do not claim a provider, USB source or firmware as working without target hardware results.
 
-- Supported MGU firmware/runtime range is stated.
-- Feature uses documented/verified capabilities only.
-- Offline and failure paths are tested.
-- No secrets or sensitive user data are exposed.
-- Build artifact is reproducible and integrity-checked.
-- Installation, update and rollback steps are documented.
+## Definition of done
+
+DriveMedia is complete only when the five provider websites run inside the same DriveMedia app, local USB Mass Storage works through an authorized read-only adapter, phone-over-USB media works through a separately verified protocol adapter, and all playback/safety behaviors pass on the target G20 MGU firmware.
