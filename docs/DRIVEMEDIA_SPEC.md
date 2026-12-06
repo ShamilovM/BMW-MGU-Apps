@@ -82,7 +82,7 @@ DriveMedia media service
   └─ Video decoder → mgu-render video layer (if verified)
 ```
 
-The app and the service exchange structured messages. The HMI never receives provider passwords or long-lived private tokens. Short-lived media URLs, when a provider legitimately supplies them and their use is permitted, remain transient and are never written to normal app settings or logs.
+The app and the service exchange structured messages using a versioned, bounded JSON-lines envelope (`ipc-protocol.js`). The current wire codec validates message type/name/id, caps frames at 64 KiB and supports chunked reads; it does not yet create a socket or authenticate a peer. The HMI never receives provider passwords or long-lived private tokens. Short-lived media URLs, when a provider legitimately supplies them and their use is permitted, remain transient and are never written to normal app settings or logs.
 
 The service should run with the minimum permissions required. Internet requests must use a dedicated least-privilege network identity. Avoid a root-running service when the required MGU deployment model permits an unprivileged daemon. IPC must be restricted to the registered DriveMedia app identity and enforce message size/time limits.
 
@@ -158,7 +158,7 @@ All providers and local media feed the same playback state model:
 - ended;
 - error.
 
-The player service is responsible for:
+The `media-session.js` domain state machine now defines the common lifecycle and normalized snapshots. It is hardware-agnostic and does not itself decode or render media. The player service is responsible for:
 - choosing a rendition supported by the actual decoder and display;
 - short bounded read-ahead buffer (avoid downloading an entire video to flash);
 - start, pause, resume, stop, seek and format/quality change;
