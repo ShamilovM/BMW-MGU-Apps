@@ -95,3 +95,17 @@ For each provider and each MGU firmware, record:
 - audio focus and sleep/wake recovery;
 - result: verified, partially verified, unsupported, or not tested;
 - redacted logs and reproducible steps.
+
+## Implementation update — 2026-12-06
+
+The DriveMedia source branch now contains `apps/drivemedia/provider-connectors.js` with tested URL/embed descriptor builders:
+
+- **YouTube:** accepts a video ID or standard watch, short, shorts or embed URL and builds the official IFrame Player URL. Video catalogue search remains a separate integration and requires a restricted YouTube Data API key. The default `search.list` quota bucket is limited (currently 100 calls/day per project) and should be cached/proxied rather than called on every keystroke.
+- **RUTUBE:** accepts a public or link-only video URL and builds the official `/play/embed/{id}/` URL. The optional `p` access key is preserved. These helpers do not claim a supported public catalogue/search API.
+- **VK Video:** accepts a public `video-<owner>_<id>` URL or an official `video_ext.php` iframe code, preserving `hash` and `hd` when supplied. VK API oEmbed/catalog methods are authorization-dependent; user/service tokens must not be embedded in the app package or browser preview.
+- **Media Station X:** represented as a separate JSON media-page application. It has no built-in content catalogue; a Start Parameter/hosted JSON portal is required.
+- **ZONA:** exposes the official web version and documented MSX Start Parameter `m.zona.ms`. The app must not confuse this hand-off with verified BMW playback.
+
+The standalone PC Browser Preview now has branded service cards, centered icons with the service name directly below, official iframe launch testing for YouTube/RUTUBE/VK Video, MSX/ZONA hand-off buttons, and the same simulated Park-only safety gate. This is a desktop-browser integration proof only. It does not confirm that the target G20 MGU has a usable browser/iframe renderer, provider cookies, required TLS/media codecs, or supported external-launch mechanism.
+
+The next implementation milestone is a capability-checked browser/runtime adapter and provider-specific metadata/search. YouTube and VK catalogue/search need restricted credentials or a secure companion proxy. RUTUBE catalogue search remains blocked until a supported public API or partner interface is confirmed. Never use undocumented/private endpoints to fill this gap.
