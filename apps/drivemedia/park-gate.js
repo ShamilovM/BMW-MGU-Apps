@@ -1,7 +1,7 @@
 'use strict';
 
 var DRIVER_VISIBLE_TARGETS = ['mgu', 'cluster-middle', 'cluster-full'];
-var MAX_SIGNAL_AGE_MS = 1000;
+var MAX_SIGNAL_AGE_MS = 10000;
 var MAX_STATIONARY_SPEED_KPH = 1;
 
 function evaluateVideoAccess(target, vehicleState, now, routeCapabilities) {
@@ -20,8 +20,8 @@ function evaluateVideoAccess(target, vehicleState, now, routeCapabilities) {
     if (caps.oemSupportedDisplayRoute !== true) {
         return { allowed: false, reason: 'oem-display-route-not-verified' };
     }
-    if (typeof state.timestamp !== 'number' || currentTime - state.timestamp > MAX_SIGNAL_AGE_MS ||
-        currentTime < state.timestamp) {
+    if (state.signalFresh === false || typeof state.timestamp !== 'number' ||
+        currentTime - state.timestamp > MAX_SIGNAL_AGE_MS || currentTime < state.timestamp) {
         return { allowed: false, reason: 'vehicle-state-missing-or-stale' };
     }
     if (state.gear !== 'P') {
