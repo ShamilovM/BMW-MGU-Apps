@@ -7,6 +7,7 @@
 - [ ] Verify actual app runtime, browser/WebView engine, package format, installation path and signing requirements.
 - [ ] Determine whether MGU Store supports third-party packages and how it validates them.
 - [ ] Inventory documented APIs for media playback, browser launch, storage, network and vehicle data.
+- [ ] Verify whether an OEM-supported instrument-cluster content/display interface exists, and whether reliable Park/vehicle-speed state is available through an authorized source.
 - [ ] Record display/input behavior, codecs, DRM constraints, storage, memory and runtime limits.
 - [ ] Test each requested media provider on the exact MGU: YouTube, Rutube, VK Video, Media Station X and ZONA.
 - [ ] Separate verified facts from community claims and unknowns.
@@ -32,6 +33,9 @@
 - [ ] Clearly distinguish in-app playback from opening a provider's own experience.
 - [ ] Validate codecs, DRM, authentication/session behavior, focus/navigation and playback controls.
 - [ ] Add local media library only through supported storage/media access.
+- [ ] Investigate optional video output to the digital instrument cluster through an OEM-supported interface; implement only as a strictly parked-only mode (transmission in Park and confirmed zero speed).
+- [ ] Require fail-closed behavior: do not start if vehicle-state signals are unavailable, stale or contradictory; stop immediately on movement, exit from Park or loss of the safety-state signal.
+- [ ] Ensure OEM speed, warnings, telltales and driver-assistance information remain unobstructed; otherwise declare cluster video unsupported. No undocumented cluster/CAN injection or safety-interlock bypass.
 - [ ] Handle pause/resume, lifecycle, errors, offline states and unsupported services.
 - [ ] Test performance and thermal/resource behavior on target hardware.
 - [ ] Document installation and rollback.
@@ -42,6 +46,7 @@
 - [ ] Add Diagnostics read-only views.
 - [ ] Add Cluster display prototype only if the runtime permits it.
 - [ ] Test missing, stale, malformed and disconnected data.
+- [ ] For any cluster display prototype, validate OEM display priority and parked-only safety-state transitions; do not use undocumented cluster injection or bypass safety interlocks.
 
 ## Phase 4 — Optional cloud services
 - [ ] Decide whether account features are necessary.
