@@ -1,11 +1,51 @@
 'use strict';
 
+/*
+ * Provider route metadata is research, not a claim of working support.
+ * Every route remains unverified until tested on the exact MGU firmware.
+ */
 var PROVIDERS = [
-    { id: 'youtube', name: 'YouTube', home: 'https://www.youtube.com' },
-    { id: 'rutube', name: 'Rutube', home: 'https://rutube.ru' },
-    { id: 'vkvideo', name: 'VK Video', home: 'https://vkvideo.ru' },
-    { id: 'msx', name: 'Media Station X', home: 'https://msx.benzac.de' },
-    { id: 'zona', name: 'ZONA', home: 'https://zona.ru' }
+    {
+        id: 'youtube',
+        name: 'YouTube',
+        home: 'https://www.youtube.com',
+        routes: [
+            { id: 'official-iframe', kind: 'browser-embed', reference: 'https://developers.google.com/youtube/iframe_api_reference', requires: ['browser', 'iframe', 'javascript', 'postMessage'], note: 'Official IFrame Player API; never extract raw streams.' }
+        ]
+    },
+    {
+        id: 'rutube',
+        name: 'Rutube',
+        home: 'https://rutube.ru',
+        routes: [
+            { id: 'official-embed', kind: 'browser-embed', reference: 'https://rutube.ru/info/embed/', requires: ['browser', 'iframe', 'javascript', 'postMessage'], note: 'Official /play/embed/{video_id}; public or link-only content; q quality parameter documented.' }
+        ]
+    },
+    {
+        id: 'vkvideo',
+        name: 'VK Video',
+        home: 'https://vkvideo.ru',
+        routes: [
+            { id: 'official-oembed', kind: 'browser-embed', reference: 'https://github.com/VKCOM/vk-api-schema/blob/master/video/methods.json', requires: ['browser', 'iframe', 'vk-api-access'], note: 'VK video.getOembed returns an official player embed.' }
+        ]
+    },
+    {
+        id: 'msx',
+        name: 'Media Station X',
+        home: 'https://msx.benzac.de',
+        routes: [
+            { id: 'official-msx-app', kind: 'separate-web-experience', reference: 'https://msx.benzac.de/', requires: ['msx-compatible-runtime'], note: 'White-label JSON media-page application; not itself a video catalogue or universal stream API.' }
+        ]
+    },
+    {
+        id: 'zona',
+        name: 'ZONA',
+        home: 'https://w1.zona.im',
+        routes: [
+            { id: 'official-web', kind: 'browser-web', reference: 'https://az1.zona.pub/faq', requires: ['browser', 'html5-media'], note: 'Officially documented HTML5 web version; codec/auth/runtime compatibility must be tested.' },
+            { id: 'msx-start', kind: 'separate-web-experience', reference: 'https://az1.zona.pub/faq', requires: ['msx-compatible-runtime'], note: 'ZONA documents an MSX start-parameter route for supported TV platforms.' }
+        ]
+    }
 ];
 
 function getProvider(id) {
@@ -21,7 +61,15 @@ function createUnverifiedCapabilityRecord(id) {
     return {
         providerId: id,
         status: 'unverified',
-        reason: 'Runtime and provider integration have not been tested on the target MGU firmware.',
+        reason: 'Official provider routes are documented, but no route has been validated on the target MGU firmware.',
+        routes: provider.routes.map(function (route) {
+            return {
+                id: route.id,
+                kind: route.kind,
+                status: 'not-tested-on-target-mgu',
+                requires: route.requires.slice()
+            };
+        }),
         supportsExternalLaunch: false,
         supportsInAppPlayback: false,
         supportsAudioTrackSelection: false,
@@ -41,6 +89,7 @@ function listProviders() {
             id: provider.id,
             name: provider.name,
             home: provider.home,
+            routes: provider.routes,
             capability: createUnverifiedCapabilityRecord(provider.id)
         };
     });
