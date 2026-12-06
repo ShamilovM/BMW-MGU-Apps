@@ -41,6 +41,9 @@ function createVehicleState(options) {
         selectionStage: null,
         selectionAt: 0,
         subscriptions: [],
+        listeners: [],
+        watchdog: null,
+        lastEmission: '',
         started: false,
         errors: []
     };
@@ -52,6 +55,7 @@ function createVehicleState(options) {
         if (!isFinite(kph) || kph < 0 || kph > 400) return;
         state.speedKph = kph;
         state.speedAt = now();
+        notify();
     }
 
     function recordGearbox(value) {
@@ -59,6 +63,7 @@ function createVehicleState(options) {
         if (stage === null) return;
         state.gearboxStage = stage;
         state.gearboxAt = now();
+        notify();
     }
 
     function recordSelection(value) {
@@ -66,6 +71,7 @@ function createVehicleState(options) {
         if (stage === null) return;
         state.selectionStage = stage;
         state.selectionAt = now();
+        notify();
     }
 
     function fresh(timestamp, current) {
@@ -107,9 +113,37 @@ function createVehicleState(options) {
         };
     }
 
+    function notify() {
+        var current = snapshot();
+        var signature = JSON.stringify({
+            speedKph: current.speedKph,
+            gear: current.gear,
+            signalFresh: current.signalFresh,
+            reason: current.reason
+        });
+        if (signature === state.lastEmission) return;
+        state.lastEmission = signature;
+        state.listeners.slice().forEach(function (listener) {
+            try { listener(current); } catch (error) { state.errors.push('listener: ' + ((error && error.message) || String(error))); }
+        });
+    }
+
+    function onChange(listener, emitNow) {
+        if (typeof listener !== 'function') throw new Error('Vehicle-state listener must be a function');
+        state.listeners.push(listener);
+        if (emitNow !== false) {
+            try { listener(snapshot()); } catch (error) { state.errors.push('listener: ' + ((error && error.message) || String(error))); }
+        }
+        return function () {
+            var index = state.listeners.indexOf(listener);
+            if (index >= 0) state.listeners.splice(index, 1);
+        };
+    }
+
     function start(signals, log) {
         if (state.started) return Promise.resolve(state);
         state.started = true;
+        state.watchdog = setInterval(notify, 1000);
         if (!signals || typeof signals.watch !== 'function') {
             state.errors.push('Vehicle signal API is unavailable');
             if (log && log.warn) log.warn('DriveMedia vehicle-state: signal API unavailable');
@@ -152,6 +186,9 @@ function createVehicleState(options) {
         var subscriptions = state.subscriptions.slice();
         state.subscriptions.length = 0;
         state.started = false;
+        if (state.watchdog) clearInterval(state.watchdog);
+        state.watchdog = null;
+        state.listeners.length = 0;
         return Promise.all(subscriptions.map(function (subscription) {
             return subscription && typeof subscription.shutdown === 'function' ?
                 Promise.resolve(subscription.shutdown()).catch(function () {}) : Promise.resolve();
@@ -162,6 +199,7 @@ function createVehicleState(options) {
         start: start,
         stop: stop,
         snapshot: snapshot,
+        onChange: onChange,
         recordSpeed: recordSpeed,
         recordGearbox: recordGearbox,
         recordSelection: recordSelection,
