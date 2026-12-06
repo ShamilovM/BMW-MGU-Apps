@@ -1,7 +1,8 @@
 'use strict';
 
 var providers = require('../apps/drivemedia/providers');
-var providerConnectors = require('../apps/drivemedia/provider-connectors');
+var browserPlatform = require('../apps/drivemedia/browser-platform');
+var mediaSources = require('../apps/drivemedia/media-sources');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
 var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
@@ -49,22 +50,29 @@ test('all requested video providers are registered', function () {
     });
 });
 
-test('provider registry records official candidate routes but keeps them unverified', function () {
+test('all provider tiles point to full websites in the shared browser', function () {
+    var expected = {
+        youtube: 'https://www.youtube.com/',
+        rutube: 'https://rutube.ru/',
+        vkvideo: 'https://vkvideo.ru/',
+        msx: 'https://msx.benzac.de/',
+        zona: 'https://w1.zona.im/'
+    };
     providers.PROVIDERS.forEach(function (provider) {
-        truthy(provider.routes && provider.routes.length > 0, 'No route documented for ' + provider.id);
-        var capability = providers.createUnverifiedCapabilityRecord(provider.id);
-        equal(capability.status, 'unverified');
-        capability.routes.forEach(function (route) {
-            equal(route.status, 'not-tested-on-target-mgu');
-        });
+        equal(provider.mode, 'shared-browser');
+        equal(provider.home, expected[provider.id]);
+        equal(provider.routes[0].kind, 'top-level-browser-navigation');
+        equal(provider.routes[0].url, expected[provider.id]);
     });
 });
 
-test('provider features remain disabled until verified', function () {
+test('provider browsing stays pending until the shared Chromium runtime is verified', function () {
     var capability = providers.createUnverifiedCapabilityRecord('youtube');
-    equal(capability.status, 'unverified');
+    equal(capability.status, 'runtime-pending');
+    equal(capability.mode, 'shared-browser');
+    equal(capability.supportsWebsiteBrowsing, false);
     equal(capability.supportsInAppPlayback, false);
-    equal(providers.isCapabilityAvailable(capability, 'supportsInAppPlayback'), false);
+    equal(providers.isCapabilityAvailable(capability, 'supportsWebsiteBrowsing'), false);
 });
 
 test('settings default to Russian and safe playback values', function () {
@@ -266,61 +274,119 @@ test('missing vehicle signal API does not keep a watchdog timer alive', function
 });
 
 
-test('YouTube official embed route accepts standard video URLs and IDs', function () {
-    var fromWatch = providerConnectors.buildEmbed('youtube', 'https://www.youtube.com/watch?v=M7lc1UVf-VE&t=9');
-    var fromShort = providerConnectors.buildEmbed('youtube', 'https://youtu.be/M7lc1UVf-VE');
-    equal(fromWatch.url, 'https://www.youtube.com/embed/M7lc1UVf-VE?playsinline=1&enablejsapi=1');
-    equal(fromShort.videoId, 'M7lc1UVf-VE');
+test('browser address normalizer accepts HTTP and HTTPS and upgrades bare domains', function () {
+    equal(browserPlatform.normalizeAddress('https://rutube.ru/'), 'https://rutube.ru/');
+    equal(browserPlatform.normalizeAddress('example.com'), 'https://example.com/');
+    equal(browserPlatform.normalizeAddress('http://127.0.0.1:8080/test'), 'http://127.0.0.1:8080/test');
 });
 
-test('YouTube connector rejects non-provider domains', function () {
+test('browser address normalizer turns ordinary text into a search', function () {
+    equal(browserPlatform.normalizeAddress('BMW G20 video'), 'https://www.google.com/search?q=BMW%20G20%20video');
+});
+
+test('browser address normalizer blocks executable and local schemes', function () {
+    ['javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,hi', 'vbscript:msgbox(1)'].forEach(function (url) {
+        var rejected = false;
+        try { browserPlatform.normalizeAddress(url); } catch (error) { rejected = error.code === 'UNSUPPORTED_SCHEME'; }
+        equal(rejected, true);
+    });
+});
+
+test('browser adapter opens each service through the same navigate method', function () {
+    var calls = [];
+    var host = {
+        navigate: function (url) { calls.push(url); return Promise.resolve(url); },
+        back: function () { calls.push('back'); },
+        forward: function () { calls.push('forward'); },
+        reload: function () { calls.push('reload'); }
+    };
+    var browser = browserPlatform.createBrowserHost(host);
+    browser.openService('youtube');
+    browser.openService('rutube');
+    browser.openService('vkvideo');
+    browser.openService('msx');
+    browser.openService('zona');
+    equal(calls.length, 5);
+    equal(calls[0], 'https://www.youtube.com/');
+    equal(calls[4], 'https://w1.zona.im/');
+});
+
+test('browser adapter refuses to fake a missing Chromium runtime', function () {
     var rejected = false;
-    try {
-        providerConnectors.buildEmbed('youtube', 'https://notyoutube.example/M7lc1UVf-VE');
-    } catch (error) {
-        rejected = true;
+    try { browserPlatform.createBrowserHost(null); } catch (error) {
+        rejected = error.code === 'BROWSER_RUNTIME_UNAVAILABLE';
     }
     equal(rejected, true);
 });
 
-test('RUTUBE embed route preserves official link-only access key', function () {
-    var result = providerConnectors.buildEmbed(
-        'rutube',
-        'https://rutube.ru/video/caafe83ff1c6ed38d394635b83ece578/?p=IBgzQQrKH4qB1bqm_91x7Q'
-    );
-    equal(result.url, 'https://rutube.ru/play/embed/caafe83ff1c6ed38d394635b83ece578/?p=IBgzQQrKH4qB1bqm_91x7Q');
+test('USB and phone media sources are separate read-only capabilities', function () {
+    var registry = mediaSources.createSourceRegistry({});
+    var sources = registry.describe();
+    equal(sources.length, 2);
+    equal(sources[0].id, 'usb-mass-storage');
+    equal(sources[0].access, 'read-only');
+    equal(sources[1].id, 'usb-phone-mtp');
+    equal(sources[1].transport, 'MTP / PTP / OEM media provider');
+    equal(sources[1].status, 'awaiting-mtp-adapter');
 });
 
-test('VK Video connector accepts official iframe source and preserves hash', function () {
-    var result = providerConnectors.buildEmbed(
-        'vkvideo',
-        '<iframe src="https://vkvideo.ru/video_ext.php?oid=-139157852&amp;id=456239750&amp;hash=d79c769f2d5d3f53&amp;hd=3"></iframe>'
-    );
-    equal(result.url, 'https://vkvideo.ru/video_ext.php?oid=-139157852&id=456239750&hash=d79c769f2d5d3f53&hd=3');
+test('media library filters known audio and video extensions', function () {
+    equal(mediaSources.classifyMedia('movie.mp4'), 'video');
+    equal(mediaSources.classifyMedia('clip.avi'), 'video');
+    equal(mediaSources.classifyMedia('track.mp3'), 'audio');
+    equal(mediaSources.classifyMedia('movie.exe'), null);
+    var normalized = mediaSources.normalizeMediaItem({
+        id: 'item-1',
+        name: 'movie.mp4',
+        sizeBytes: 1200,
+        handle: { opaque: true }
+    }, 'usb-mass-storage');
+    equal(normalized.mediaType, 'video');
+    equal(normalized.access, 'read-only');
+    equal(normalized.sourceId, 'usb-mass-storage');
 });
 
-test('VK Video connector accepts public video links without inventing a hash', function () {
-    var result = providerConnectors.buildEmbed('vkvideo', 'https://vkvideo.ru/video-139157852_456239750');
-    equal(result.url, 'https://vkvideo.ru/video_ext.php?oid=-139157852&id=456239750');
-    truthy(result.note);
+test('USB sources fail clearly when an MGU adapter is unavailable', function () {
+    var registry = mediaSources.createSourceRegistry({});
+    return registry.scan('usb-mass-storage').then(function () {
+        throw new Error('Expected USB scan to be unavailable');
+    }, function (error) {
+        equal(error.code, 'MEDIA_SOURCE_UNAVAILABLE');
+    });
 });
 
-test('MSX and ZONA expose official app hand-off instructions, not fake native playback', function () {
-    var msx = providerConnectors.getLaunchInfo('msx');
-    var zona = providerConnectors.getLaunchInfo('zona');
-    equal(msx.mode, 'separate-application');
-    equal(zona.mode, 'official-web-or-msx');
-    equal(zona.msxStartParameter, 'm.zona.ms');
+test('phone USB MTP reads are isolated behind their own adapter', function () {
+    var calls = [];
+    var adapter = {
+        scanMedia: function (options) {
+            calls.push(options.readOnly);
+            return Promise.resolve([{ id: 'p1', name: 'phone-video.mp4', handle: 'opaque-phone-handle' }]);
+        },
+        openReadStream: function (handle, options) {
+            calls.push(handle);
+            calls.push(options.readOnly);
+            return Promise.resolve({ stream: true });
+        }
+    };
+    var registry = mediaSources.createSourceRegistry({ usbPhoneMtp: adapter });
+    return registry.scan('usb-phone-mtp').then(function (items) {
+        equal(items.length, 1);
+        equal(items[0].sourceId, 'usb-phone-mtp');
+        equal(items[0].access, 'read-only');
+        return registry.open('usb-phone-mtp', items[0]);
+    }).then(function (result) {
+        equal(result.stream, true);
+        equal(calls[0], true);
+        equal(calls[1], 'opaque-phone-handle');
+        equal(calls[2], true);
+    });
 });
 
-test('provider connector rejects unsupported unified-player services', function () {
-    var rejected = false;
-    try {
-        providerConnectors.buildEmbed('msx', 'https://msx.benzac.de');
-    } catch (error) {
-        rejected = true;
-    }
-    equal(rejected, true);
+test('app manifest includes the integrated browser and all five provider shortcuts', function () {
+    var names = appManifest.screens[0].items.map(function (item) { return item[1]; });
+    ['BTN_BROWSER', 'BTN_YOUTUBE', 'BTN_RUTUBE', 'BTN_VKVIDEO', 'BTN_MSX', 'BTN_ZONA', 'BTN_LIBRARY'].forEach(function (name) {
+        truthy(names.indexOf(name) !== -1, 'Missing home action ' + name);
+    });
 });
 
 Promise.all(pending).then(function () {
