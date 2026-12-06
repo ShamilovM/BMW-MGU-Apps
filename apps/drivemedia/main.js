@@ -1,17 +1,18 @@
 'use strict';
 
 /*
- * DriveMedia native MGU entry point.
+ * DriveMedia native MGU shell.
  *
- * The MGU App Kit supplies ./kit/mgu at build time. BMW's oap-sdk is extracted
- * locally from the owner's own head unit and is never committed to this repo.
- * Provider buttons intentionally report "not verified" until a real adapter is
- * implemented and tested on the target firmware.
+ * Product model: one integrated Chromium browser session. Provider tiles are
+ * top-level website shortcuts, not provider-specific iframe/API players.
+ * The current BMW OAP shell does not yet include the separate Chromium browser
+ * runtime required to render these sites; this entry point reports that state
+ * honestly rather than launching a separate external browser or fake player.
  */
 
 var mgu = require('./kit/mgu');
 var providerModel = require('./providers');
-var providerConnectors = require('./provider-connectors');
+var browserPlatform = require('./browser-platform');
 var safety = require('./park-gate');
 var vehicleStateModule = require('./vehicle-state');
 
@@ -25,14 +26,7 @@ mgu.run({
         var log = ctx.log || { info: function () {}, warn: function () {}, error: function () {} };
         var vehicleState = vehicleStateModule.createVehicleState();
         await vehicleState.start(ctx.signals, log);
-        var lastSafetyState = '';
-        vehicleState.onChange(function (snapshot) {
-            var signature = [snapshot.signalFresh, snapshot.gear, snapshot.reason].join(':');
-            if (signature !== lastSafetyState) {
-                lastSafetyState = signature;
-                log.info('vehicle safety state: ' + signature);
-            }
-        }, true);
+
         if (ctx.app && typeof ctx.app.on === 'function') {
             ctx.app.on('shutdown', function () {
                 vehicleState.stop().catch(function (error) {
@@ -43,30 +37,22 @@ mgu.run({
 
         async function showStatus(title, body) {
             await ui.text('STATUS_TITLE', textOr(title, 'DriveMedia'));
-            await ui.text('STATUS_BODY', textOr(body, 'No details available.'));
+            await ui.text('STATUS_BODY', textOr(body, 'Нет дополнительной информации.'));
             await ui.open('STATUS');
         }
 
         function openProvider(id) {
             var provider = providerModel.getProvider(id);
-            if (!provider) {
-                return showStatus('Provider', 'Unknown provider.');
-            }
-            var capability = providerModel.createUnverifiedCapabilityRecord(id);
-            var connection = providerConnectors.getLaunchInfo(id);
-            var message = provider.name + ': official connection route prepared; BMW MGU browser/rendering support is not yet verified.';
-            if (id === 'youtube' || id === 'rutube' || id === 'vkvideo') {
-                message += ' The connector can build an official iframe URL from a video link or embed code. A browser engine with iframe, JavaScript, TLS, media codecs and provider session support is still required.';
-                if (id === 'vkvideo') {
-                    message += ' For restricted VK videos, use the full official embed code including its hash.';
-                }
-            } else if (connection && connection.mode === 'separate-application') {
-                message += ' ' + connection.note + ' Launch URL: ' + connection.url;
-            } else if (connection && connection.mode === 'official-web-or-msx') {
-                message += ' ' + connection.note + ' Web URL: ' + connection.url;
-            }
-            if (capability && capability.supportsInAppPlayback !== true) {
-                message += ' Built-in playback remains disabled until verified on the target firmware.';
+            if (!provider) return showStatus('Сервис', 'Неизвестный видеосервис.');
+            var runtime = providerModel.createUnverifiedCapabilityRecord(id);
+            var message = provider.name + '\n' +
+                'Адрес полного сайта: ' + provider.home + '\n\n' +
+                'DriveMedia должен открыть этот сайт внутри собственного общего Chromium-сеанса. ' +
+                'Интерфейс сервиса, авторизация, поиск и воспроизведение будут выполняться самим сайтом.\n\n' +
+                'Состояние: браузерный runtime ещё не подключён к нативной оболочке DriveMedia. ' +
+                'Отдельное окно браузера или iframe-плеер вместо этого не запускается.';
+            if (runtime && runtime.status !== 'verified') {
+                message += '\n\nПроверка совместимости MGU: ожидает интеграции и теста на целевой прошивке.';
             }
             return showStatus(provider.name, message);
         }
@@ -78,25 +64,40 @@ mgu.run({
         });
 
         ui.onClick('BTN_LIBRARY', function () {
-            return showStatus('Media library', 'Local storage and media-file access are not yet verified on this MGU runtime.');
+            return showStatus(
+                'Медиатека',
+                'Планируются два read-only источника: USB Mass Storage и телефон по USB через MTP/PTP либо штатный media-provider BMW. ' +
+                'Нативный OAP-доступ к томам и телефону ещё не подтверждён; жёсткие пути файловой системы не используются.'
+            );
+        });
+
+        ui.onClick('BTN_BROWSER', function () {
+            return showStatus(
+                'Встроенный браузер DriveMedia',
+                'Единый Chromium-сеанс с адресной строкой, вкладками, историей, закладками, общими cookies и управлением iDrive. ' +
+                'Движок браузера должен быть встроен в DriveMedia, а не запускаться отдельным приложением. Интеграция runtime находится в разработке.'
+            );
         });
 
         ui.onClick('BTN_SAFETY', function () {
             var target = ctx.settings && ctx.settings.get('videoTarget') || 'off';
             var state = vehicleState.snapshot();
             var result = safety.evaluateVideoAccess(target, state, Date.now(), { oemSupportedDisplayRoute: false });
-            var speedText = state.speedKph === null ? 'unknown' : state.speedKph.toFixed(1) + ' km/h';
-            var gearText = state.gear || 'unknown';
-            var message = 'Vehicle state: ' + speedText + ', selector ' + gearText + '. Gate: ' + result.reason + '.';
-            message += ' Driver-visible video is always blocked while moving. Cluster output also requires a verified OEM-supported renderer; that capability is not yet enabled.';
-            return showStatus('Display safety', message);
+            var speedText = state.speedKph === null ? 'неизвестна' : state.speedKph.toFixed(1) + ' км/ч';
+            var gearText = state.gear || 'неизвестно';
+            var message = 'Состояние автомобиля: ' + speedText + ', селектор ' + gearText + '.\n' +
+                'Защита: ' + result.reason + '.\n\n' +
+                'Видео на водительских дисплеях остаётся заблокированным во время движения. ' +
+                'Подключение отдельного браузерного движка не отменяет это ограничение.';
+            return showStatus('Безопасность', message);
         });
 
         ui.onClick('BTN_BACK', function () {
             return ui.open('MAIN');
         });
 
-        log.info('DriveMedia shell started; provider integrations remain unverified.');
+        log.info('DriveMedia shell started; provider websites require the integrated Chromium runtime.');
+        log.info('Browser platform target: ' + browserPlatform.PROVIDERS.length + ' top-level service routes.');
         log.info('Vehicle signal adapter started; initial state: ' + JSON.stringify(vehicleState.snapshot()));
         await ui.open('MAIN');
     }
