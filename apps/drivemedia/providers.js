@@ -1,28 +1,68 @@
 'use strict';
 
 /*
- * Provider catalogue for DriveMedia's single shared Chromium browser.
- * Each tile opens the provider's complete official website as a top-level
- * navigation in the same browser session. Provider-owned UI, login, search,
- * playback and settings remain inside that website.
+ * Native provider registry for DriveMedia.
+ *
+ * The HMI is a custom OAP application (RideTube-style), not a web browser.
+ * Each adapter supplies catalogue/search/details/auth and a permitted playable
+ * media descriptor to the shared DriveMedia player pipeline.
+ *
+ * Capability declarations are intentionally conservative until an adapter
+ * and its playback route have passed target-MGU tests.
  */
 
-var browserPlatform = require('./browser-platform');
-
-var PROVIDERS = browserPlatform.PROVIDERS.map(function (provider) {
-    return {
-        id: provider.id,
-        name: provider.name,
-        home: provider.url,
-        mode: 'shared-browser',
-        routes: [{
-            id: 'top-level-site',
-            kind: 'top-level-browser-navigation',
-            url: provider.url,
-            requires: ['chromium-browser-runtime', 'driveMedia-browser-session']
-        }]
-    };
-});
+var PROVIDERS = [
+    {
+        id: 'youtube',
+        name: 'YouTube',
+        family: 'video-platform',
+        adapter: 'youtube',
+        integration: 'native-provider-adapter',
+        status: 'adapter-not-integrated',
+        discovery: 'rideTube-reference',
+        notes: 'RideTube demonstrates a native HMI client, feed/search client and car-side media service. Its extraction/sign-in implementation is unofficial and needs a separate terms/security review before reuse.'
+    },
+    {
+        id: 'rutube',
+        name: 'Rutube',
+        family: 'video-platform',
+        adapter: 'rutube',
+        integration: 'native-provider-adapter',
+        status: 'extractor-candidate',
+        discovery: 'yt-dlp-extractor-candidate',
+        notes: 'The current yt-dlp extractor index lists Rutube videos, channels, playlists, tags and related routes. Availability must be tested per URL and region.'
+    },
+    {
+        id: 'vkvideo',
+        name: 'VK Видео',
+        family: 'video-platform',
+        adapter: 'vkvideo',
+        integration: 'native-provider-adapter',
+        status: 'extractor-candidate-unstable',
+        discovery: 'yt-dlp-extractor-candidate',
+        notes: 'The current extractor index includes VK video routes, but issue reports include regional/site-specific extractor failures. Treat authentication and playback as unverified.'
+    },
+    {
+        id: 'msx',
+        name: 'Media Station X',
+        family: 'json-media-platform',
+        adapter: 'msx',
+        integration: 'native-msx-json-adapter',
+        status: 'json-adapter-not-integrated',
+        discovery: 'msx-json-api',
+        notes: 'MSX is a JSON-defined media-page platform, not a video catalogue. DriveMedia needs an MSX-compatible menu/content renderer and action resolver that feeds supported media to the shared player.'
+    },
+    {
+        id: 'zona',
+        name: 'ZONA',
+        family: 'online-cinema',
+        adapter: 'zona',
+        integration: 'native-provider-adapter',
+        status: 'provider-api-unverified',
+        discovery: 'provider-specific',
+        notes: 'The official TV help documents the ZONA web route, but no documented public catalogue/playback API or supported yt-dlp extractor is established in this project. A native adapter needs a permitted integration route.'
+    }
+];
 
 function getProvider(id) {
     for (var i = 0; i < PROVIDERS.length; i += 1) {
@@ -31,47 +71,34 @@ function getProvider(id) {
     return null;
 }
 
-function createUnverifiedCapabilityRecord(id) {
+function listProviders() {
+    return PROVIDERS.slice();
+}
+
+function capabilityRecord(id) {
     var provider = getProvider(id);
     if (!provider) return null;
     return {
         providerId: id,
-        status: 'runtime-pending',
-        reason: 'Official website is configured for top-level navigation, but the shared Chromium runtime is not yet integrated into this DriveMedia build.',
-        mode: 'shared-browser',
-        routeStatus: 'not-tested-on-target-mgu',
-        supportsWebsiteBrowsing: false,
-        supportsExternalLaunch: false,
-        supportsInAppPlayback: false,
-        playbackOwner: 'provider-website',
-        supportsProviderLogin: false,
-        supportsProviderSearch: false,
-        supportsProviderPlayback: false,
-        supportsOfflineMode: false
+        status: provider.status,
+        supportsHomeFeed: false,
+        supportsSearch: false,
+        supportsAuthentication: false,
+        supportsVideoPlayback: false,
+        supportsAudioTrackSelection: false,
+        supportsSubtitleSelection: false,
+        supportsQualitySelection: false,
+        supportsResume: false,
+        supportsPlaylists: false,
+        supportsOfflineMode: false,
+        verifiedOnTargetMgu: false,
+        reason: provider.notes
     };
-}
-
-function listProviders() {
-    return PROVIDERS.map(function (provider) {
-        return {
-            id: provider.id,
-            name: provider.name,
-            home: provider.home,
-            mode: provider.mode,
-            routes: provider.routes,
-            capability: createUnverifiedCapabilityRecord(provider.id)
-        };
-    });
-}
-
-function isCapabilityAvailable(record, key) {
-    return !!(record && record.status === 'verified' && record[key] === true);
 }
 
 module.exports = {
     PROVIDERS: PROVIDERS,
     getProvider: getProvider,
     listProviders: listProviders,
-    createUnverifiedCapabilityRecord: createUnverifiedCapabilityRecord,
-    isCapabilityAvailable: isCapabilityAvailable
+    capabilityRecord: capabilityRecord
 };
