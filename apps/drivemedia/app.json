@@ -1,7 +1,7 @@
 {
   "id": "drivemedia",
   "title": "DriveMedia",
-  "description": "Integrated Chromium browser platform for YouTube, Rutube, VK Video, Media Station X and ZONA, plus read-only local media sources where supported.",
+  "description": "Native multi-provider multimedia client for BMW MGU: YouTube, Rutube, VK Видео, Media Station X, ZONA and local USB media.",
   "version": "0.1.0",
   "vendor": "custom",
   "loggingId": "DM01",
@@ -29,11 +29,6 @@
       "items": [
         [
           "tworow",
-          "BTN_BROWSER",
-          "Встроенный браузер"
-        ],
-        [
-          "tworow",
           "BTN_YOUTUBE",
           "YouTube"
         ],
@@ -45,7 +40,7 @@
         [
           "tworow",
           "BTN_VKVIDEO",
-          "VK Video"
+          "VK Видео"
         ],
         [
           "tworow",
@@ -60,17 +55,17 @@
         [
           "tworow",
           "BTN_LIBRARY",
-          "Медиатека: USB / телефон"
+          "USB и локальная медиатека"
         ],
         [
           "tworow",
           "BTN_SAFETY",
-          "Display safety"
+          "Безопасность"
         ],
         [
           "tworow",
           "BTN_SETTINGS",
-          "Settings"
+          "Настройки"
         ]
       ]
     },
