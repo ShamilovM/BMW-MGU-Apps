@@ -11,6 +11,7 @@
 
 var mgu = require('./kit/mgu');
 var providerModel = require('./providers');
+var providerConnectors = require('./provider-connectors');
 var safety = require('./park-gate');
 var vehicleStateModule = require('./vehicle-state');
 
@@ -52,9 +53,20 @@ mgu.run({
                 return showStatus('Provider', 'Unknown provider.');
             }
             var capability = providerModel.createUnverifiedCapabilityRecord(id);
-            var message = provider.name + ': integration is not yet verified on this MGU firmware.';
-            if (capability && capability.supportsExternalLaunch !== true) {
-                message += ' Service launch and in-app playback are disabled until a supported route is confirmed.';
+            var connection = providerConnectors.getLaunchInfo(id);
+            var message = provider.name + ': official connection route prepared; BMW MGU browser/rendering support is not yet verified.';
+            if (id === 'youtube' || id === 'rutube' || id === 'vkvideo') {
+                message += ' The connector can build an official iframe URL from a video link or embed code. A browser engine with iframe, JavaScript, TLS, media codecs and provider session support is still required.';
+                if (id === 'vkvideo') {
+                    message += ' For restricted VK videos, use the full official embed code including its hash.';
+                }
+            } else if (connection && connection.mode === 'separate-application') {
+                message += ' ' + connection.note + ' Launch URL: ' + connection.url;
+            } else if (connection && connection.mode === 'official-web-or-msx') {
+                message += ' ' + connection.note + ' Web URL: ' + connection.url;
+            }
+            if (capability && capability.supportsInAppPlayback !== true) {
+                message += ' Built-in playback remains disabled until verified on the target firmware.';
             }
             return showStatus(provider.name, message);
         }
