@@ -50,6 +50,7 @@ The browser/WebView route is not assumed. BMW's proprietary OAP SDK must be extr
 - [MGU runtime research](docs/MGU_RUNTIME_RESEARCH.md)
 - [Development status](docs/DEVELOPMENT_STATUS.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [Build instructions](apps/drivemedia/README.md)
 
 ## Current status
 
