@@ -21,7 +21,7 @@
 - The app shell is not yet a production media player.
 - Provider capability records intentionally remain `unverified`.
 - No browser/WebView launch path is assumed.
-- Vehicle signals are declared in the manifest but not yet bound to the safety gate.
+- Vehicle-state subscriptions are now wired into the shell; their behavior and signal encodings still require confirmation on the exact target car.
 - Cluster video has not been enabled; it requires a compatible OEM-authorized renderer and on-car validation.
 - The exact target firmware, hardware variant and OAP SDK must still be recorded from the car.
 
