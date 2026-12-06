@@ -1,7 +1,7 @@
 'use strict';
 
 var providers = require('../apps/drivemedia/providers');
-var browserPlatform = require('../apps/drivemedia/browser-platform');
+var providerEngineModule = require('../apps/drivemedia/provider-engine');
 var mediaSources = require('../apps/drivemedia/media-sources');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
@@ -50,29 +50,98 @@ test('all requested video providers are registered', function () {
     });
 });
 
-test('all provider tiles point to full websites in the shared browser', function () {
-    var expected = {
-        youtube: 'https://www.youtube.com/',
-        rutube: 'https://rutube.ru/',
-        vkvideo: 'https://vkvideo.ru/',
-        msx: 'https://msx.benzac.de/',
-        zona: 'https://w1.zona.im/'
-    };
+test('provider registry declares five native client adapters, not website launchers', function () {
     providers.PROVIDERS.forEach(function (provider) {
-        equal(provider.mode, 'shared-browser');
-        equal(provider.home, expected[provider.id]);
-        equal(provider.routes[0].kind, 'top-level-browser-navigation');
-        equal(provider.routes[0].url, expected[provider.id]);
+        equal(provider.integration.indexOf('native-') === 0, true);
+        truthy(provider.adapter);
+        truthy(provider.notes);
+    });
+    equal(providers.getProvider('msx').integration, 'native-msx-json-adapter');
+    equal(providers.getProvider('zona').integration, 'native-provider-adapter');
+});
+
+test('providers remain unverified until real native adapters pass target tests', function () {
+    providers.PROVIDERS.forEach(function (provider) {
+        var capability = providers.capabilityRecord(provider.id);
+        equal(capability.verifiedOnTargetMgu, false);
+        equal(capability.supportsVideoPlayback, false);
     });
 });
 
-test('provider browsing stays pending until the shared Chromium runtime is verified', function () {
-    var capability = providers.createUnverifiedCapabilityRecord('youtube');
-    equal(capability.status, 'runtime-pending');
-    equal(capability.mode, 'shared-browser');
-    equal(capability.supportsWebsiteBrowsing, false);
-    equal(capability.supportsInAppPlayback, false);
-    equal(providers.isCapabilityAvailable(capability, 'supportsWebsiteBrowsing'), false);
+test('provider engine rejects absent provider adapters explicitly', function () {
+    var engine = providerEngineModule.createProviderEngine({});
+    return engine.search('youtube', 'cars').then(function () {
+        throw new Error('Expected missing adapter error');
+    }, function (error) {
+        equal(error.code, 'ADAPTER_UNAVAILABLE');
+    });
+});
+
+test('provider engine normalizes native search results', function () {
+    var adapter = {
+        search: function (args) {
+            equal(args.query, 'BMW MGU');
+            return { items: [
+                { id: 'yt-1', title: 'BMW MGU video', channel: 'Channel', thumbnail: 'https://img.example/thumb.jpg', durationSeconds: 120 },
+                { id: '', title: 'Invalid item' },
+                { id: 'unsafe', title: 'Unsafe image', thumbnail: 'http://img.example/a.jpg' }
+            ], nextPage: 'next-2' };
+        }
+    };
+    var engine = providerEngineModule.createProviderEngine({ youtube: adapter });
+    return engine.search('youtube', '  BMW MGU  ').then(function (result) {
+        equal(result.items.length, 2);
+        equal(result.items[0].providerId, 'youtube');
+        equal(result.items[0].title, 'BMW MGU video');
+        equal(result.items[0].thumbnail, 'https://img.example/thumb.jpg');
+        equal(result.items[1].thumbnail, '');
+        equal(result.nextPage, 'next-2');
+    });
+});
+
+test('provider engine rejects empty or too-short search queries', function () {
+    var engine = providerEngineModule.createProviderEngine({ youtube: { search: function () { return []; } } });
+    return engine.search('youtube', 'x').then(function () {
+        throw new Error('Expected invalid query');
+    }, function (error) {
+        equal(error.code, 'INVALID_QUERY');
+    });
+});
+
+test('common player descriptor accepts secure non-DRM media only', function () {
+    var result = providerEngineModule.normalizePlayable({
+        playable: true,
+        drm: false,
+        url: 'https://cdn.example/video.m3u8',
+        mimeType: 'application/vnd.apple.mpegurl',
+        mediaType: 'video',
+        codecs: ['avc1.4d401f', 'mp4a.40.2'],
+        durationSeconds: 123
+    }, 'rutube');
+    equal(result.providerId, 'rutube');
+    equal(result.volatile, true);
+    equal(result.drm, false);
+    equal(result.codecs.length, 2);
+    equal(result.url, 'https://cdn.example/video.m3u8');
+});
+
+test('common player descriptor refuses DRM and non-HTTPS media locations', function () {
+    var drmRejected = false;
+    var urlRejected = false;
+    try {
+        providerEngineModule.normalizePlayable({ playable: true, drm: true, url: 'https://cdn.example/protected' }, 'youtube');
+    } catch (error) { drmRejected = error.code === 'DRM_PROTECTED'; }
+    try {
+        providerEngineModule.normalizePlayable({ playable: true, drm: false, url: 'http://cdn.example/video.mp4' }, 'rutube');
+    } catch (error) { urlRejected = error.code === 'INVALID_MEDIA_URL'; }
+    equal(drmRejected, true);
+    equal(urlRejected, true);
+});
+
+test('MSX is declared as JSON media platform, not a film catalogue', function () {
+    var msx = providers.getProvider('msx');
+    equal(msx.family, 'json-media-platform');
+    equal(msx.discovery, 'msx-json-api');
 });
 
 test('settings default to Russian and safe playback values', function () {
@@ -274,51 +343,6 @@ test('missing vehicle signal API does not keep a watchdog timer alive', function
 });
 
 
-test('browser address normalizer accepts HTTP and HTTPS and upgrades bare domains', function () {
-    equal(browserPlatform.normalizeAddress('https://rutube.ru/'), 'https://rutube.ru/');
-    equal(browserPlatform.normalizeAddress('example.com'), 'https://example.com/');
-    equal(browserPlatform.normalizeAddress('http://127.0.0.1:8080/test'), 'http://127.0.0.1:8080/test');
-});
-
-test('browser address normalizer turns ordinary text into a search', function () {
-    equal(browserPlatform.normalizeAddress('BMW G20 video'), 'https://www.google.com/search?q=BMW%20G20%20video');
-});
-
-test('browser address normalizer blocks executable and local schemes', function () {
-    ['javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,hi', 'vbscript:msgbox(1)'].forEach(function (url) {
-        var rejected = false;
-        try { browserPlatform.normalizeAddress(url); } catch (error) { rejected = error.code === 'UNSUPPORTED_SCHEME'; }
-        equal(rejected, true);
-    });
-});
-
-test('browser adapter opens each service through the same navigate method', function () {
-    var calls = [];
-    var host = {
-        navigate: function (url) { calls.push(url); return Promise.resolve(url); },
-        back: function () { calls.push('back'); },
-        forward: function () { calls.push('forward'); },
-        reload: function () { calls.push('reload'); }
-    };
-    var browser = browserPlatform.createBrowserHost(host);
-    browser.openService('youtube');
-    browser.openService('rutube');
-    browser.openService('vkvideo');
-    browser.openService('msx');
-    browser.openService('zona');
-    equal(calls.length, 5);
-    equal(calls[0], 'https://www.youtube.com/');
-    equal(calls[4], 'https://w1.zona.im/');
-});
-
-test('browser adapter refuses to fake a missing Chromium runtime', function () {
-    var rejected = false;
-    try { browserPlatform.createBrowserHost(null); } catch (error) {
-        rejected = error.code === 'BROWSER_RUNTIME_UNAVAILABLE';
-    }
-    equal(rejected, true);
-});
-
 test('USB and phone media sources are separate read-only capabilities', function () {
     var registry = mediaSources.createSourceRegistry({});
     var sources = registry.describe();
@@ -382,11 +406,12 @@ test('phone USB MTP reads are isolated behind their own adapter', function () {
     });
 });
 
-test('app manifest includes the integrated browser and all five provider shortcuts', function () {
+test('app manifest includes five native service tiles and local library, without a browser tile', function () {
     var names = appManifest.screens[0].items.map(function (item) { return item[1]; });
-    ['BTN_BROWSER', 'BTN_YOUTUBE', 'BTN_RUTUBE', 'BTN_VKVIDEO', 'BTN_MSX', 'BTN_ZONA', 'BTN_LIBRARY'].forEach(function (name) {
+    ['BTN_YOUTUBE', 'BTN_RUTUBE', 'BTN_VKVIDEO', 'BTN_MSX', 'BTN_ZONA', 'BTN_LIBRARY'].forEach(function (name) {
         truthy(names.indexOf(name) !== -1, 'Missing home action ' + name);
     });
+    equal(names.indexOf('BTN_BROWSER'), -1);
 });
 
 Promise.all(pending).then(function () {
