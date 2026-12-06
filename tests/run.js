@@ -87,6 +87,16 @@ test('IPC JSONL protocol decodes bounded messages across chunks', function () {
     equal(messages.length, 1); equal(messages[0].name, 'player.play'); equal(messages[0].payload.sessionId, 'dm-1');
 });
 
+test('IPC decoder preserves UTF-8 when a multibyte character is split across chunks', function () {
+    var frame = ipcProtocol.encode({ version: 1, type: 'event', name: 'player.status', payload: { title: 'Привет, DriveMedia' } });
+    var bytes = Buffer.from(frame);
+    var split = bytes.indexOf(Buffer.from('р')) + 1;
+    var decoder = ipcProtocol.createDecoder();
+    equal(decoder.push(bytes.slice(0, split)).length, 0);
+    var result = decoder.push(bytes.slice(split));
+    equal(result[0].payload.title, 'Привет, DriveMedia');
+});
+
 test('IPC protocol rejects malformed envelopes and oversized frames', function () {
     var invalid = false;
     try { ipcProtocol.encode({ version: 2, type: 'request', id: 'r1', name: 'player.play' }); }
