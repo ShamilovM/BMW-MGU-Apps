@@ -8,15 +8,26 @@ var appManifest = require('../apps/drivemedia/app.json');
 
 var passed = 0;
 var failed = 0;
+var pending = [];
 
 function test(name, fn) {
     try {
-        fn();
-        passed += 1;
-        process.stdout.write('PASS ' + name + '\n');
+        var result = fn();
+        if (result && typeof result.then === 'function') {
+            pending.push(Promise.resolve(result).then(function () {
+                passed += 1;
+                process.stdout.write('PASS ' + name + '\\n');
+            }, function (error) {
+                failed += 1;
+                process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\\n');
+            }));
+        } else {
+            passed += 1;
+            process.stdout.write('PASS ' + name + '\\n');
+        }
     } catch (error) {
         failed += 1;
-        process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\n');
+        process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\\n');
     }
 }
 
@@ -202,5 +213,47 @@ test('vehicle-state adapter emits state transitions to subscribers', function ()
     unsubscribe();
 });
 
-process.stdout.write('\n' + passed + ' passed, ' + failed + ' failed\n');
-if (failed > 0) process.exit(1);
+
+test('vehicle signal adapter subscribes to BMW fields and shuts down cleanly', function () {
+    var now = 100000;
+    var adapter = vehicleStateModule.createVehicleState({ now: function () { return now; } });
+    var shutdowns = 0;
+    var signalCalls = [];
+    var signals = {
+        watch: function (iface, instance, handlers, log, options) {
+            signalCalls.push({ iface: iface, instance: instance, pollMs: options && options.pollMs });
+            if (iface === 'de.bmw.infotainment.vehicle.Vehicle2') {
+                handlers.statusCarSpeed2({ speedVehicleCentreOfGravity: 0 });
+            } else {
+                handlers.statusGearboxDrive({ statusActualStageDrive: 1 });
+                handlers.DataPowerTrain2({ statusGearSelectionDrive: 3 });
+            }
+            return Promise.resolve({
+                available: true,
+                shutdown: function () { shutdowns += 1; return Promise.resolve(); }
+            });
+        }
+    };
+    return adapter.start(signals).then(function () {
+        equal(signalCalls.length, 2);
+        equal(signalCalls[0].pollMs, 2000);
+        equal(adapter.snapshot().gear, 'P');
+        equal(adapter.snapshot().speedKph, 0);
+        return adapter.stop();
+    }).then(function () {
+        equal(shutdowns, 2);
+    });
+});
+
+test('missing vehicle signal API does not keep a watchdog timer alive', function () {
+    var adapter = vehicleStateModule.createVehicleState({ now: function () { return 100000; } });
+    return adapter.start(null, { warn: function () {} }).then(function () {
+        equal(adapter.snapshot().signalFresh, false);
+        return adapter.stop();
+    });
+});
+
+Promise.all(pending).then(function () {
+    process.stdout.write('\\n' + passed + ' passed, ' + failed + ' failed\\n');
+    if (failed > 0) process.exit(1);
+});
