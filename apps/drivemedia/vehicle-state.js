@@ -143,12 +143,12 @@ function createVehicleState(options) {
     function start(signals, log) {
         if (state.started) return Promise.resolve(state);
         state.started = true;
-        state.watchdog = setInterval(notify, 1000);
         if (!signals || typeof signals.watch !== 'function') {
             state.errors.push('Vehicle signal API is unavailable');
             if (log && log.warn) log.warn('DriveMedia vehicle-state: signal API unavailable');
             return Promise.resolve(state);
         }
+        state.watchdog = setInterval(notify, 1000);
 
         var speedWatch = signals.watch(
             'de.bmw.infotainment.vehicle.Vehicle2',
