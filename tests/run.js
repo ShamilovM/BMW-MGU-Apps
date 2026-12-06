@@ -5,6 +5,7 @@ var providerEngineModule = require('../apps/drivemedia/provider-engine');
 var msxJson = require('../apps/drivemedia/msx-json');
 var mediaSources = require('../apps/drivemedia/media-sources');
 var mediaSessionModule = require('../apps/drivemedia/media-session');
+var mediaControllerModule = require('../apps/drivemedia/media-controller');
 var ipcProtocol = require('../apps/drivemedia/ipc-protocol');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
@@ -45,6 +46,31 @@ function equal(actual, expected, message) {
 function truthy(value, message) {
     if (!value) throw new Error(message || 'Expected a truthy value');
 }
+
+test('media controller blocks video when no verified safety policy is supplied', function () {
+    var controller = mediaControllerModule.createMediaController({ adapter: { open: function () {}, play: function () {} } });
+    return controller.load({ playable: true, url: 'https://cdn.example/v.mp4', mediaType: 'video' }, { title: 'Blocked' }).then(function () {
+        throw new Error('Expected video safety block');
+    }, function (error) { equal(error.code, 'VIDEO_BLOCKED'); });
+});
+
+test('media controller drives one shared audio session through native adapter methods', function () {
+    var calls = [];
+    var adapter = {
+        open: function (request) { calls.push('open:' + request.mediaType); return Promise.resolve(); },
+        play: function () { calls.push('play'); return Promise.resolve(); },
+        pause: function () { calls.push('pause'); return Promise.resolve(); },
+        seek: function (seconds) { calls.push('seek:' + seconds); return Promise.resolve(); },
+        stop: function () { calls.push('stop'); return Promise.resolve(); }
+    };
+    var controller = mediaControllerModule.createMediaController({ adapter: adapter });
+    return controller.load({ playable: true, providerId: 'local', mediaType: 'audio', url: 'https://media.example/song.mp3', durationSeconds: 180 }, { title: 'Audio file' })
+        .then(function () { equal(controller.session.snapshot().state, 'playing'); return controller.pause(); })
+        .then(function () { equal(controller.session.snapshot().state, 'paused'); return controller.resume(); })
+        .then(function () { equal(controller.session.snapshot().state, 'playing'); return controller.seek(30); })
+        .then(function () { equal(controller.session.snapshot().positionSeconds, 30); return controller.stop(); })
+        .then(function () { equal(controller.session.snapshot().state, 'idle'); truthy(calls.indexOf('seek:30') >= 0); });
+});
 
 test('media session follows shared playback lifecycle', function () {
     var session = mediaSessionModule.createMediaSession({ now: function () { return 1000; } });
