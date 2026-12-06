@@ -47,6 +47,7 @@ The browser/WebView route is not assumed. BMW's proprietary OAP SDK must be extr
 - [Proposed API](docs/API.md)
 - [Roadmap](docs/ROADMAP.md)
 - [DriveMedia product and settings specification](docs/DRIVEMEDIA_SPEC.md)
+- [Provider compatibility matrix](docs/PROVIDER_COMPATIBILITY.md)
 - [MGU runtime research](docs/MGU_RUNTIME_RESEARCH.md)
 - [Development status](docs/DEVELOPMENT_STATUS.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
