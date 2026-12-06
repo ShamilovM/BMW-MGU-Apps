@@ -11,6 +11,7 @@
 - [x] Replaced the previous shared-browser registry with five native provider definitions.
 - [x] Added apps/drivemedia/provider-engine.js: provider operation contract, normalized catalogue items, search validation and short-lived playback descriptor checks.
 - [x] Added apps/drivemedia/media-session.js: provider-agnostic playback lifecycle state machine, snapshots, seek/timeline transitions and transient source handling.
+- [x] Added apps/drivemedia/media-controller.js: hardware-agnostic orchestration for load/pause/resume/seek/stop, default-deny video policy and stale async operation protection.
 - [x] Added apps/drivemedia/ipc-protocol.js: bounded versioned JSONL request/response/event framing, strict envelope validation and chunk-safe decoder.
 - [x] Playback descriptor validation rejects DRM-marked content and insecure HTTP URLs.
 - [x] Added apps/drivemedia/msx-json.js: initial parser for MSX native menu/content JSON and basic HTTPS video/audio actions; arbitrary plugin execution is rejected.
@@ -25,7 +26,7 @@
 ## Not complete / not claimed
 
 - No actual provider adapter (YouTube, Rutube, VK Видео, MSX full renderer, ZONA) has been completed.
-- The media-session state machine and IPC wire format are implemented and unit-tested, but no socket transport, service process, player hardware adapter or HMI controller is connected yet.
+- The media-session state machine, media controller and IPC wire format are implemented and covered by unit tests. No socket transport, service process, BMW player hardware adapter or native Player HMI is connected yet.
 - No audio route, MGU video renderer or decoder has been qualified on the target G20.
 - YouTube's unofficial RideTube-style extraction route requires separate terms/security review. RideTube is GPL-3.0-or-later; its source has not been copied into DriveMedia.
 - Rutube and VK extractor support are candidates only; VK has reported extractor instability.
@@ -38,7 +39,7 @@
 
 1. Confirm exact G20 MGU firmware, runtime, renderer, audio interfaces and available decoder libraries.
 2. Bind the versioned JSONL protocol to a verified, permission-restricted local transport and implement peer identity checks, timeouts, cancellation and reconnect.
-3. Connect the media-session state machine to a service lifecycle and a native player adapter; implement bounded buffering, audio focus and the verified video-render bridge.
+3. Implement the native player adapter and connect it to the media controller; add bounded buffering, audio focus and the verified video-render bridge.
 4. Implement one provider at a time, starting only after an authorized/permitted media resolution route is established.
 5. Expand MSX native JSON support and separately qualify the USB/MTP source adapters.
 
