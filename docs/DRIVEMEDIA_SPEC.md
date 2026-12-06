@@ -1,193 +1,186 @@
-# DriveMedia — Product and Settings Specification
+# DriveMedia — Product and Runtime Specification
 
-**Document status:** Proposed product specification, v1.0  
-**Target vehicle:** BMW G20 330i xDrive, model year 2022, USA  
-**Target head unit:** BMW MGU / iDrive 7  
-**Implementation status:** Not implemented; runtime and provider support remain subject to Phase 0 verification.
+**Target:** BMW G20 330i xDrive, model year 2022, USA  
+**Head unit:** MGU / iDrive 7  
+**Product model:** one integrated browser and media platform  
+**Specification revision:** 2.0 — 2026-12-07
 
-## 1. Product objective
+## 1. Product decision
 
-DriveMedia is a customizable multimedia center for the target BMW platform. It brings supported video providers, local media, playback preferences and user-specific settings into one coherent interface.
+DriveMedia is not a collection of five separately implemented video players. It is the **browser shell and media platform** that runs the five complete services inside one application.
 
-Requested providers:
-- YouTube
-- Rutube
-- VK Video
-- Media Station X
-- ZONA
+DriveMedia must contain one shared Chromium browser engine, one browser session and one native iDrive-oriented interface. Tapping a service tile navigates that same browser to the service's complete official website:
 
-The product must clearly distinguish:
-- **Open service:** launch the provider's own supported interface.
-- **Play in DriveMedia:** playback through the common player, only where the provider and platform permit it.
-- **Unavailable:** the target runtime, provider, authentication, codec, DRM, regional policy or installation route does not support the requested mode.
+| Tile | Top-level website |
+|---|---|
+| YouTube | https://www.youtube.com/ |
+| Rutube | https://rutube.ru/ |
+| VK Видео | https://vkvideo.ru/ |
+| Media Station X | https://msx.benzac.de/ |
+| ZONA | https://w1.zona.im/ |
 
-A unified tile/catalog does not imply a unified stream/player or confirmed compatibility.
+The service's own website is responsible for its home screen, catalogue, search, login, account, player and playback controls. DriveMedia must not replace this with a provider-specific iframe, copied player, custom API search page or extracted stream URL.
 
-## 2. Personalization and settings center
+**The product experience should feel like a smart TV's built-in browser:** the user opens DriveMedia, selects a service, and works with its ordinary full-screen web interface without being sent to a different app or a separate external browser window.
 
-The application must have a dedicated **Settings** area accessible from the home screen and during parked playback. Settings should be grouped, searchable where practical, and navigable with the MGU's verified rotary/controller, steering-wheel controls where supported, and touch input where available. Do not design around touch-only interaction.
+Media Station X is a web media-page platform, not a catalogue with its own films. It may show an empty/start screen until a Start Parameter or portal is configured. ZONA can be opened as its own web service; its documented MSX entry point is `m.zona.ms`. These are still opened inside DriveMedia's shared browser session.
 
-### 2.1 Language and region
-- Interface language: System default, Russian, English; additional languages can be added as translations become available.
-- Preferred audio language, in priority order (for example: Russian, English, original).
-- Preferred subtitle language and optional secondary subtitle language.
-- Region/locale for date, time, metadata and provider defaults.
-- Provider language may override the app preference where the provider controls its own interface.
+## 2. Shared browser shell
 
-### 2.2 Subtitles and captions
-- Default subtitles: Off / On / Forced only.
-- Preferred subtitle language and fallback language.
-- Auto-select subtitles when the audio language differs from the preferred language, where supported.
-- Subtitle appearance: text size, font, text color, background color/opacity, outline/shadow and vertical position, where supported.
-- Closed captions / SDH preference, when supplied by the provider.
-- Subtitle synchronization offset, where the playback engine supports it.
-- Indicate when subtitle settings are controlled by the provider and cannot be changed by DriveMedia.
+The browser is one platform capability used by every service. There must not be a separate web engine or independent login/cookie store per provider.
 
-### 2.3 Video quality and picture
-- Quality selection: Auto or a manual cap such as 360p, 480p, 720p, 1080p, 1440p or 2160p, but only when the provider offers that rendition and the display/runtime supports it.
-- Frame-rate preference: Auto / available supported rates.
-- HDR: Auto / Off, only if the display, decoder, provider and runtime report support.
-- Data saver / quality cap for constrained connections.
-- Aspect ratio: Original / Fit / Fill, where supported.
-- Brightness and picture adjustments only where the platform exposes safe controls.
-- Explain that resolution is a maximum preference, not a guarantee; actual quality depends on provider rendition, network, codec, DRM, display and device load.
+### 2.1 Navigation surface
 
-### 2.4 Audio
-- Preferred audio language and track selection, when exposed by the provider/player.
-- Audio-only playback behavior for supported content.
-- Resume audio after an interruption, where supported.
-- Volume normalization or other processing only if available through a supported player; do not override OEM sound settings.
+- Address/search field supporting HTTP(S) addresses and ordinary search terms.
+- Back, Forward, Reload, Stop and Home controls.
+- Tabs, with a clear active-tab focus state.
+- Service shortcuts / home tiles.
+- Bookmarks and favorites.
+- Browsing history with clear-history controls.
+- Download/file chooser integration only where the runtime provides a safe, supported implementation.
+- Error pages for connection failures, unsupported site features, certificate failures and runtime shutdown.
+- Browser profile/session controls: clear site data, sign out through the provider's own UI, and reset the profile.
+- Russian-first native DriveMedia interface; the provider's web site retains its own language/account settings.
 
-### 2.5 Playback behavior
-- Autoplay next item: On / Off.
-- Resume from last position: On / Off.
-- Remember playback position per provider/content item, where permitted.
-- Default playback speed: Normal or provider-supported speed.
-- Seek-button intervals, such as 10 / 15 / 30 seconds, if supported by the player and input device.
-- Skip intro / recap / credits only when the provider exposes those controls.
-- Start page: Home / Last provider / Library.
-- Confirm before leaving a video or clearing playback state, where appropriate.
+### 2.2 One web session
 
-### 2.6 Home screen and appearance
-- Reorder, show or hide provider tiles.
-- Pin favorite providers and library categories.
-- Theme: BMW M dark (default), light, or system, if the display/runtime supports them.
-- Accent color presets, including restrained M-inspired accents.
-- Tile density and information layout.
-- Text size and interface scaling within readable platform limits.
-- Reduce animations / motion effects.
-- High-contrast focus state and clear selected-item outline for rotary navigation.
+All service tiles navigate the same browser engine. Tabs use the same DriveMedia browser profile unless the browser/runtime explicitly isolates a site for security. This permits ordinary website authentication and session continuity where browser cookies and service policies allow it.
 
-### 2.7 Library, favorites and history
-- Enable/disable playback history.
-- Clear individual history entries or clear all history.
-- Clear or retain favorites.
-- Organize local media into categories, only if supported storage access exists.
-- Optional metadata refresh, thumbnails and sorting preferences.
-- Local file access must use authorized platform APIs; no bypass of filesystem sandboxing or DRM.
+DriveMedia must not:
+- collect provider passwords or impersonate provider login forms;
+- copy session cookies between independent apps;
+- bypass CAPTCHA, paywalls, DRM or regional controls;
+- extract hidden/private media URLs or use scraping to reconstruct players;
+- claim offline downloads for provider content without an official permitted route.
 
-### 2.8 Network, cache and storage
-- Network quality profile: Auto / Data saver / High quality.
-- Set cache size limits within available storage.
-- Clear temporary cache.
-- Show storage use and available capacity if the runtime exposes it.
-- Wi-Fi/hotspot preference only where the platform provides the relevant network information.
-- Offline downloads only when explicitly permitted by the provider and supported by its official API/app. No stream extraction or DRM circumvention.
+### 2.3 Provider-owned playback
 
-### 2.9 Accounts and privacy
-- Provider sign-in status and official sign-out action.
-- Do not ask users to enter provider passwords into DriveMedia unless an official documented authorization flow requires it.
-- Clear cached account/session data where the provider and platform permit.
-- Optional local profile settings and child/safe-content filters only where supported by the provider.
-- Privacy controls for history, diagnostics and optional sync.
-- Do not store provider passwords or private API secrets in application settings.
+When the provider site is open, its own player controls the video. DriveMedia supplies the browser, iDrive navigation, safe focus/input routing, window lifecycle, audio integration where supported, and the vehicle safety gate.
 
-### 2.10 Accessibility and input
-- Larger text and high-contrast mode.
-- Reduce motion and minimize animation.
-- Clear focus order and controller-friendly navigation.
-- Configurable seek shortcuts only when input APIs support them.
-- Screen-reader or spoken feedback only if the MGU runtime provides an accessible supported API.
+Do not expose DriveMedia settings such as manual resolution, subtitles, playback speed, quality or audio-track selection as if they controlled the provider. Those options are shown only when the website/player itself offers them or a verified browser API can operate them.
 
-## 3. Provider-specific capability model
+### 2.4 Browser/runtime dependency
 
-Settings must reflect real provider capabilities, not show controls that cannot work.
+A conventional BMW OAP/RHMI screen is not itself a general-purpose web browser. The shared Chromium runtime must be integrated into the DriveMedia app as its rendering and navigation engine. A standalone Browser app installed beside DriveMedia is not sufficient: the experience would still jump to another app, and its private backend does not expose a documented arbitrary cross-app browser API.
 
-For each provider and playback route, expose capability flags such as:
-- supportsInAppPlayback
-- supportsExternalLaunch
-- supportsAudioTrackSelection
-- supportsSubtitleSelection
-- supportsSubtitleStyling
-- supportsManualResolution
-- supportsPlaybackSpeed
-- supportsResume
-- supportsAutoplay
-- supportsOfflineMode
+The current candidate is a reviewed/adapted browser implementation based on the community MGU Browser project. Integration means one of:
+1. port/fork its native browser frontend and runtime as DriveMedia, or
+2. obtain/implement an explicit, authenticated app-to-runtime IPC contract that safely binds the DriveMedia app UID to the browser backend.
 
-If a capability is unavailable, hide or disable its control and explain why. Provider-owned web experiences may have their own settings; DriveMedia must not pretend its preferences control those settings.
+A blind call to another app's private Unix socket is not acceptable. The exact MGU Store runtime, engine package, app UID, renderer, permissions and firmware compatibility must be verified before an on-car build is called functional. See [DRIVEMEDIA_BROWSER_PLATFORM.md](DRIVEMEDIA_BROWSER_PLATFORM.md).
 
-## 4. Driving and display safety policy
+## 3. Media library and external storage
 
-This policy is mandatory and cannot be overridden by a user preference.
+The library combines DriveMedia-managed items and authorized read-only external sources. It uses the same DriveMedia player/rendering pipeline where the platform supports the file's codec and audio route.
 
-### 4.1 While the vehicle is moving
-- Do **not** display moving video on the center display or digital instrument cluster where the image is visible to the driver.
-- Do not add a user switch that bypasses this restriction.
-- Settings may let the user choose the behavior when movement is detected:
-  - **Pause playback**; or
-  - **Continue audio only**, with the video image hidden/stopped, but only if the provider/player and MGU runtime support a reliable audio-only mode.
-- If DriveMedia cannot reliably suppress the video image for a provider or external web handoff, it must pause/exit that playback route before the vehicle is driven. Do not claim a safe audio-only mode unless it is verified.
-- Passenger video may be considered only on a separate, independently verified passenger display that is not visible to or distracting for the driver, and only after platform, OEM and applicable legal requirements are reviewed. This is not assumed to exist on the target G20.
+### 3.1 USB flash drive / USB Mass Storage
 
-### 4.2 Digital instrument cluster
-- Cluster video is a parked-only feature, if an OEM-supported and authorized display interface exists at all.
-- Starting requires confirmed Park (P) and confirmed zero speed from reliable, current vehicle-state signals.
-- If gear/speed/state data is missing, stale, contradictory or lost, do not start; if already playing, stop/blank app video immediately and return the display to the OEM cluster.
-- Leaving Park, movement, or loss of the safety-state signal immediately stops cluster video.
-- OEM speed, warnings, telltales, driver-assistance alerts and other safety information must never be covered, replaced or imitated.
-- No undocumented cluster injection, direct CAN manipulation, coding workaround or safety-interlock bypass.
-- No override switch for video on the cluster while moving. The setting is fixed and visibly marked as safety-protected.
+Intended experience:
+1. Insert a USB storage device into a data-capable vehicle USB port.
+2. DriveMedia detects the volume through an authorized MGU storage/media interface.
+3. The user opens USB Storage in the Library and sees supported video/audio files.
+4. The user selects an item; DriveMedia opens it in the common player.
+5. The source remains read-only. DriveMedia does not alter, move, rename or delete files on the USB device.
 
-### 4.3 Safety settings presented to the user
-The Settings screen may include:
-- **When motion is detected:** Pause / Continue audio only (if verified).
-- **Cluster video:** Parked only — always enforced.
-- **Video while moving on driver-visible displays:** Blocked by safety policy; not user-configurable.
-- A status indicator showing whether vehicle-state monitoring is available and whether cluster mode is currently permitted.
+BMW's vehicle documentation describes USB media support and video formats such as MP4, M4V, AVI, WMV, XVID and H.264. That confirms the factory media system's intended USB playback capability, **not** that a third-party OAP application automatically has permission or an API to enumerate the same files. The app's mount access and decoder pipeline remain to be confirmed on the target MGU.
 
-## 5. Settings persistence and profiles
+### 3.2 Phone connected through USB
 
-- Store preferences locally by default using a platform-supported storage mechanism.
-- Use a versioned settings schema and safe defaults after upgrades or invalid configuration.
-- Allow reset of all settings to defaults.
-- Optional settings sync may be added later through a companion/backend, with explicit opt-in.
-- Do not sync provider credentials or session tokens as ordinary preference data.
-- Settings unsupported on a provider/runtime must degrade gracefully and remain clearly identified.
+A phone connected over USB is a different source from a flash drive:
+- Android commonly exposes files using MTP rather than a raw USB mass-storage block device.
+- iPhone media/file access uses Apple-specific device and media interfaces, or a BMW-provided media integration.
+- The USB data connection alone does not grant arbitrary file-system access to a third-party OAP app.
 
-## 6. Proposed navigation structure
+DriveMedia must support phone media only through a verified MTP/PTP implementation or a documented BMW media-provider API. The adapter must request read-only access and present the files the phone explicitly exposes. It must not pretend that the phone is a normal USB disk, rely on guessed mount paths or require root access to browse the phone.
 
-1. **General** — language, region, startup page.
-2. **Appearance** — theme, accent, tiles, text size, animation.
-3. **Video** — quality, frame rate, aspect ratio, HDR, data saver.
-4. **Subtitles** — language, default state, style, synchronization.
-5. **Audio** — preferred track, audio-only behavior.
-6. **Playback** — autoplay, resume, speed, seek intervals.
-7. **Providers and accounts** — service status, official sign-in/out, provider-specific options.
-8. **Library** — sources, sorting, history, favorites.
-9. **Network and storage** — cache, usage and cleanup.
-10. **Driving safety** — motion response, fixed cluster restrictions and capability status.
-11. **Accessibility** — text, contrast, focus and reduced motion.
-12. **About** — app version, compatibility, licenses, privacy and diagnostics.
+### 3.3 Source states
 
-## 7. Acceptance criteria
+The UI distinguishes:
+- **Ready** — a verified adapter found the source and can enumerate files.
+- **Connected, scanning** — a device is visible but its file list is being read.
+- **Unsupported protocol** — device connected but no supported MGU adapter is available.
+- **No device** — nothing was detected.
+- **Read error** — permissions, I/O or codec errors occurred.
 
-- Settings are grouped, understandable and usable with the verified MGU input methods.
-- Preferences persist across normal app restarts and are migrated safely between schema versions.
-- Language, subtitles, resolution and all other provider-dependent controls reflect actual provider/player capabilities.
-- Manual quality settings never claim a resolution that the provider or decoder cannot deliver.
-- Unsupported features are hidden/disabled with a reason, not simulated.
-- Motion detection follows the mandatory safety policy, and failure of safety-state monitoring blocks visual playback on driver-visible displays.
-- Cluster video cannot be enabled while moving under any user setting.
-- Park-to-Drive, movement detection, stale/missing signals and player handoff are tested before any cluster-video release.
-- The feature is not considered implemented until it has been tested on the exact MGU hardware/firmware and all target providers have been individually validated.
+USB Mass Storage and USB Phone/MTP are separate source adapters and capability flags. Both default to unavailable until a real MGU adapter passes tests.
+
+### 3.4 Local media format and playback
+
+The initial target formats follow the vehicle's documented media formats and the decoders available in the actual runtime. A file extension is not proof that the content codec is supported. DriveMedia reads metadata, checks the real decoder capabilities and reports unsupported codecs without freezing the UI.
+
+The common player provides pause/play, seek, time, source name, media details, next/previous where a playlist exists, and history/resume where file identity can be stored safely.
+
+No writes to USB or phone content. No filesystem path assumptions. No raw DRM circumvention.
+
+## 4. Player and audio
+
+- Provider website playback stays in the website's own HTML5/official player.
+- Local file playback uses a DriveMedia-controlled player when a verified decoder/render/audio pipeline exists.
+- Audio focus is acquired and released through the supported BMW/OAP audio interfaces only.
+- Browser session and local media player must handle pause, route loss, sleep/resume and process shutdown cleanly.
+- No fake capability toggles: audio tracks, subtitles, playback speed, quality and resume are offered only if actually supported.
+
+## 5. iDrive input and HMI
+
+- The native outer interface is optimized for rotary controller focus, press, back, and verified touch input.
+- Web page input is forwarded to the browser engine as ordinary browser events, not reimplemented per provider.
+- Focus cannot become lost behind the website viewport or hidden controls.
+- Back should return through the active website navigation where appropriate; a separate DriveMedia action returns to the service launcher.
+- Text fields use the browser runtime's keyboard/focus integration.
+- The website view must preserve SSL/certificate checking, browser sandboxing and origin isolation.
+
+## 6. Vehicle safety
+
+The existing fail-closed video safety gate remains mandatory. The browser runtime does not make the safety restriction optional.
+
+- No moving video on driver-visible displays while the vehicle is moving.
+- Any unknown, stale, contradictory or lost vehicle state blocks visual playback.
+- A zero speed sample alone is not enough; positive Park confirmation is required for parked-only modes.
+- If an ordinary provider website or external hand-off cannot be paused/hidden reliably on motion, it must be stopped before motion.
+- Cluster video remains unsupported until an OEM-authorized display route is documented and verified.
+- No undocumented cluster injection, CAN writes, coding workaround or safety-interlock bypass.
+
+## 7. Settings and personalization
+
+DriveMedia Settings apply to the DriveMedia shell, browser preferences and local player. The provider's own page continues to own its own player settings.
+
+### Browser
+- Start page and default search engine.
+- Tabs behavior, home page, text size/zoom where browser supports it.
+- History on/off, clear history, clear site data.
+- Browser profile privacy and cookie/site-data cleanup.
+- Download handling and file-size limits.
+- Safe content/certificate settings that cannot disable browser security.
+
+### Appearance and accessibility
+- Russian / English interface.
+- BMW M dark and Graphite themes.
+- Tile order, hide/show services, compact view.
+- Font size, focus contrast, reduced motion and keyboard layout.
+
+### Local media
+- USB Mass Storage visibility and scanning.
+- USB Phone/MTP visibility and scanning (only when adapter verified).
+- Supported format filter, sorting, folders, history and favorites.
+- Resume position, cache/storage use and safe eject status (if exposed by MGU).
+
+### Safety
+- Motion behavior: pause/stop, or audio-only only if tested and the video can be reliably suppressed.
+- No setting to permit video while moving on a driver-visible display.
+
+## 8. Acceptance criteria
+
+DriveMedia is not accepted as a unified media platform until:
+
+1. All five service tiles navigate to the complete websites inside one DriveMedia Chromium session.
+2. No service launches a separate app/window or custom provider iframe as its primary path.
+3. Sign-in, navigation, search and playback work on the site itself for each service, with account/session state retained as intended.
+4. Tabs, back/forward, iDrive controller, keyboard, touch and full-screen behavior are verified on the target MGU firmware.
+5. Browser audio focus and ordinary unprotected HTML5 video are tested on actual vehicle hardware.
+6. USB Mass Storage discovery, read-only enumeration, playback and safe removal are tested.
+7. Android MTP and iPhone/BMW media-provider behavior are separately verified; unsupported devices show a precise reason.
+8. The player decodes actual target file codecs instead of inferring support from extensions.
+9. Vehicle safety gate blocks/ends driver-visible video on unknown or moving state.
+10. A release artifact uses a documented, reproducible runtime dependency with licenses and compatibility checks.
+
+A working PC Browser Preview is only a UI/flow prototype. It is not proof that the DriveMedia native app has a Chromium engine, USB access or in-car website playback.
