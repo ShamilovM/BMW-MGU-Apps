@@ -25,3 +25,18 @@ jobs:
       - name: Validate source manifests
         run: |
           python -c "import json; json.load(open('mgu-repo.json')); json.load(open('apps/drivemedia/app.json'))"
+  mgu-node8-compat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "8.17.0"
+      - name: Verify MGU-era JavaScript syntax and core tests
+        run: |
+          node --check apps/drivemedia/main.js
+          node --check apps/drivemedia/providers.js
+          node --check apps/drivemedia/settings.js
+          node --check apps/drivemedia/park-gate.js
+          node --check apps/drivemedia/vehicle-state.js
+          node tests/run.js
