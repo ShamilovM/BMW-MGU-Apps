@@ -1,29 +1,38 @@
 # Platform Roadmap
 
-**Status:** Initial plan; sequence may change after MGU runtime investigation.
+**Status:** Initial plan; hybrid architecture selected. Sequence may change after MGU runtime investigation.
 
 ## Phase 0 — Establish facts
 - [ ] Identify exact MGU hardware/software identifiers and firmware version.
-- [ ] Verify actual app runtime, package format, installation path and signing requirements.
+- [ ] Verify actual app runtime, browser/WebView engine, package format, installation path and signing requirements.
 - [ ] Determine whether MGU Store supports third-party packages and how it validates them.
-- [ ] Inventory documented APIs for media, storage, network and vehicle data.
-- [ ] Record device storage, memory and runtime constraints.
+- [ ] Inventory documented APIs for media playback, browser launch, storage, network and vehicle data.
+- [ ] Record display/input behavior, codecs, DRM constraints, storage, memory and runtime limits.
+- [ ] Test each requested media provider on the exact MGU: YouTube, Rutube, VK Video, Media Station X and ZONA.
 - [ ] Separate verified facts from community claims and unknowns.
 
-**Exit gate:** a compatibility note with evidence and a minimal app that launches through a legitimate supported route.
+**Exit gate:** evidence-backed compatibility report and a minimal app/UI shell launched through a legitimate supported route.
 
-## Phase 1 — Repository foundation
-- [ ] Define coding language/toolchain based on Phase 0.
+## Phase 1 — Hybrid repository foundation
+- [ ] Define language/toolchain based on Phase 0 findings.
+- [ ] Define domain contracts independent of the MGU UI runtime.
+- [ ] Select web UI framework only if runtime testing supports it.
+- [ ] Add thin MGU shell and adapter interfaces.
 - [ ] Add lint, format, unit-test and build workflows.
 - [ ] Add app manifest/schema and versioning policy.
 - [ ] Implement Platform Core contracts and capability registry.
 - [ ] Add logging/redaction and configuration validation.
-- [ ] Document local development and reproducible build steps.
+- [ ] Document local development and reproducible builds.
 
-## Phase 2 — First vertical slice: RusVideo
-- [ ] Validate media capabilities and supported codecs.
-- [ ] Build a minimal player shell and safe file/media selection.
-- [ ] Handle pause/resume, lifecycle, errors and unsupported media.
+## Phase 2 — Media Hub (working title; final name TBD)
+- [ ] Build unified home screen and provider catalog.
+- [ ] Implement provider capability/status model.
+- [ ] Test YouTube, Rutube, VK Video, Media Station X and ZONA separately.
+- [ ] Use official API/SDK/embed or supported browser/deep-link integration where permitted.
+- [ ] Clearly distinguish in-app playback from opening a provider's own experience.
+- [ ] Validate codecs, DRM, authentication/session behavior, focus/navigation and playback controls.
+- [ ] Add local media library only through supported storage/media access.
+- [ ] Handle pause/resume, lifecycle, errors, offline states and unsupported services.
 - [ ] Test performance and thermal/resource behavior on target hardware.
 - [ ] Document installation and rollback.
 
