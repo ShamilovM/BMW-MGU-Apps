@@ -23,6 +23,8 @@ Each service opens its own native DriveMedia catalogue/search/details section. P
 - Native MGU manifest with five provider tiles, media library, safety and settings.
 - Native provider registry in `providers.js`.
 - Provider orchestration contract in `provider-engine.js`: home/search/details/resolve/auth operations, normalized catalogue items and short-lived HTTPS playback descriptors.
+- Shared player lifecycle state machine in `media-session.js`: prepare/buffer/play/pause/resume/seek/end/error/stop and transient playback request handling.
+- Bounded JSON-lines IPC envelope in `ipc-protocol.js`: versioned request/response/event frames, strict envelope validation, UTF-8 frame-size limits and chunk-safe decoding. Socket binding remains platform-specific and is not yet connected.
 - Playback descriptor validation rejects DRM-marked content and insecure HTTP URLs.
 - Initial native Media Station X parser in `msx-json.js`: JSON menu/content normalization and basic HTTPS video/audio actions; arbitrary plugin execution is intentionally not supported.
 - Local media source contract in `media-sources.js`: separate USB Mass Storage and USB Phone MTP/PTP sources with read-only handles.
