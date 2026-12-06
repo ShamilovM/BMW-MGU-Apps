@@ -1,94 +1,136 @@
 # BMW MGU Apps Platform — Architecture
 
-**Status:** Proposed architecture, v1.0  
+**Status:** Proposed architecture, v1.1 (hybrid direction selected)  
 **Target vehicle:** BMW G20 330i xDrive, model year 2022, USA  
 **Target head unit:** BMW MGU / iDrive 7  
 **Repository:** `ShamilovM/BMW-MGU-Apps`
 
-> This document defines a modular application platform. It does not claim that every proposed integration is available on every MGU firmware. Head-unit APIs, package format, signing, permissions, storage limits and installation route must be verified against the actual vehicle/firmware before implementation.
+> This is a target architecture, not proof that every feature or integration is supported by the vehicle. The actual MGU runtime, browser engine, package format, signing, permissions, storage, network and installation route must be verified against the vehicle's firmware before implementation.
 
-## 1. Product goals
+## 1. Product vision
 
-Build a family of independently testable BMW MGU applications that share conventions and reusable services:
+Build a family of modular applications that share a common platform:
 
-- **RusVideo** — video playback and media UX, subject to platform and legal restrictions.
-- **Diagnostics** — display diagnostic information from supported, authorized data sources.
-- **Cluster** — auxiliary instrument-style views and widgets, only where supported.
-- **Comfort** — convenience features and settings, limited to documented and authorized interfaces.
-- **Platform Core** — shared configuration, logging, capability detection, UI primitives and optional connectivity.
+- **Media app (working title; final product name TBD):** unified media hub for video services, media library and playback. Requested services: YouTube, Rutube, VK Video, Media Station X and ZONA.
+- **Diagnostics:** read-only diagnostic information from supported, authorized sources.
+- **Cluster:** auxiliary instrument-style views and widgets, only where supported.
+- **Comfort:** convenience features limited to documented and authorized interfaces.
+- **Platform Core:** shared application contracts, configuration, logging, capability detection, UI primitives and optional connectivity.
 
-Priorities: reliability, safe failure, low resource use, clear separation between read-only telemetry and vehicle-control operations, and reproducible builds.
+Priorities: reliability, responsive UI, low resource use, clear integration boundaries, safe failure and reproducible builds.
 
-## 2. Architectural principles
+## 2. Selected approach: hybrid architecture
 
-1. **Capability-driven, not assumption-driven.** Detect and document available MGU capabilities at runtime/build time. Do not call undocumented interfaces.
-2. **Modular monolith first.** Keep shared code in a small core package; ship apps as separate packages when the target runtime requires it.
-3. **Local-first.** Core UI and features should work without an account or network unless a feature explicitly needs remote services.
-4. **Least privilege.** Each app receives only the permissions and data it needs.
+The project will use a **hybrid architecture**:
+
+1. **Shared TypeScript domain/core layer** for business rules, models, state management, API contracts and tests, where supported by the target runtime.
+2. **Web UI layer** (HTML/CSS/JavaScript or a compatible framework) for reusable screens and responsive layouts, if the MGU browser/runtime can host it reliably.
+3. **Platform adapters** to bridge verified MGU capabilities: media playback, storage, network, lifecycle and vehicle data.
+4. **Optional companion/backend services** for functions that cannot safely or reliably run on the head unit.
+
+This is a logical architecture. It does not assume the MGU exposes a public WebView bridge, plugin API or arbitrary app runtime. If the head unit cannot host the proposed web UI, the same domain contracts and UX specification can be adapted to a verified supported shell.
+
+## 3. Architectural principles
+
+1. **Capability-driven, not assumption-driven.** Detect and document available capabilities; never call undocumented interfaces.
+2. **Hybrid, with replaceable presentation.** Keep domain logic separate from the MGU-specific UI/runtime.
+3. **Local-first.** Local media/library and core UI should work without an account or network where feasible.
+4. **Least privilege.** Each app receives only permissions and data it needs.
 5. **Read-only by default.** Vehicle data access is observational. Any write/control feature requires a separate safety review, verified API and explicit user action.
 6. **No embedded secrets.** Never ship private API keys, signing keys, passwords or long-lived service credentials in client packages.
 7. **Observable and recoverable.** Structured logs, bounded retries, timeouts, graceful degradation and safe defaults.
 
-## 3. Logical component model
+## 4. Logical component model
 
 ```text
-+------------------------------------------------------------+
-|                       BMW MGU Runtime                      |
-|  +----------------+  +----------------+  +---------------+ |
-|  | RusVideo App   |  | Diagnostics    |  | Cluster App   | |
-|  |                |  | App            |  |               | |
-|  +-------+--------+  +-------+--------+  +-------+-------+ |
-|          |                   |                  |         |
-|  +-------+-------------------+------------------+-------+ |
-|  |                    Platform Core                    | |
-|  | App lifecycle | Config | Logging | Capability registry| |
-|  | UI primitives | Feature flags | Error handling       | |
-|  +---------------------------+----------------------------+ |
-|                              |                              |
-|  +---------------------------+----------------------------+ |
-|  |                 Adapter / Integration Layer            | |
-|  | Media adapter | Vehicle-data adapter | Storage adapter  | |
-|  | Network adapter | MGU-specific compatibility adapter   | |
-|  +---------------------------+----------------------------+ |
-+------------------------------|-----------------------------+
-                               |
-                 Optional companion / backend
-                               |
-  +----------------------------+-----------------------------+
-  | API gateway | Auth service | App catalog | Update service |
-  | Telemetry opt-in | Release metadata | Audit/security     |
-  +----------------------------------------------------------+
++--------------------------------------------------------------+
+|                       BMW MGU Runtime                        |
+|  +-------------------+ +----------------+ +----------------+ |
+|  | Media Hub         | | Diagnostics    | | Cluster        | |
+|  | (name TBD)        | | App            | | App            | |
+|  +---------+---------+ +-------+--------+ +--------+-------+ |
+|            |                   |                   |         |
+|  +---------+-------------------+-------------------+-------+ |
+|  |                 Shared Platform Core                    | |
+|  | Domain models | App lifecycle | Config | Logging         | |
+|  | Capability registry | UI contracts | Error handling     | |
+|  +-----------------------------+----------------------------+ |
+|                                |                              |
+|  +-----------------------------+----------------------------+ |
+|  |                 Presentation / Runtime Layer             | |
+|  | Shared Web UI (if supported) | MGU-specific shell        | |
+|  +-----------------------------+----------------------------+ |
+|                                |                              |
+|  +-----------------------------+----------------------------+ |
+|  |                    Adapter Layer                          | |
+|  | Media | Browser/Web content | Storage | Network | Vehicle  | |
+|  +-----------------------------+----------------------------+ |
++--------------------------------|-----------------------------+
+                                 |
+                    Optional companion/backend
+                                 |
+  +------------------------------+-----------------------------+
+  | API gateway | Auth | Catalog | Update metadata | Sync       |
+  +------------------------------------------------------------+
 ```
 
-The diagram is logical. It does not imply that the MGU exposes a public plugin API or that arbitrary apps can run as native processes. The deployment model must be confirmed first.
+The diagram is logical. It does not imply that arbitrary apps can run as native processes or that every adapter exists today.
 
-## 4. Component responsibilities
+## 5. Component responsibilities
 
 ### Platform Core
 - App lifecycle contracts and shared startup/shutdown behavior.
 - Typed configuration with schema versioning and safe defaults.
 - Structured logging with redaction of tokens, identifiers and personal data.
-- Capability registry (available APIs, codecs, storage, network state, runtime version).
+- Capability registry: runtime, codecs, storage, network, browser features and vehicle data interfaces.
 - Shared error taxonomy and user-facing error mapping.
 - Feature flags to disable unsupported or unstable features.
 
-### Application modules
-Each app owns its UI, feature logic, tests and manifest/metadata. Apps must depend on Core interfaces, not on another app's internal implementation.
+### Presentation layer
+- Shared design system, navigation, focus handling and remote-control/rotary-input behavior where supported.
+- UI components must remain usable on the MGU display and must not depend on touch-only gestures.
+- Keep presentation separate from service-specific integration logic.
 
 ### Adapter layer
-All platform-specific APIs are isolated behind interfaces. Example interfaces:
-- `IMediaAdapter`
+All platform-specific APIs are isolated behind interfaces:
+- `IMediaPlaybackAdapter`
+- `IWebContentAdapter`
+- `IMediaLibraryAdapter`
 - `IVehicleDataAdapter`
 - `IKeyValueStorage`
 - `INetworkClient`
 - `IPlatformCapabilities`
 
-An adapter must report unsupported operations explicitly; it must not silently emulate unavailable vehicle functions.
+An adapter must report unsupported operations explicitly; it must not silently emulate unavailable vehicle or platform functions.
 
 ### Optional backend
-Only needed for features such as account-based sync, remote catalog, update metadata or cross-device preferences. The platform must remain useful without it.
+Only needed for account-based sync, remote catalog, update metadata or cross-device preferences. The platform must remain useful without it.
 
-## 5. Data flow
+## 6. Media Hub product scope (working title)
+
+The Media Hub is the first application vertical slice. Its intended scope:
+
+- A unified home screen with provider tiles.
+- Service launch/integration for **YouTube, Rutube, VK Video, Media Station X and ZONA**.
+- A local media library, where the runtime grants legitimate file/media access.
+- Playback controls and a consistent player experience where the service and platform permit it.
+- Favorites, recent items and user preferences, stored locally by default.
+- Clear service availability and error states.
+
+### Provider integration strategy
+
+Each provider is a separate adapter with a declared integration mode:
+
+1. Official API/SDK or officially supported embed, if available and permitted.
+2. Supported browser/WebView launch to the provider's own web experience, if the MGU runtime supports it and the provider allows it.
+3. Official app/deep-link handoff, only if the target platform supports that route.
+4. Otherwise, mark the provider unsupported rather than scraping, bypassing access controls or pretending that playback works.
+
+Do not assume that all five providers can be embedded into one player. Some may require their own web player, authentication cookies, DRM, codec support or external handoff. The UI should distinguish **Open service** from **Play inside unified player**.
+
+No DRM circumvention, paywall bypass, credential harvesting or unauthorized extraction of streams. Respect provider terms, copyright and regional availability. YouTube, Rutube, VK Video, Media Station X and ZONA compatibility must be verified individually on the exact MGU runtime.
+
+## 7. Data flow
 
 1. App starts and asks Core for runtime and capability information.
 2. Core loads validated local configuration.
@@ -96,9 +138,9 @@ Only needed for features such as account-based sync, remote catalog, update meta
 4. Adapter checks capability and permission before performing an operation.
 5. Data is normalized into app-domain models.
 6. UI renders the result; errors are logged with secrets and sensitive values redacted.
-7. If a cloud feature is enabled, the API client obtains a valid short-lived access token and calls the backend over TLS.
+7. If a cloud feature is enabled, API Client obtains a valid short-lived access token and calls the backend over TLS.
 
-## 6. Vehicle integration boundaries
+## 8. Vehicle integration boundaries
 
 - Treat vehicle signals as untrusted, potentially stale observations; include timestamps and source metadata.
 - Show unavailable/stale states rather than inventing values.
@@ -106,19 +148,21 @@ Only needed for features such as account-based sync, remote catalog, update meta
 - No direct ECU writes, coding, safety-system changes, immobilizer/security bypasses or control of driving-critical systems in v1.
 - Validate any proposed vehicle-data source, adapter, permissions and warranty/safety implications before implementation.
 
-## 7. Runtime and technology decisions
+## 9. Runtime and technology decisions
 
-The exact MGU application runtime is **TBD pending evidence**. Do not assume Android APK, web app, JavaScript runtime, native SDK or a particular package/signing format.
+The exact MGU application runtime is **TBD pending evidence**. Do not assume Android APK, WebView, JavaScript runtime, native SDK or a particular package/signing format.
 
-Recommended engineering baseline for tooling and any companion/backend:
-- TypeScript for shared domain contracts and tooling where runtime-compatible.
+Proposed engineering baseline:
+- TypeScript for domain contracts, shared logic and tooling where runtime-compatible.
+- HTML/CSS/JavaScript for presentation only if MGU runtime testing confirms compatibility.
+- Thin runtime-specific shell/adapters.
 - Strict typing, linting, formatting and unit tests.
-- A small backend only if a real cloud requirement exists.
 - Versioned JSON schemas for app metadata and configuration.
+- Backend only if a verified requirement exists.
 
-The implementation language and packaging format for an MGU-targeted app must be selected only after verifying the target runtime and installation mechanism.
+The final framework and packaging format must be selected after verifying the actual runtime and installation mechanism.
 
-## 8. Repository structure
+## 10. Repository structure
 
 ```text
 .
@@ -130,26 +174,30 @@ The implementation language and packaging format for an MGU-targeted app must be
 │   ├── API.md
 │   └── ROADMAP.md
 ├── apps/
-│   ├── rusvideo/
+│   ├── media-hub/             # working folder; product name TBD
 │   ├── diagnostics/
 │   ├── cluster/
 │   └── comfort/
 ├── packages/
-│   └── platform-core/
+│   ├── platform-core/
+│   ├── domain/
+│   └── ui-kit/
 ├── adapters/
-│   └── mgu/
-├── backend/                 # optional; add only when required
+│   ├── mgu/
+│   └── media-providers/
+├── backend/                   # optional; add only when required
 ├── tests/
 └── .github/
     └── workflows/
 ```
 
-Folders are an intended target layout, not existing implementation.
+Folders are target structure, not existing implementation.
 
-## 9. Quality gates
+## 11. Quality gates
 
 A feature is not ready to ship until:
 - Target firmware/runtime compatibility is recorded.
+- Provider/platform support is verified individually.
 - Unsupported capability paths are tested.
 - No secrets are present in source, build artifacts or logs.
 - Network calls have timeouts and bounded retries.
