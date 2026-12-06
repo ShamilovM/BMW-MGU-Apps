@@ -28,9 +28,11 @@
 - [ ] Build/test with the target car's local donor SDK and validate RHMI screens on-car.
 
 ## Phase 2 — Shared native media service and player
-- [ ] Define a bounded local IPC protocol between the OAP app and the car-side media service.
+- [x] Define a bounded, versioned JSONL IPC envelope and chunk-safe frame decoder (`ipc-protocol.js`).
+- [ ] Bind the protocol to a verified local transport and enforce peer UID/app identity.
 - [ ] Define service lifecycle, reconnect, health, cancellation, command timeout and error handling.
-- [ ] Implement normalized playback states: idle, preparing, buffering, playing, paused, seeking, ended, error.
+- [x] Implement the provider-agnostic playback state machine: idle, preparing, buffering, playing, paused, seeking, ended, error (`media-session.js`).
+- [ ] Connect playback state transitions to the native MGU player adapter and real media events.
 - [ ] Build the common player controller and native Player HMI.
 - [ ] Verify authorized BMW MediaPlayer audio route and focus acquire/release.
 - [ ] Verify MGU renderer video-layer input and decoder requirements.
