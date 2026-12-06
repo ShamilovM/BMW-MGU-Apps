@@ -4,9 +4,11 @@
 
 ## Phase 0 — Establish facts
 - [ ] Identify exact MGU hardware/software identifiers and firmware version.
-- [ ] Verify actual app runtime, browser/WebView engine, package format, installation path and signing requirements.
-- [ ] Determine whether MGU Store supports third-party packages and how it validates them.
-- [ ] Inventory documented APIs for media playback, browser launch, storage, network and vehicle data.
+- [x] Review community-documented BMW OAP/RHMI runtime, Node.js 8-era app packaging and MGU Store workflow.
+- [ ] Verify exact runtime, OAP SDK, package installation path and firmware compatibility on the user's vehicle; browser/WebView remains unassumed.
+- [x] Confirm from MGU Store project documentation that third-party GitHub app sources and app package installation are supported by the community Store.
+- [ ] Validate private-repository access, build execution and update flow with the user's Store installation.
+- [ ] Inventory available OAP interfaces for media playback, permitted service launch, storage, network and vehicle data; confirm each on the target firmware.
 - [ ] Verify whether an OEM-supported instrument-cluster content/display interface exists, and whether reliable Park/vehicle-speed state is available through an authorized source.
 - [ ] Record display/input behavior, codecs, DRM constraints, storage, memory and runtime limits.
 - [ ] Test each requested media provider on the exact MGU: YouTube, Rutube, VK Video, Media Station X and ZONA.
@@ -14,18 +16,19 @@
 
 **Exit gate:** evidence-backed compatibility report and a minimal app/UI shell launched through a legitimate supported route.
 
-## Phase 1 — Hybrid repository foundation
-- [ ] Define language/toolchain based on Phase 0 findings.
-- [ ] Define domain contracts independent of the MGU UI runtime.
-- [ ] Select web UI framework only if runtime testing supports it.
-- [ ] Add thin MGU shell and adapter interfaces.
-- [ ] Add lint, format, unit-test and build workflows.
-- [ ] Add app manifest/schema and versioning policy.
-- [ ] Implement Platform Core contracts and capability registry.
-- [ ] Add logging/redaction and configuration validation.
-- [ ] Document local development and reproducible builds.
+## Phase 1 — Native MGU foundation
+- [x] Select CommonJS JavaScript compatible with the community-documented Node.js 8-era OAP runtime.
+- [x] Add native MGU app manifest with RHMI home/status screens and settings schema.
+- [x] Add provider registry for YouTube, Rutube, VK Video, Media Station X and ZONA.
+- [x] Add versioned settings model and safe defaults.
+- [x] Add fail-closed parked-only gate and motion-response policy.
+- [x] Add PC-side Node test runner and GitHub Actions workflow.
+- [x] Add pinned MGU App Kit build bootstrap without bundling BMW's proprietary SDK.
+- [ ] Build a package with the SDK extracted from the target car and validate the generated RHMI screens.
+- [ ] Bind vehicle signals and test app lifecycle, data persistence and resource limits on the car.
+- [ ] Implement Russian-capable canvas/UI navigation and accessibility.
 
-## Phase 2 — DriveMedia
+## Phase 2 — DriveMedia media features
 - [ ] Build unified home screen and provider catalog.
 - [ ] Implement the comprehensive Settings center from docs/DRIVEMEDIA_SPEC.md (language, subtitles, quality, audio, playback, appearance, library, accounts, network/cache, accessibility and safety).
 - [ ] Implement provider capability/status model.
