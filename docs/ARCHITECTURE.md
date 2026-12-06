@@ -98,6 +98,8 @@ All platform-specific APIs are isolated behind interfaces:
 - `IMediaLibraryAdapter`
 - `IVehicleDataAdapter`
 - `IClusterDisplayAdapter` (optional; OEM-supported interface only, parked-only video mode)
+- `IUserPreferencesRepository` (versioned DriveMedia settings, local persistence and optional opt-in sync)
+- `IPlaybackPolicy` (provider capabilities and mandatory driving-safety rules)
 - `IKeyValueStorage`
 - `INetworkClient`
 - `IPlatformCapabilities`
@@ -117,6 +119,8 @@ DriveMedia is the first application vertical slice. Its intended scope:
 - Playback controls and a consistent player experience where the service and platform permit it.
 - **Optional video output to the digital instrument cluster**, subject to a verified, OEM-supported display interface and strict parked-only operation.
 - Favorites, recent items and user preferences, stored locally by default.
+- A comprehensive Settings center for language, subtitles, video quality/resolution, audio, playback, appearance, library, network/cache, accounts, accessibility and driving-safety behavior.
+- Provider-aware settings: display only controls supported by the active provider and playback route.
 - Clear service availability and error states.
 
 ### Provider integration strategy
@@ -132,6 +136,10 @@ Do not assume that all five providers can be embedded into one player. Some may 
 
 No DRM circumvention, paywall bypass, credential harvesting or unauthorized extraction of streams. Respect provider terms, copyright and regional availability. YouTube, Rutube, VK Video, Media Station X and ZONA compatibility must be verified individually on the exact MGU runtime.
 
+### Settings and personalization
+
+DriveMedia has a dedicated settings center described in [DRIVEMEDIA_SPEC.md](DRIVEMEDIA_SPEC.md). Settings are versioned, stored locally by default and exposed through a preferences repository. Provider-specific controls are capability-driven: resolution, audio tracks, subtitles, playback speed and similar options appear only when the active provider/player supports them. Optional cross-device preference sync requires explicit opt-in and must not copy provider credentials as ordinary settings.
+
 ### Parked-only instrument-cluster video — safety and feasibility boundary
 
 This is an optional DriveMedia feature request, **not a confirmed MGU capability**. It may be implemented only if an official/documented BMW interface or another explicitly authorized platform route supports rendering app content on the instrument cluster.
@@ -144,7 +152,7 @@ Mandatory constraints:
 - No direct CAN injection, undocumented cluster memory access, coding, safety-interlock bypass, or modification of OEM safety logic.
 - If a supported cluster display route or reliable safety-state source cannot be established, mark this feature **unsupported on that firmware**. Do not substitute an unsafe workaround.
 
-The cluster video mode is separate from ordinary center-display playback. Its feasibility, regional/legal constraints, platform permissions, thermal load, and OEM restrictions require validation on the exact vehicle and firmware before implementation.
+The cluster video mode is separate from ordinary center-display playback. Its feasibility, regional/legal constraints, platform permissions, thermal load, and OEM restrictions require validation on the exact vehicle and firmware before implementation. **No setting may enable driver-visible video while the vehicle is moving.** On movement, the user may choose pause or audio-only continuation only when the runtime/provider can reliably suppress the image; otherwise playback must stop.
 
 ## 7. Data flow
 
