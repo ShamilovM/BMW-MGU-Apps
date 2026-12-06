@@ -1,0 +1,177 @@
+{
+  "id": "drivemedia",
+  "title": "DriveMedia",
+  "description": "Multimedia hub for supported video providers, a media library and playback. Provider and display support are verified per vehicle firmware.",
+  "version": "0.1.0",
+  "vendor": "custom",
+  "loggingId": "DM01",
+  "iconGlyph": "DM",
+  "internet": true,
+  "maxDiskUsage": 52428800,
+  "memoryKB": 196608,
+  "cpuLimit": 60,
+  "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs",
+      "_optional": "Required for fail-closed parked-state validation before any driver-visible video output."
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "statusGearboxDrive": "s",
+      "DataPowerTrain2": "s",
+      "_optional": "Required for selector-position validation. Cluster video is unavailable if the state cannot be confirmed."
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "menu",
+      "title": "DriveMedia",
+      "items": [
+        ["tworow", "BTN_YOUTUBE", "YouTube"],
+        ["tworow", "BTN_RUTUBE", "Rutube"],
+        ["tworow", "BTN_VKVIDEO", "VK Video"],
+        ["tworow", "BTN_MSX", "Media Station X"],
+        ["tworow", "BTN_ZONA", "ZONA"],
+        ["tworow", "BTN_LIBRARY", "Media library"],
+        ["tworow", "BTN_SAFETY", "Display safety"],
+        ["tworow", "BTN_SETTINGS", "Settings"]
+      ]
+    },
+    {
+      "name": "STATUS",
+      "kind": "list",
+      "title": "DriveMedia status",
+      "items": [
+        ["text3", "STATUS_TITLE", "Status"],
+        ["text3", "STATUS_BODY", "Integration is not verified on this head unit."],
+        ["button", "BTN_BACK", "Back"]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "language",
+      "label": "Interface language",
+      "type": "choice",
+      "default": "ru",
+      "options": [["ru", "Russian"], ["en", "English"], ["system", "System default"]]
+    },
+    {
+      "key": "theme",
+      "label": "Theme",
+      "type": "choice",
+      "default": "m_tricolour",
+      "options": [["m_tricolour", "BMW M Tricolour"], ["m_red", "M Red"], ["ice", "Ice White"], ["amber", "Night Amber"]]
+    },
+    {
+      "key": "subtitleEnabled",
+      "label": "Subtitles by default",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "subtitleLanguage",
+      "label": "Preferred subtitle language",
+      "type": "choice",
+      "default": "ru",
+      "options": [["ru", "Russian"], ["en", "English"], ["original", "Original"], ["off", "Off"]]
+    },
+    {
+      "key": "subtitleSize",
+      "label": "Subtitle text size",
+      "type": "number",
+      "unit": "px",
+      "default": 22,
+      "steps": [16, 18, 20, 22, 24, 28, 32]
+    },
+    {
+      "key": "subtitleBackground",
+      "label": "Subtitle background",
+      "type": "choice",
+      "default": "semi",
+      "options": [["none", "Transparent"], ["semi", "Semi-transparent"], ["solid", "Solid"]]
+    },
+    {
+      "key": "videoQuality",
+      "label": "Video quality",
+      "type": "choice",
+      "default": "auto",
+      "options": [["auto", "Auto"], ["360p", "360p"], ["480p", "480p"], ["720p", "720p"], ["1080p", "1080p"], ["1440p", "1440p"], ["2160p", "2160p"]]
+    },
+    {
+      "key": "frameRate",
+      "label": "Frame rate",
+      "type": "choice",
+      "default": "auto",
+      "options": [["auto", "Auto"], ["24", "24 fps"], ["30", "30 fps"], ["60", "60 fps"]]
+    },
+    {
+      "key": "aspectRatio",
+      "label": "Picture fit",
+      "type": "choice",
+      "default": "auto",
+      "options": [["auto", "Original"], ["fit", "Fit"], ["fill", "Fill"]]
+    },
+    {
+      "key": "hdr",
+      "label": "HDR when supported",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "audioLanguage",
+      "label": "Preferred audio language",
+      "type": "choice",
+      "default": "auto",
+      "options": [["auto", "Auto"], ["ru", "Russian"], ["en", "English"], ["original", "Original"]]
+    },
+    {
+      "key": "autoplay",
+      "label": "Autoplay next item",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "resume",
+      "label": "Resume playback position",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "seekSeconds",
+      "label": "Seek interval",
+      "type": "number",
+      "unit": "s",
+      "default": 10,
+      "steps": [5, 10, 15, 30]
+    },
+    {
+      "key": "history",
+      "label": "Save playback history",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "cacheMb",
+      "label": "Cache limit",
+      "type": "number",
+      "unit": "MB",
+      "default": 128,
+      "steps": [64, 128, 256, 512]
+    },
+    {
+      "key": "motionBehavior",
+      "label": "When movement is detected",
+      "type": "choice",
+      "default": "pause",
+      "options": [["pause", "Pause video"], ["audio-only", "Audio only if verified"]]
+    },
+    {
+      "key": "videoTarget",
+      "label": "Video output",
+      "type": "choice",
+      "default": "off",
+      "options": [["off", "Off"], ["mgu", "Center display (parked only)"], ["cluster-middle", "Cluster middle (parked only)"], ["cluster-full", "Full cluster (parked only)"]]
+    }
+  ]
+}
