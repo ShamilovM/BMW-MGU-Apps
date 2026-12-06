@@ -123,3 +123,8 @@ A local Node.js 20 companion gateway has been added under `services/provider-gat
 The companion gateway is source code only. It has not been deployed and is not yet called from the native BMW OAP app because the MGU network request adapter and in-car browser/render path remain unverified. It requires the owner's own restricted YouTube API key and VK access token in a local ignored `.env` file. Do not embed either credential in an app bundle or browser storage. CORS is not authentication; do not expose the port outside loopback without an authenticated reverse proxy and production-grade authorization/abuse controls.
 
 The current CI run validated 29 native/core tests, 7 gateway tests, Node 8 syntax compatibility for the MGU JavaScript layer, Node 20 gateway syntax/tests, Python build helpers and JSON manifests. This is code-level validation only, not a successful live request to YouTube/VK or playback verification on the BMW head unit.
+
+
+### Browser Preview v0.2.0
+
+The standalone `DriveMedia-Browser-Preview.html` includes a configurable Companion Gateway URL in Settings, a Gateway health check, live YouTube catalogue-search UI and VK oEmbed metadata lookup UI. The web prototype can use the Node.js companion gateway when both are run locally over HTTP with the configured CORS origin. UI/API interaction tests were run using mocked gateway responses; no real user API key/token was available, so live YouTube/VK provider responses have not yet been verified. This HTML preview is currently a separate downloadable artifact and is not committed as a native MGU app or release package.
