@@ -1,6 +1,7 @@
 'use strict';
 
 var providers = require('../apps/drivemedia/providers');
+var providerConnectors = require('../apps/drivemedia/provider-connectors');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
 var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
@@ -262,6 +263,64 @@ test('missing vehicle signal API does not keep a watchdog timer alive', function
         equal(adapter.snapshot().signalFresh, false);
         return adapter.stop();
     });
+});
+
+
+test('YouTube official embed route accepts standard video URLs and IDs', function () {
+    var fromWatch = providerConnectors.buildEmbed('youtube', 'https://www.youtube.com/watch?v=M7lc1UVf-VE&t=9');
+    var fromShort = providerConnectors.buildEmbed('youtube', 'https://youtu.be/M7lc1UVf-VE');
+    equal(fromWatch.url, 'https://www.youtube.com/embed/M7lc1UVf-VE?playsinline=1&enablejsapi=1');
+    equal(fromShort.videoId, 'M7lc1UVf-VE');
+});
+
+test('YouTube connector rejects non-provider domains', function () {
+    var rejected = false;
+    try {
+        providerConnectors.buildEmbed('youtube', 'https://notyoutube.example/M7lc1UVf-VE');
+    } catch (error) {
+        rejected = true;
+    }
+    equal(rejected, true);
+});
+
+test('RUTUBE embed route preserves official link-only access key', function () {
+    var result = providerConnectors.buildEmbed(
+        'rutube',
+        'https://rutube.ru/video/caafe83ff1c6ed38d394635b83ece578/?p=IBgzQQrKH4qB1bqm_91x7Q'
+    );
+    equal(result.url, 'https://rutube.ru/play/embed/caafe83ff1c6ed38d394635b83ece578/?p=IBgzQQrKH4qB1bqm_91x7Q');
+});
+
+test('VK Video connector accepts official iframe source and preserves hash', function () {
+    var result = providerConnectors.buildEmbed(
+        'vkvideo',
+        '<iframe src="https://vkvideo.ru/video_ext.php?oid=-139157852&amp;id=456239750&amp;hash=d79c769f2d5d3f53&amp;hd=3"></iframe>'
+    );
+    equal(result.url, 'https://vkvideo.ru/video_ext.php?oid=-139157852&id=456239750&hash=d79c769f2d5d3f53&hd=3');
+});
+
+test('VK Video connector accepts public video links without inventing a hash', function () {
+    var result = providerConnectors.buildEmbed('vkvideo', 'https://vkvideo.ru/video-139157852_456239750');
+    equal(result.url, 'https://vkvideo.ru/video_ext.php?oid=-139157852&id=456239750');
+    truthy(result.note);
+});
+
+test('MSX and ZONA expose official app hand-off instructions, not fake native playback', function () {
+    var msx = providerConnectors.getLaunchInfo('msx');
+    var zona = providerConnectors.getLaunchInfo('zona');
+    equal(msx.mode, 'separate-application');
+    equal(zona.mode, 'official-web-or-msx');
+    equal(zona.msxStartParameter, 'm.zona.ms');
+});
+
+test('provider connector rejects unsupported unified-player services', function () {
+    var rejected = false;
+    try {
+        providerConnectors.buildEmbed('msx', 'https://msx.benzac.de');
+    } catch (error) {
+        rejected = true;
+    }
+    equal(rejected, true);
 });
 
 Promise.all(pending).then(function () {
