@@ -2,7 +2,7 @@
 
 A modular application platform for **BMW MGU / iDrive 7**, initially targeting a **2022 BMW G20 330i xDrive (USA)**.
 
-The repository is being developed around a hybrid architecture: shared domain logic, a replaceable UI layer, verified platform adapters, and optional companion services. The actual MGU runtime, supported package format, installation route, APIs, and provider compatibility must be established through testing before implementation choices are treated as confirmed.
+The repository now targets the community-documented native BMW OAP/RHMI application model for MGU ID7: Node.js 8-compatible app code, manifest-generated HMI screens/settings, and isolated platform adapters. This is an unofficial engineering baseline, not an official BMW SDK specification; the exact runtime and SDK still need confirmation on the target vehicle.
 
 ## Applications
 
@@ -30,14 +30,14 @@ The intended experience includes a unified provider catalog, service launch, loc
 
 ## Architecture
 
-The selected direction is a **hybrid architecture**:
+The selected direction is a **native-first hybrid architecture**:
 
-1. Shared TypeScript domain/core contracts where compatible.
-2. Web UI only if the target MGU runtime is proven to support it.
-3. Thin adapters for verified MGU capabilities.
-4. Optional companion/backend services only where required.
+1. CommonJS domain/core code compatible with the MGU's legacy Node.js runtime.
+2. Native RHMI screens and settings generated from the app manifest.
+3. Thin adapters for verified BMW OAP and renderer capabilities.
+4. Optional companion/backend services where provider policies or media processing require them.
 
-The project does not assume that MGU exposes a public WebView bridge, plugin API, native SDK, or arbitrary app runtime.
+The browser/WebView route is not assumed. BMW's proprietary OAP SDK must be extracted locally from the owner's own head unit and is never committed to this repository.
 
 ## Documentation
 
@@ -47,12 +47,13 @@ The project does not assume that MGU exposes a public WebView bridge, plugin API
 - [Proposed API](docs/API.md)
 - [Roadmap](docs/ROADMAP.md)
 - [DriveMedia product and settings specification](docs/DRIVEMEDIA_SPEC.md)
+- [MGU runtime research](docs/MGU_RUNTIME_RESEARCH.md)
+- [Development status](docs/DEVELOPMENT_STATUS.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Current status
 
-**Planning and platform investigation.** The next major milestone is Phase 0: identify the exact head-unit firmware/runtime, establish the legitimate installation and packaging route, and test the requested providers individually.
-
-All architecture and API details that have not been verified on the target vehicle are proposals, not implemented or guaranteed capabilities.
+**Native foundation started.** The repository now contains the first DriveMedia MGU app manifest/shell, provider capability registry, settings model, parked-only video gate, unit tests and a pinned build-tool bootstrap. Provider playback, cluster renderer integration and exact target-car compatibility are not yet implemented or verified. See [development status](docs/DEVELOPMENT_STATUS.md) and [runtime research](docs/MGU_RUNTIME_RESEARCH.md).
 
 ## Target vehicle
 
