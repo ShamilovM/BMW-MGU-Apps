@@ -22,6 +22,7 @@
 - [x] Add provider registry for YouTube, Rutube, VK Video, Media Station X and ZONA.
 - [x] Add versioned settings model and safe defaults.
 - [x] Add fail-closed parked-only gate and motion-response policy.
+- [x] Add a read-only vehicle-state signal adapter and bind it to the app shell; on-car value/enum validation remains open.
 - [x] Add PC-side Node test runner and GitHub Actions workflow.
 - [x] Add pinned MGU App Kit build bootstrap without bundling BMW's proprietary SDK.
 - [ ] Build a package with the SDK extracted from the target car and validate the generated RHMI screens.
