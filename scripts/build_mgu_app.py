@@ -80,12 +80,17 @@ def main():
         source_dist = os.path.join(temp_root, "dist")
         target_dist = os.path.join(root, "dist")
         os.makedirs(target_dist, exist_ok=True)
-        for filename in os.listdir(source_dist):
-            if filename.startswith(app_id + "@") and filename.endswith(".tgz"):
-                shutil.copy2(os.path.join(source_dist, filename), os.path.join(target_dist, filename))
-        if not os.listdir(target_dist):
-            raise RuntimeError("MGU App Kit did not produce an installable .tgz package")
-        print("DriveMedia package created in " + target_dist)
+        generated = [
+            filename for filename in os.listdir(source_dist)
+            if filename.startswith(app_id + "@") and filename.endswith(".tgz")
+        ]
+        if len(generated) != 1:
+            raise RuntimeError(
+                "Expected exactly one new installable .tgz package, found: " + repr(generated)
+            )
+        artifact = os.path.join(target_dist, generated[0])
+        shutil.copy2(os.path.join(source_dist, generated[0]), artifact)
+        print("DriveMedia package created: " + artifact)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
