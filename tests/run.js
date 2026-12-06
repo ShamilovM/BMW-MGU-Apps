@@ -107,7 +107,7 @@ test('cluster video is blocked for stale signals or unverified output', function
     var stale = safety.evaluateVideoAccess(
         'cluster-middle',
         { gear: 'P', speedKph: 0, timestamp: 1 },
-        2000,
+        20000,
         { oemSupportedDisplayRoute: true }
     );
     equal(stale.allowed, false);
@@ -133,6 +133,60 @@ test('parked cluster output requires an authorized route and fresh Park state', 
 test('audio-only motion mode requires verified image suppression', function () {
     equal(safety.motionAction('audio-only', { supportsAudioOnly: true, canSuppressVideoImage: false }), 'pause');
     equal(safety.motionAction('audio-only', { supportsAudioOnly: true, canSuppressVideoImage: true }), 'audio-only');
+});
+
+
+test('vehicle signal enums are decoded conservatively', function () {
+    equal(vehicleStateModule.stageFromGearbox({ statusActualStageDrive: 1 }), 'P');
+    equal(vehicleStateModule.stageFromGearbox({ statusActualStageDrive: 4 }), 'D');
+    equal(vehicleStateModule.stageFromSelection({ statusGearSelectionDrive: 3 }), 'P');
+    equal(vehicleStateModule.stageFromSelection({ statusGearSelectionDrive: 4 }), 'NP');
+    equal(vehicleStateModule.stageFromSelection({ statusGearSelectionDrive: 7 }), 'D');
+});
+
+test('vehicle snapshot requires a fresh speed and positive Park confirmation', function () {
+    var now = 100000;
+    var adapter = vehicleStateModule.createVehicleState({ now: function () { return now; } });
+    adapter.recordSpeed({ speedVehicleCentreOfGravity: 0 });
+    adapter.recordGearbox({ statusActualStageDrive: 1 });
+    var snapshot = adapter.snapshot();
+    equal(snapshot.speedKph, 0);
+    equal(snapshot.gear, 'P');
+    equal(snapshot.signalFresh, true);
+    equal(safety.evaluateVideoAccess('cluster-middle', snapshot, now, { oemSupportedDisplayRoute: true }).allowed, true);
+});
+
+test('ambiguous selector data fails closed even when another signal says Park', function () {
+    var now = 100000;
+    var adapter = vehicleStateModule.createVehicleState({ now: function () { return now; } });
+    adapter.recordSpeed({ speedVehicleCentreOfGravity: 0 });
+    adapter.recordGearbox({ statusActualStageDrive: 1 });
+    adapter.recordSelection({ statusGearSelectionDrive: 4 });
+    equal(adapter.snapshot().gear, 'NOT_CONFIRMED_P');
+    equal(safety.evaluateVideoAccess('cluster-middle', adapter.snapshot(), now, { oemSupportedDisplayRoute: true }).allowed, false);
+});
+
+test('invalid and stale speed samples fail closed', function () {
+    var now = 100000;
+    var adapter = vehicleStateModule.createVehicleState({ now: function () { return now; } });
+    adapter.recordSpeed({ speedVehicleCentreOfGravity: 65535 });
+    adapter.recordGearbox({ statusActualStageDrive: 1 });
+    equal(adapter.snapshot().speedKph, null);
+    adapter.recordSpeed({ speedVehicleCentreOfGravity: 0 });
+    now += 10001;
+    equal(adapter.snapshot().signalFresh, false);
+});
+
+test('app manifest provider actions and settings match core models', function () {
+    var names = appManifest.screens[0].items.map(function (item) { return item[1]; });
+    ['BTN_YOUTUBE', 'BTN_RUTUBE', 'BTN_VKVIDEO', 'BTN_MSX', 'BTN_ZONA'].forEach(function (name) {
+        truthy(names.indexOf(name) !== -1, 'Missing home action ' + name);
+    });
+    var keys = appManifest.settings.map(function (item) { return item.key; });
+    Object.keys(settings.DEFAULT_SETTINGS).filter(function (key) { return key !== 'schemaVersion'; }).forEach(function (key) {
+        truthy(keys.indexOf(key) !== -1, 'Missing setting ' + key);
+    });
+    equal(keys.indexOf('allowVideoWhileDriving'), -1);
 });
 
 process.stdout.write('\n' + passed + ' passed, ' + failed + ' failed\n');
