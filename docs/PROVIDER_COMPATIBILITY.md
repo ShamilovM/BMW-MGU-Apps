@@ -109,3 +109,17 @@ The DriveMedia source branch now contains `apps/drivemedia/provider-connectors.j
 The standalone PC Browser Preview now has branded service cards, centered icons with the service name directly below, official iframe launch testing for YouTube/RUTUBE/VK Video, MSX/ZONA hand-off buttons, and the same simulated Park-only safety gate. This is a desktop-browser integration proof only. It does not confirm that the target G20 MGU has a usable browser/iframe renderer, provider cookies, required TLS/media codecs, or supported external-launch mechanism.
 
 The next implementation milestone is a capability-checked browser/runtime adapter and provider-specific metadata/search. YouTube and VK catalogue/search need restricted credentials or a secure companion proxy. RUTUBE catalogue search remains blocked until a supported public API or partner interface is confirmed. Never use undocumented/private endpoints to fill this gap.
+
+
+## Companion gateway implementation — 2026-12-06
+
+A local Node.js 20 companion gateway has been added under `services/provider-gateway/`:
+
+- `GET /v1/providers/youtube/search?q=...` calls the official YouTube Data API v3 `search.list` method. It requests video-only results with `videoEmbeddable=true`, normalizes metadata and returns official watch URLs. The API key is read from the gateway environment only. The default `search.list` quota bucket is 100 calls per day per Google Cloud project, so the gateway caches repeated searches and limits request frequency.
+- `GET /v1/providers/vk/oembed?url=...` calls VK's official `video.getOembed` method, validates the returned iframe source and returns the official player URL. The VK access token stays on the companion server. The published VK schema lists user, open and service token types for this method; the appropriate token and video permissions must still be verified for the owner's account and selected videos.
+- `/health` reports configuration presence only; it never returns secrets.
+- The service binds to loopback by default, applies exact CORS allow-listing, per-IP rate limiting, a bounded in-memory cache, URL validation and upstream timeouts.
+
+The companion gateway is source code only. It has not been deployed and is not yet called from the native BMW OAP app because the MGU network request adapter and in-car browser/render path remain unverified. It requires the owner's own restricted YouTube API key and VK access token in a local ignored `.env` file. Do not embed either credential in an app bundle or browser storage. CORS is not authentication; do not expose the port outside loopback without an authenticated reverse proxy and production-grade authorization/abuse controls.
+
+The current CI run validated 29 native/core tests, 7 gateway tests, Node 8 syntax compatibility for the MGU JavaScript layer, Node 20 gateway syntax/tests, Python build helpers and JSON manifests. This is code-level validation only, not a successful live request to YouTube/VK or playback verification on the BMW head unit.
