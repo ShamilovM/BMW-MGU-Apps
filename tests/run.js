@@ -189,5 +189,18 @@ test('app manifest provider actions and settings match core models', function ()
     equal(keys.indexOf('allowVideoWhileDriving'), -1);
 });
 
+
+test('vehicle-state adapter emits state transitions to subscribers', function () {
+    var now = 100000;
+    var adapter = vehicleStateModule.createVehicleState({ now: function () { return now; } });
+    var reasons = [];
+    var unsubscribe = adapter.onChange(function (snapshot) { reasons.push(snapshot.reason); }, false);
+    adapter.recordSpeed({ speedVehicleCentreOfGravity: 0 });
+    adapter.recordGearbox({ statusActualStageDrive: 1 });
+    truthy(reasons.indexOf('selector-missing-or-stale') !== -1);
+    truthy(reasons.indexOf('fresh-vehicle-state') !== -1);
+    unsubscribe();
+});
+
 process.stdout.write('\n' + passed + ' passed, ' + failed + ' failed\n');
 if (failed > 0) process.exit(1);
