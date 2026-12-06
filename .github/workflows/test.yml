@@ -15,5 +15,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run core tests
-        run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run core tests and Node syntax checks
+        run: npm run check
+      - name: Validate Python build helpers
+        run: python -m py_compile scripts/build_mgu_app.py scripts/extract_mgu_sdk.py
+      - name: Validate source manifests
+        run: |
+          python -c "import json; json.load(open('mgu-repo.json')); json.load(open('apps/drivemedia/app.json'))"
