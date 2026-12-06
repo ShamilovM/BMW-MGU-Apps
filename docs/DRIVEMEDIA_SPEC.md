@@ -158,7 +158,7 @@ All providers and local media feed the same playback state model:
 - ended;
 - error.
 
-The `media-session.js` domain state machine now defines the common lifecycle and normalized snapshots. It is hardware-agnostic and does not itself decode or render media. The player service is responsible for:
+The `media-session.js` domain state machine now defines the common lifecycle and normalized snapshots. The `media-controller.js` layer sequences load/pause/resume/seek/stop against an injected player adapter and requires a positive safety-policy result before video playback. Both are hardware-agnostic and do not themselves decode or render media. The player service is responsible for:
 - choosing a rendition supported by the actual decoder and display;
 - short bounded read-ahead buffer (avoid downloading an entire video to flash);
 - start, pause, resume, stop, seek and format/quality change;
