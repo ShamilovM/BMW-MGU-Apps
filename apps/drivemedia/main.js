@@ -24,6 +24,21 @@ mgu.run({
         var log = ctx.log || { info: function () {}, warn: function () {}, error: function () {} };
         var vehicleState = vehicleStateModule.createVehicleState();
         await vehicleState.start(ctx.signals, log);
+        var lastSafetyState = '';
+        vehicleState.onChange(function (snapshot) {
+            var signature = [snapshot.signalFresh, snapshot.gear, snapshot.reason].join(':');
+            if (signature !== lastSafetyState) {
+                lastSafetyState = signature;
+                log.info('vehicle safety state: ' + signature);
+            }
+        }, true);
+        if (ctx.app && typeof ctx.app.on === 'function') {
+            ctx.app.on('shutdown', function () {
+                vehicleState.stop().catch(function (error) {
+                    log.warn('vehicle signal shutdown: ' + ((error && error.message) || String(error)));
+                });
+            });
+        }
 
         async function showStatus(title, body) {
             await ui.text('STATUS_TITLE', textOr(title, 'DriveMedia'));
