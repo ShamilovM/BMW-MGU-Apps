@@ -18,7 +18,7 @@ Planned provider support to investigate individually:
 - Media Station X
 - ZONA
 
-The intended experience includes a unified provider catalog, service launch, local media library where permitted by the runtime, playback controls where supported, favorites, and history. An additional feasibility item is optional video output to the digital instrument cluster, strictly while parked (transmission in P and confirmed zero speed) and only through an OEM-supported interface. If the required interface or reliable safety-state signals are unavailable, this feature will be marked unsupported.
+The intended experience includes a unified provider catalog, service launch, local media library where permitted by the runtime, playback controls where supported, favorites, history, and a comprehensive personalization center for interface language, subtitles, video quality, audio, playback, appearance, accounts, library, network/cache and accessibility. See [DriveMedia specification](docs/DRIVEMEDIA_SPEC.md). An additional feasibility item is optional video output to the digital instrument cluster, strictly while parked (transmission in P and confirmed zero speed) and only through an OEM-supported interface. No user setting will enable driver-visible video while the vehicle is moving; the motion response can be configured to pause or continue audio-only only where that behavior is verified. If the required interface or reliable safety-state signals are unavailable, this feature will be marked unsupported.
 
 **Important:** this is a development target, not a claim that all providers currently work on MGU. Some services may only be launchable in their own supported web experience or through an official handoff; unified in-app playback depends on runtime, authentication, codec, DRM, and provider restrictions. No scraping or access-control circumvention is in scope.
 
@@ -46,6 +46,7 @@ The project does not assume that MGU exposes a public WebView bridge, plugin API
 - [Security model](docs/SECURITY.md)
 - [Proposed API](docs/API.md)
 - [Roadmap](docs/ROADMAP.md)
+- [DriveMedia product and settings specification](docs/DRIVEMEDIA_SPEC.md)
 
 ## Current status
 
