@@ -28,7 +28,8 @@
 ## Next milestones
 
 ### M2 — MGU integration and display shell
-- Verify the pinned toolkit build on a clean development environment with a locally extracted OAP SDK.
+- Run the local SDK extraction helper with an OAP app copied from the target head unit.
+- Verify the pinned toolkit build on a clean development environment with that local OAP SDK.
 - Add real vehicle-signal adapter with timestamp and stale-signal handling.
 - Implement the Russian-capable RHMI/canvas main interface and complete settings navigation.
 - Verify settings persistence and app lifecycle on the head unit.
