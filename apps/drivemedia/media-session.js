@@ -5,6 +5,8 @@
  * Hardware playback is injected; this module owns lifecycle and event semantics.
  */
 
+var urlParser = require('url');
+
 var STATES = {
     IDLE: 'idle',
     PREPARING: 'preparing',
@@ -105,8 +107,10 @@ function createMediaSession(options) {
             };
         },
         prepare: function (descriptor, metadata) {
+            var parsedUrl;
+            try { parsedUrl = urlParser.parse(descriptor && descriptor.url || ''); } catch (ignore) { parsedUrl = null; }
             if (!descriptor || descriptor.playable !== true || descriptor.drm === true ||
-                typeof descriptor.url !== 'string' || descriptor.url.indexOf('https://') !== 0) {
+                !parsedUrl || parsedUrl.protocol !== 'https:' || !parsedUrl.hostname || parsedUrl.auth) {
                 throw sessionError('INVALID_MEDIA_DESCRIPTOR', 'Источник не прошёл проверку перед запуском.');
             }
             if (state !== STATES.IDLE && state !== STATES.ENDED && state !== STATES.ERROR) {
