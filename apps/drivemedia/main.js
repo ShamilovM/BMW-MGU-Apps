@@ -12,6 +12,7 @@
 var mgu = require('./kit/mgu');
 var providerModel = require('./providers');
 var safety = require('./park-gate');
+var vehicleStateModule = require('./vehicle-state');
 
 function textOr(value, fallback) {
     return value === undefined || value === null ? fallback : String(value);
@@ -21,6 +22,8 @@ mgu.run({
     async start(ctx) {
         var ui = ctx.ui;
         var log = ctx.log || { info: function () {}, warn: function () {}, error: function () {} };
+        var vehicleState = vehicleStateModule.createVehicleState();
+        await vehicleState.start(ctx.signals, log);
 
         async function showStatus(title, body) {
             await ui.text('STATUS_TITLE', textOr(title, 'DriveMedia'));
@@ -52,11 +55,14 @@ mgu.run({
         });
 
         ui.onClick('BTN_SAFETY', function () {
-            var result = safety.evaluateVideoAccess('cluster-middle', null, Date.now(), {});
-            return showStatus(
-                'Display safety',
-                'Driver-visible video is parked-only. Cluster output requires confirmed P, fresh speed data and an OEM-supported display route. Current state: ' + result.reason + '.'
-            );
+            var target = ctx.settings && ctx.settings.get('videoTarget') || 'off';
+            var state = vehicleState.snapshot();
+            var result = safety.evaluateVideoAccess(target, state, Date.now(), { oemSupportedDisplayRoute: false });
+            var speedText = state.speedKph === null ? 'unknown' : state.speedKph.toFixed(1) + ' km/h';
+            var gearText = state.gear || 'unknown';
+            var message = 'Vehicle state: ' + speedText + ', selector ' + gearText + '. Gate: ' + result.reason + '.';
+            message += ' Driver-visible video is always blocked while moving. Cluster output also requires a verified OEM-supported renderer; that capability is not yet enabled.';
+            return showStatus('Display safety', message);
         });
 
         ui.onClick('BTN_SETTINGS', function () {
@@ -68,6 +74,7 @@ mgu.run({
         });
 
         log.info('DriveMedia shell started; provider integrations remain unverified.');
+        log.info('Vehicle signal adapter started; initial state: ' + JSON.stringify(vehicleState.snapshot()));
         await ui.open('MAIN');
     }
 });
