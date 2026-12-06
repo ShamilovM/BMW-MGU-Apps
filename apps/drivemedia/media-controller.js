@@ -30,11 +30,13 @@ function createMediaController(options) {
     }
 
     function failCurrent(token, error) {
-        if (token === generation && session.snapshot().state !== sessionModule.STATES.IDLE) {
-            try { session.fail(error && error.code || 'PLAYER_ERROR', error && error.message || 'Ошибка медиаплеера.'); }
-            catch (ignore) {}
+        if (token === generation) {
+            if (session.snapshot().state !== sessionModule.STATES.IDLE) {
+                try { session.fail(error && error.code || 'PLAYER_ERROR', error && error.message || 'Ошибка медиаплеера.'); }
+                catch (ignore) {}
+            }
+            active = false;
         }
-        active = false;
         throw error;
     }
 
@@ -45,39 +47,35 @@ function createMediaController(options) {
             if (descriptor && descriptor.mediaType !== 'audio') {
                 var policy = authorizeVideo();
                 if (!policy || policy.allowed !== true) {
-                    return Promise.reject(controllerError(
-                        'VIDEO_BLOCKED',
-                        policy && policy.reason || 'Видеовывод не разрешён политикой безопасности.'
-                    ));
+                    return Promise.reject(controllerError('VIDEO_BLOCKED', policy && policy.reason || 'Видеовывод не разрешён политикой безопасности.'));
                 }
             }
-            var open;
-            var play;
+            var open; var play; var stopOld = null;
             try {
-                open = requireMethod('open');
-                play = requireMethod('play');
-                if (active) requireMethod('stop')();
+                open = requireMethod('open'); play = requireMethod('play');
+                if (active) stopOld = requireMethod('stop');
+            } catch (error) { return Promise.reject(error); }
+            active = false;
+            return Promise.resolve().then(function () { return stopOld ? stopOld() : null; }).then(function () {
+                if (token !== generation) return session.snapshot();
                 session.prepare(descriptor, metadata);
                 session.buffering();
-            } catch (error) {
-                return Promise.reject(error);
-            }
-            active = true;
-            var request = session.getPlaybackRequest();
-            return Promise.resolve().then(function () {
-                return open(request);
+                active = true;
+                return open(session.getPlaybackRequest());
             }).then(function () {
                 if (token !== generation) return session.snapshot();
                 return play();
             }).then(function () {
                 if (token !== generation) return session.snapshot();
                 return session.playing();
-            }).catch(function (error) {
-                return failCurrent(token, error);
-            });
+            }).catch(function (error) { return failCurrent(token, error); });
         },
         pause: function () {
             var token = generation;
+            var currentState = session.snapshot().state;
+            if (currentState !== sessionModule.STATES.PLAYING && currentState !== sessionModule.STATES.BUFFERING) {
+                return Promise.reject(controllerError('NOT_PAUSABLE', 'Медиасеанс сейчас нельзя поставить на паузу.'));
+            }
             var pause;
             try { pause = requireMethod('pause'); } catch (error) { return Promise.reject(error); }
             return Promise.resolve().then(function () { return pause(); }).then(function () {
@@ -87,6 +85,9 @@ function createMediaController(options) {
         },
         resume: function () {
             var token = generation;
+            if (session.snapshot().state !== sessionModule.STATES.PAUSED) {
+                return Promise.reject(controllerError('NOT_PAUSED', 'Медиасеанс не находится на паузе.'));
+            }
             var play;
             try {
                 play = requireMethod('play');
@@ -99,6 +100,10 @@ function createMediaController(options) {
         },
         seek: function (seconds) {
             var token = generation;
+            var seekState = session.snapshot().state;
+            if (seekState !== sessionModule.STATES.PLAYING && seekState !== sessionModule.STATES.PAUSED) {
+                return Promise.reject(controllerError('NOT_SEEKABLE_NOW', 'Сейчас перемотка недоступна.'));
+            }
             var seek;
             var wasPlaying = session.snapshot().state === sessionModule.STATES.PLAYING;
             try {
