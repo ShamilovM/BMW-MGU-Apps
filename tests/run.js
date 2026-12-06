@@ -11,6 +11,41 @@ var safety = require('../apps/drivemedia/park-gate');
 var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
 var appManifest = require('../apps/drivemedia/app.json');
 
+var passed = 0;
+var failed = 0;
+var pending = [];
+
+function test(name, fn) {
+    try {
+        var result = fn();
+        if (result && typeof result.then === 'function') {
+            pending.push(Promise.resolve(result).then(function () {
+                passed += 1;
+                process.stdout.write('PASS ' + name + '\n');
+            }, function (error) {
+                failed += 1;
+                process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\n');
+            }));
+        } else {
+            passed += 1;
+            process.stdout.write('PASS ' + name + '\n');
+        }
+    } catch (error) {
+        failed += 1;
+        process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\n');
+    }
+}
+
+function equal(actual, expected, message) {
+    if (actual !== expected) {
+        throw new Error((message || 'Values differ') + '; expected=' + expected + ', actual=' + actual);
+    }
+}
+
+function truthy(value, message) {
+    if (!value) throw new Error(message || 'Expected a truthy value');
+}
+
 test('media session follows shared playback lifecycle', function () {
     var session = mediaSessionModule.createMediaSession({ now: function () { return 1000; } });
     var events = [];
@@ -62,40 +97,6 @@ test('IPC protocol rejects malformed envelopes and oversized frames', function (
     equal(invalid, true);
 });
 
-var passed = 0;
-var failed = 0;
-var pending = [];
-
-function test(name, fn) {
-    try {
-        var result = fn();
-        if (result && typeof result.then === 'function') {
-            pending.push(Promise.resolve(result).then(function () {
-                passed += 1;
-                process.stdout.write('PASS ' + name + '\n');
-            }, function (error) {
-                failed += 1;
-                process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\n');
-            }));
-        } else {
-            passed += 1;
-            process.stdout.write('PASS ' + name + '\n');
-        }
-    } catch (error) {
-        failed += 1;
-        process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\n');
-    }
-}
-
-function equal(actual, expected, message) {
-    if (actual !== expected) {
-        throw new Error((message || 'Values differ') + '; expected=' + expected + ', actual=' + actual);
-    }
-}
-
-function truthy(value, message) {
-    if (!value) throw new Error(message || 'Expected a truthy value');
-}
 
 test('all requested video providers are registered', function () {
     equal(providers.PROVIDERS.length, 5);
