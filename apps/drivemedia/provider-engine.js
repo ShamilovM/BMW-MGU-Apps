@@ -1,0 +1,213 @@
+'use strict';
+
+/*
+ * Shared native provider orchestration for DriveMedia.
+ * No browser, iframe, scraper or downloader is started here. Provider-specific
+ * adapters are injected by the MGU service layer; the HMI sees normalized
+ * catalogue items and short-lived playback descriptors only.
+ */
+
+var providers = require('./providers');
+var Url = require('url').URL;
+
+function providerError(code, message) {
+    var error = new Error(message);
+    error.code = code;
+    return error;
+}
+
+function cleanString(value, maxLength) {
+    return String(value === undefined || value === null ? '' : value)
+        .replace(/[\u0000-\u001f\u007f]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, maxLength || 240);
+}
+
+function normalizeItem(item, providerId) {
+    if (!item || typeof item !== 'object') return null;
+    var id = cleanString(item.id, 180);
+    var title = cleanString(item.title, 180);
+    if (!id || !title) return null;
+    return {
+        id: id,
+        providerId: providerId,
+        title: title,
+        subtitle: cleanString(item.subtitle || item.channel || item.author, 120),
+        description: cleanString(item.description, 600),
+        thumbnail: normalizeHttpsUrl(item.thumbnail || item.thumbnailUrl),
+        durationSeconds: Number.isFinite(item.durationSeconds) && item.durationSeconds >= 0
+            ? item.durationSeconds : null,
+        publishedAt: cleanString(item.publishedAt, 40),
+        kind: item.kind === 'playlist' || item.kind === 'channel' || item.kind === 'folder'
+            ? item.kind : 'video',
+        progressSeconds: Number.isFinite(item.progressSeconds) && item.progressSeconds >= 0
+            ? item.progressSeconds : 0,
+        raw: item.raw && typeof item.raw === 'object' ? item.raw : null
+    };
+}
+
+function normalizeHttpsUrl(value) {
+    var raw = cleanString(value, 2048);
+    if (!raw) return '';
+    try {
+        var parsed = new Url(raw);
+        if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) return '';
+        return parsed.toString();
+    } catch (error) {
+        return '';
+    }
+}
+
+function normalizePlayable(result, providerId) {
+    if (!result || typeof result !== 'object' || result.playable !== true) {
+        throw providerError('NOT_PLAYABLE', 'Провайдер не вернул подтверждённый воспроизводимый источник.');
+    }
+    if (result.drm === true) {
+        throw providerError('DRM_PROTECTED', 'Для этого материала требуется DRM-поддержка, которая не подтверждена в DriveMedia.');
+    }
+    var url = normalizeHttpsUrl(result.url || result.manifestUrl);
+    if (!url) {
+        throw providerError('INVALID_MEDIA_URL', 'Провайдер вернул недопустимый или небезопасный адрес медиапотока.');
+    }
+    var mediaType = result.mediaType === 'audio' ? 'audio' : 'video';
+    return {
+        providerId: providerId,
+        mediaType: mediaType,
+        url: url,
+        mimeType: cleanString(result.mimeType, 100),
+        container: cleanString(result.container, 24),
+        codecs: Array.isArray(result.codecs)
+            ? result.codecs.map(function (codec) { return cleanString(codec, 48); }).filter(Boolean).slice(0, 8)
+            : [],
+        width: Number.isFinite(result.width) && result.width > 0 ? Math.floor(result.width) : null,
+        height: Number.isFinite(result.height) && result.height > 0 ? Math.floor(result.height) : null,
+        bitrate: Number.isFinite(result.bitrate) && result.bitrate > 0 ? Math.floor(result.bitrate) : null,
+        durationSeconds: Number.isFinite(result.durationSeconds) && result.durationSeconds >= 0
+            ? result.durationSeconds : null,
+        expiresAt: Number.isFinite(result.expiresAt) ? result.expiresAt : null,
+        drm: false,
+        volatile: true
+    };
+}
+
+function createProviderEngine(adapters, options) {
+    adapters = adapters || {};
+    options = options || {};
+
+    function getAdapter(providerId) {
+        var provider = providers.getProvider(providerId);
+        if (!provider) throw providerError('UNKNOWN_PROVIDER', 'Неизвестный видеосервис: ' + providerId);
+        var adapter = adapters[providerId];
+        if (!adapter) {
+            throw providerError('ADAPTER_UNAVAILABLE', 'Адаптер ' + provider.name + ' ещё не подключён.');
+        }
+        return adapter;
+    }
+
+    function invoke(providerId, operation, args) {
+        var adapter;
+        try {
+            adapter = getAdapter(providerId);
+        } catch (error) {
+            return Promise.reject(error);
+        }
+        if (!adapter || typeof adapter[operation] !== 'function') {
+            return Promise.reject(providerError(
+                'CAPABILITY_UNAVAILABLE',
+                'Операция "' + operation + '" не поддерживается адаптером ' + providerId + '.'
+            ));
+        }
+        return Promise.resolve().then(function () {
+            return adapter[operation](args || {});
+        });
+    }
+
+    function listItems(providerId, operation, args) {
+        return invoke(providerId, operation, args).then(function (response) {
+            var items = Array.isArray(response) ? response : (response && response.items);
+            if (!Array.isArray(items)) {
+                throw providerError('INVALID_PROVIDER_RESPONSE', 'Провайдер вернул некорректный список.');
+            }
+            return {
+                providerId: providerId,
+                items: items.map(function (item) { return normalizeItem(item, providerId); }).filter(Boolean),
+                nextPage: response && !Array.isArray(response) ? cleanString(response.nextPage, 300) : '',
+                fetchedAt: Date.now()
+            };
+        });
+    }
+
+    return {
+        providers: providers.listProviders(),
+
+        status: function (providerId) {
+            var provider = providers.getProvider(providerId);
+            if (!provider) return null;
+            var adapter = adapters[providerId];
+            var declared = provider.capabilities || {};
+            return {
+                providerId: providerId,
+                status: adapter ? 'adapter-loaded-unverified' : provider.status,
+                operations: adapter ? Object.keys(adapter).filter(function (key) {
+                    return typeof adapter[key] === 'function';
+                }).sort() : [],
+                capabilities: declared,
+                verifiedOnTargetMgu: false
+            };
+        },
+
+        home: function (providerId, args) {
+            return listItems(providerId, 'home', args);
+        },
+
+        search: function (providerId, query, args) {
+            var q = cleanString(query, 160);
+            if (q.length < 2) return Promise.reject(providerError('INVALID_QUERY', 'Введите не менее двух символов.'));
+            return listItems(providerId, 'search', Object.assign({}, args || {}, { query: q }));
+        },
+
+        details: function (providerId, itemId) {
+            var id = cleanString(itemId, 180);
+            if (!id) return Promise.reject(providerError('INVALID_ITEM_ID', 'Не указан идентификатор материала.'));
+            return invoke(providerId, 'details', { id: id }).then(function (item) {
+                var normalized = normalizeItem(item, providerId);
+                if (!normalized) throw providerError('INVALID_PROVIDER_RESPONSE', 'Провайдер вернул некорректную карточку.');
+                return normalized;
+            });
+        },
+
+        resolve: function (providerId, itemId, preferences) {
+            var id = cleanString(itemId, 180);
+            if (!id) return Promise.reject(providerError('INVALID_ITEM_ID', 'Не указан идентификатор материала.'));
+            return invoke(providerId, 'resolve', {
+                id: id,
+                preferences: preferences || {},
+                noPersist: true
+            }).then(function (result) {
+                return normalizePlayable(result, providerId);
+            });
+        },
+
+        authenticate: function (providerId, args) {
+            return invoke(providerId, 'authenticate', args);
+        },
+
+        authenticationStatus: function (providerId) {
+            return invoke(providerId, 'authenticationStatus', {});
+        },
+
+        signOut: function (providerId) {
+            return invoke(providerId, 'signOut', {});
+        }
+    };
+}
+
+module.exports = {
+    createProviderEngine: createProviderEngine,
+    normalizeItem: normalizeItem,
+    normalizePlayable: normalizePlayable,
+    normalizeHttpsUrl: normalizeHttpsUrl,
+    cleanString: cleanString,
+    providerError: providerError
+};
