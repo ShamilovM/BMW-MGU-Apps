@@ -87,21 +87,18 @@ function createVehicleState(options) {
             gear = stages.every(function (stage) { return stage === 'P'; }) ? 'P' : 'NOT_CONFIRMED_P';
         }
 
+        var selectorTimestamps = [];
+        if (gearboxFresh) selectorTimestamps.push(state.gearboxAt);
+        if (selectionFresh) selectorTimestamps.push(state.selectionAt);
         var timestamps = [];
         if (speedFresh) timestamps.push(state.speedAt);
-        if (gearboxFresh) timestamps.push(state.gearboxAt);
-        if (selectionFresh) timestamps.push(state.selectionAt);
+        if (selectorTimestamps.length) timestamps.push(Math.min.apply(Math, selectorTimestamps));
 
         return {
             speedKph: speedFresh ? state.speedKph : null,
             speedTimestamp: speedFresh ? state.speedAt : null,
             gear: gear,
-            gearTimestamp: timestamps.length && (gearboxFresh || selectionFresh) ?
-                Math.min.apply(Math, stages.map(function (stage, index) {
-                    return gearboxFresh && selectionFresh ?
-                        Math.min(state.gearboxAt, state.selectionAt) :
-                        (gearboxFresh ? state.gearboxAt : state.selectionAt);
-                })) : null,
+            gearTimestamp: selectorTimestamps.length ? Math.min.apply(Math, selectorTimestamps) : null,
             timestamp: timestamps.length ? Math.min.apply(Math, timestamps) : null,
             signalFresh: speedFresh && stages.length > 0,
             reason: !speedFresh ? 'speed-missing-or-stale' :
