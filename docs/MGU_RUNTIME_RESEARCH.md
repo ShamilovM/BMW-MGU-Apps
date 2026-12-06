@@ -28,26 +28,32 @@ This establishes that cluster video has been demonstrated by the community on so
 This establishes that cluster video has been demonstrated by the community on some MGU configurations. It does **not** establish that the user's G20 firmware, display layout, cluster configuration, provider services, or all output targets are compatible.
 
 
-## 3. Additional media/browser projects reviewed on 2026-12-06
+## 3. Native media projects reviewed on 2026-12-06/07
 
-### RideTube — YouTube
-The public RideTube README describes a YouTube client for MGU ID7 with device-code sign-in, subscriptions/history/playlists, chapter controls and quality selection. It reports a tested car as a BMW X5 G05 with firmware P18_23w44.2. Its video pipeline depends on a separate root service, Node.js 22, yt-dlp and a decoder tool. It replaces the picture with a podcast-style view while driving by default; its documentation warns that any motion-enabled picture is for passengers only.
+### RideTube — primary product reference
 
-Engineering use: evidence that a YouTube-focused MGU client is possible on at least one ID7 configuration and that device-code authentication/localization are practical patterns. Its code is GPL-3.0-or-later and has a substantial service/toolchain. Do not copy its implementation into this repository without a deliberate license decision and full dependency/security review. Do not use stream extraction, DRM circumvention or undocumented player workarounds.
+The public [RideTube repository](https://github.com/JustAnotherPU/ridetube) is the correct design reference for DriveMedia. It is a native YouTube client rather than a browser wrapper. Its documented architecture uses:
+- native OAP/RHMI pages for home feeds, search, playlists and player;
+- a separate car-side media service controlled by a bounded local command socket;
+- provider-specific discovery/metadata/account handling;
+- a common buffered media session;
+- BMW MediaPlayer for audio and mgu-render video layer with a native decoder for video.
 
-### MGU Browser — Chromium
-The public MGU Browser project currently describes an experimental Chromium-based browser package for x86_64 MGU, separated into UI, runtime and browser-engine packages. Its documentation notes that protected streams need a separately authorized Widevine module, and that provider playback/audio is not confirmed on the target head unit. It also recommends substantial free persistent storage.
+The current upstream app manifest lists version 0.7.1 and the service component manifest lists 0.5.12. Its README says it has been tested on one BMW X5 G05 MGU / ID7 firmware P18_23w44.2-1-3. It does not confirm the user's G20 configuration.
 
-Engineering use: a possible optional external browser dependency, not a foundational assumption. Do not embed its package or depend on it until the exact version, license notices, browser lifecycle, audio focus, DRM availability and G20 compatibility are checked.
+RideTube is GPL-3.0-or-later. DriveMedia has not copied its source files. Any direct port/adaptation requires a license decision and full component/license/security review. The detailed analysis is in [RIDETUBE_REFERENCE_ANALYSIS.md](RIDETUBE_REFERENCE_ANALYSIS.md).
 
-### JLTube-MGU
-The public repository describes a parked-only YouTube/portal development project. Its own README lists real-MGU playback and audio as unvalidated and says a full browser is not implemented. Treat as research material only; do not assume working URL browsing or a production playback path.
+### MGU Media Client — playback/renderer reference
 
-### Media Client for MGU
 The Jellyfin media client demonstrates a more complete video pipeline on some MGU configurations, including center-display and cluster/HUD targets with a parked-only gate. It relies on additional renderer/decoder/service components and is not a ready-made adapter for the five requested providers. Its safety behavior and interface boundaries are useful references; integration requires a separate dependency audit.
 
 ### MGU Store build metadata
+
 The MGU Store changelog documents repo-source Python build scripts, local injection of the donor OAP SDK via build.sdk, and network-enabled builds through the Store's uplink (build.network). The DriveMedia source manifest uses those fields. Actual behavior still must be validated against the installed Store/updater/deploy versions.
+
+### Browser research is not part of the selected product
+
+The MGU Browser/Chromium project was reviewed earlier during an incorrect browser-wrapper interpretation. That direction is not selected for DriveMedia. No general-purpose browser, address bar, browser tab strip or provider website view is required. The product is a native catalogue/client UI with provider adapters and a common player.
 
 ## 4. Engineering decisions (continued)
 
@@ -79,7 +85,6 @@ Record evidence from the target vehicle before package installation or signal bi
 - MGU Store: https://github.com/robertnisipeanu/mgu-store
 - MGU Media Client (Jellyfin; documented parked-only cluster/HUD video): https://github.com/leschi/mgu-media-client
 - RideTube (YouTube; GPL-3.0-or-later): https://github.com/JustAnotherPU/ridetube
-- MGU Browser (experimental Chromium): https://github.com/pllanaio/mgu-browser
 - JLTube-MGU (experimental YouTube portal/player): https://github.com/shjeladze/JLTube-MGU
 - Awesome BMW MGU community catalog: https://github.com/FidelisClayton/awesome-bmw-mgu
 - MGU Store (repo builds and dependency management): https://github.com/robertnisipeanu/mgu-store
