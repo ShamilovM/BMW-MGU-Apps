@@ -25,7 +25,30 @@ A public MGU media-client project demonstrates a Jellyfin-based video pipeline o
 
 This establishes that cluster video has been demonstrated by the community on some MGU configurations. It does **not** establish that the user's G20 firmware, display layout, cluster configuration, provider services, or all output targets are compatible.
 
-## 3. Engineering decisions
+
+## 3. Additional media/browser projects reviewed on 2026-12-06
+
+### RideTube — YouTube
+The public RideTube README describes a YouTube client for MGU ID7 with device-code sign-in, subscriptions/history/playlists, chapter controls and quality selection. It reports a tested car as a BMW X5 G05 with firmware P18_23w44.2. Its video pipeline depends on a separate root service, Node.js 22, yt-dlp and a decoder tool. It replaces the picture with a podcast-style view while driving by default; its documentation warns that any motion-enabled picture is for passengers only.
+
+Engineering use: evidence that a YouTube-focused MGU client is possible on at least one ID7 configuration and that device-code authentication/localization are practical patterns. Its code is GPL-3.0-or-later and has a substantial service/toolchain. Do not copy its implementation into this repository without a deliberate license decision and full dependency/security review. Do not use stream extraction, DRM circumvention or undocumented player workarounds.
+
+### MGU Browser — Chromium
+The public MGU Browser project currently describes an experimental Chromium-based browser package for x86_64 MGU, separated into UI, runtime and browser-engine packages. Its documentation notes that protected streams need a separately authorized Widevine module, and that provider playback/audio is not confirmed on the target head unit. It also recommends substantial free persistent storage.
+
+Engineering use: a possible optional external browser dependency, not a foundational assumption. Do not embed its package or depend on it until the exact version, license notices, browser lifecycle, audio focus, DRM availability and G20 compatibility are checked.
+
+### JLTube-MGU
+The public repository describes a parked-only YouTube/portal development project. Its own README lists real-MGU playback and audio as unvalidated and says a full browser is not implemented. Treat as research material only; do not assume working URL browsing or a production playback path.
+
+### Media Client for MGU
+The Jellyfin media client demonstrates a more complete video pipeline on some MGU configurations, including center-display and cluster/HUD targets with a parked-only gate. It relies on additional renderer/decoder/service components and is not a ready-made adapter for the five requested providers. Its safety behavior and interface boundaries are useful references; integration requires a separate dependency audit.
+
+### MGU Store build metadata
+The MGU Store changelog documents repo-source Python build scripts, local injection of the donor OAP SDK via build.sdk, and network-enabled builds through the Store's uplink (build.network). The DriveMedia source manifest uses those fields. Actual behavior still must be validated against the installed Store/updater/deploy versions.
+
+## 4. Engineering decisions (continued)
+
 
 1. Target a native OAP/RHMI shell first, not an assumed WebView or Android APK.
 2. Keep domain logic in plain CommonJS JavaScript compatible with the MGU's legacy Node.js runtime.
@@ -35,7 +58,7 @@ This establishes that cluster video has been demonstrated by the community on so
 6. Provider adapters must report explicit capability status. No scraping, DRM circumvention, paywall bypass or unapproved stream extraction.
 7. Driver-visible video remains parked-only. The park gate must fail closed on missing/stale/contradictory signals.
 
-## 4. Target-vehicle facts still required
+## 5. Target-vehicle facts still required
 
 The following cannot be inferred reliably from model year alone:
 - Exact MGU hardware identifier / variant.
@@ -48,9 +71,14 @@ The following cannot be inferred reliably from model year alone:
 
 Record evidence from the target vehicle before package installation or signal binding.
 
-## 5. References reviewed
+## 6. References reviewed
 
 - DSOGH MGU Custom Apps / App Kit: https://github.com/DSOGH/apps
 - MGU Store: https://github.com/robertnisipeanu/mgu-store
 - MGU Media Client (Jellyfin; documented parked-only cluster/HUD video): https://github.com/leschi/mgu-media-client
+- RideTube (YouTube; GPL-3.0-or-later): https://github.com/JustAnotherPU/ridetube
+- MGU Browser (experimental Chromium): https://github.com/pllanaio/mgu-browser
+- JLTube-MGU (experimental YouTube portal/player): https://github.com/shjeladze/JLTube-MGU
+- Awesome BMW MGU community catalog: https://github.com/FidelisClayton/awesome-bmw-mgu
+- MGU Store (repo builds and dependency management): https://github.com/robertnisipeanu/mgu-store
 - Bimmer Lab community apps for MGU Store: https://github.com/bimmer-lab/apps
