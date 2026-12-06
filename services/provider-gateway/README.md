@@ -1,6 +1,6 @@
 # DriveMedia Companion Provider Gateway
 
-Node.js 20+ companion service for official provider metadata endpoints.
+Node.js 20.6+ companion service for official provider metadata endpoints.
 
 The initial gateway implements:
 
@@ -14,7 +14,7 @@ RUTUBE uses its documented embed URL and does not need this gateway for direct-l
 
 ## Local setup (Windows PowerShell)
 
-1. Install Node.js 20 or newer.
+1. Install Node.js 20.6 or newer (the `--env-file` flag used below appeared in Node.js 20.6).
 2. Copy the repository's `.env.example` to `.env`.
 3. Add a YouTube Data API v3 key to `YOUTUBE_API_KEY` and, when needed, a VK API token to `VK_ACCESS_TOKEN`.
 4. Start the gateway:
