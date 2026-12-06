@@ -27,11 +27,15 @@
 
 ## Phase 2 — DriveMedia
 - [ ] Build unified home screen and provider catalog.
+- [ ] Implement the comprehensive Settings center from docs/DRIVEMEDIA_SPEC.md (language, subtitles, quality, audio, playback, appearance, library, accounts, network/cache, accessibility and safety).
 - [ ] Implement provider capability/status model.
 - [ ] Test YouTube, Rutube, VK Video, Media Station X and ZONA separately.
 - [ ] Use official API/SDK/embed or supported browser/deep-link integration where permitted.
 - [ ] Clearly distinguish in-app playback from opening a provider's own experience.
 - [ ] Validate codecs, DRM, authentication/session behavior, focus/navigation and playback controls.
+- [ ] Map every provider setting to verified provider/player capabilities; hide or disable unsupported options.
+- [ ] Implement versioned local preferences, settings migration, reset-to-default and optional opt-in sync.
+- [ ] Implement motion response as Pause or verified Audio-only; visual video on driver-visible displays remains blocked while moving.
 - [ ] Add local media library only through supported storage/media access.
 - [ ] Investigate optional video output to the digital instrument cluster through an OEM-supported interface; implement only as a strictly parked-only mode (transmission in Park and confirmed zero speed).
 - [ ] Require fail-closed behavior: do not start if vehicle-state signals are unavailable, stale or contradictory; stop immediately on movement, exit from Park or loss of the safety-state signal.
