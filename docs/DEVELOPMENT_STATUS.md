@@ -12,7 +12,8 @@
 - [x] Added apps/drivemedia/provider-engine.js: provider operation contract, normalized catalogue items, search validation and short-lived playback descriptor checks.
 - [x] Added apps/drivemedia/media-session.js: provider-agnostic playback lifecycle state machine, snapshots, seek/timeline transitions and transient source handling.
 - [x] Added apps/drivemedia/media-controller.js: hardware-agnostic orchestration for load/pause/resume/seek/stop, default-deny video policy and stale async operation protection.
-- [x] Added apps/drivemedia/ipc-protocol.js: bounded versioned JSONL request/response/event framing, strict envelope validation and chunk-safe decoder.
+- [x] Added apps/drivemedia/ipc-protocol.js: bounded versioned JSONL request/response/event framing, strict envelope validation and chunk-safe UTF-8 decoder.
+- [x] Added automated tests for the shared player controller and fragmented UTF-8 IPC frames; GitHub Actions run #214 passed the core suite, Node syntax checks, Python build helpers, source manifests and Node 8-era compatibility (43 tests).
 - [x] Playback descriptor validation rejects DRM-marked content and insecure HTTP URLs.
 - [x] Added apps/drivemedia/msx-json.js: initial parser for MSX native menu/content JSON and basic HTTPS video/audio actions; arbitrary plugin execution is rejected.
 - [x] Kept separate read-only media source contracts for USB Mass Storage and USB-connected phone MTP/PTP.
