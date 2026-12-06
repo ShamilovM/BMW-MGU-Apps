@@ -2,6 +2,7 @@
 
 var providers = require('../apps/drivemedia/providers');
 var providerEngineModule = require('../apps/drivemedia/provider-engine');
+var msxJson = require('../apps/drivemedia/msx-json');
 var mediaSources = require('../apps/drivemedia/media-sources');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
@@ -342,6 +343,48 @@ test('missing vehicle signal API does not keep a watchdog timer alive', function
     });
 });
 
+
+test('MSX native adapter parses basic HTTPS video/audio actions', function () {
+    var video = msxJson.parseAction('video:https://cdn.example/movie.mp4');
+    var audio = msxJson.parseAction('audio:https://cdn.example/track.mp3');
+    equal(video.type, 'video');
+    equal(video.supported, true);
+    equal(video.mediaUrl, 'https://cdn.example/movie.mp4');
+    equal(audio.type, 'audio');
+    equal(audio.supported, true);
+});
+
+test('MSX adapter refuses plugin execution and insecure media URLs', function () {
+    var plugin = msxJson.parseAction('video:plugin:https://portal.example/player.html');
+    var insecure = msxJson.parseAction('video:http://cdn.example/movie.mp4');
+    equal(plugin.type, 'plugin');
+    equal(plugin.supported, false);
+    equal(insecure.type, 'invalid');
+    equal(insecure.supported, false);
+});
+
+test('MSX native adapter normalizes menu and content item pages', function () {
+    var menu = msxJson.parseMenu({
+        name: 'DriveMedia Portal',
+        menu: [{ title: 'Movies', action: 'content:https://portal.example/movies.json' }]
+    });
+    equal(menu.items.length, 1);
+    equal(menu.items[0].title, 'Movies');
+    equal(menu.items[0].action.type, 'content');
+    var content = msxJson.parseContent({
+        headline: 'Movies',
+        type: 'pages',
+        pages: [{
+            items: [
+                { title: 'Film A', action: 'video:https://cdn.example/a.mp4', image: 'https://cdn.example/a.jpg' },
+                { title: 'Audio B', action: 'audio:https://cdn.example/b.mp3' }
+            ]
+        }]
+    });
+    equal(content.pages[0].items.length, 2);
+    equal(content.pages[0].items[0].kind, 'video');
+    equal(content.pages[0].items[1].kind, 'audio');
+});
 
 test('USB and phone media sources are separate read-only capabilities', function () {
     var registry = mediaSources.createSourceRegistry({});
