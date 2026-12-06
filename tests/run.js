@@ -4,10 +4,63 @@ var providers = require('../apps/drivemedia/providers');
 var providerEngineModule = require('../apps/drivemedia/provider-engine');
 var msxJson = require('../apps/drivemedia/msx-json');
 var mediaSources = require('../apps/drivemedia/media-sources');
+var mediaSessionModule = require('../apps/drivemedia/media-session');
+var ipcProtocol = require('../apps/drivemedia/ipc-protocol');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
 var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
 var appManifest = require('../apps/drivemedia/app.json');
+
+test('media session follows shared playback lifecycle', function () {
+    var session = mediaSessionModule.createMediaSession({ now: function () { return 1000; } });
+    var events = [];
+    session.onChange(function (value) { events.push(value.reason); }, false);
+    session.prepare({ playable: true, drm: false, providerId: 'rutube', mediaType: 'video', url: 'https://cdn.example/movie.m3u8', durationSeconds: 100 }, { title: 'Test video' });
+    equal(session.snapshot().state, 'preparing');
+    session.buffering(); session.playing(); session.pause();
+    equal(session.snapshot().state, 'paused');
+    session.resume(); equal(session.snapshot().state, 'buffering');
+    session.playing(); session.beginSeek(45);
+    equal(session.snapshot().state, 'seeking');
+    session.completeSeek(true);
+    equal(session.snapshot().state, 'playing'); equal(session.snapshot().positionSeconds, 45);
+    session.end(); equal(session.snapshot().state, 'ended');
+    truthy(events.indexOf('pause') >= 0);
+});
+
+test('media session rejects DRM and invalid transitions', function () {
+    var session = mediaSessionModule.createMediaSession(); var rejected = false;
+    try { session.prepare({ playable: true, drm: true, url: 'https://cdn.example/x' }); }
+    catch (error) { rejected = error.code === 'INVALID_MEDIA_DESCRIPTOR'; }
+    equal(rejected, true); rejected = false;
+    try { session.playing(); } catch (error) { rejected = error.code === 'NO_ACTIVE_SESSION'; }
+    equal(rejected, true);
+});
+
+test('media session stop clears transient stream URL and metadata', function () {
+    var session = mediaSessionModule.createMediaSession();
+    session.prepare({ playable: true, providerId: 'youtube', url: 'https://cdn.example/a.mp4' }, { title: 'Private title' });
+    truthy(session.getPlaybackRequest().url); session.stop();
+    equal(session.snapshot().state, 'idle'); equal(session.snapshot().title, ''); equal(session.snapshot().sessionId, '');
+});
+
+test('IPC JSONL protocol decodes bounded messages across chunks', function () {
+    var frame = ipcProtocol.encode({ version: 1, type: 'request', id: 'r1', name: 'player.play', payload: { sessionId: 'dm-1' } });
+    var decoder = ipcProtocol.createDecoder();
+    equal(decoder.push(frame.slice(0, 12)).length, 0);
+    var messages = decoder.push(frame.slice(12));
+    equal(messages.length, 1); equal(messages[0].name, 'player.play'); equal(messages[0].payload.sessionId, 'dm-1');
+});
+
+test('IPC protocol rejects malformed envelopes and oversized frames', function () {
+    var invalid = false;
+    try { ipcProtocol.encode({ version: 2, type: 'request', id: 'r1', name: 'player.play' }); }
+    catch (error) { invalid = error.code === 'UNSUPPORTED_VERSION'; }
+    equal(invalid, true); invalid = false;
+    try { ipcProtocol.createDecoder({ maxFrameBytes: 32 }).push(new Array(80).join('x')); }
+    catch (error) { invalid = error.code === 'FRAME_TOO_LARGE'; }
+    equal(invalid, true);
+});
 
 var passed = 0;
 var failed = 0;
