@@ -15,7 +15,7 @@
 - Versioned settings model with safe defaults.
 - Fail-closed parked-only gate for driver-visible video output.
 - Read-only vehicle-state adapter subscribed to BMW speed and selector signals; stale or ambiguous signals fail closed.
-- Node-compatible unit tests at repository root (20 development-harness tests; latest GitHub Actions run validated the prior 20-test revision, extended CI checks are in progress).
+- 29 Node-compatible unit tests at repository root; the latest GitHub Actions run passed Node.js 8 compatibility, syntax, core-test and source-manifest checks.
 
 ## Not implemented yet
 
