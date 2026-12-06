@@ -97,6 +97,7 @@ All platform-specific APIs are isolated behind interfaces:
 - `IWebContentAdapter`
 - `IMediaLibraryAdapter`
 - `IVehicleDataAdapter`
+- `IClusterDisplayAdapter` (optional; OEM-supported interface only, parked-only video mode)
 - `IKeyValueStorage`
 - `INetworkClient`
 - `IPlatformCapabilities`
@@ -114,6 +115,7 @@ DriveMedia is the first application vertical slice. Its intended scope:
 - Service launch/integration for **YouTube, Rutube, VK Video, Media Station X and ZONA**.
 - A local media library, where the runtime grants legitimate file/media access.
 - Playback controls and a consistent player experience where the service and platform permit it.
+- **Optional video output to the digital instrument cluster**, subject to a verified, OEM-supported display interface and strict parked-only operation.
 - Favorites, recent items and user preferences, stored locally by default.
 - Clear service availability and error states.
 
@@ -129,6 +131,20 @@ Each provider is a separate adapter with a declared integration mode:
 Do not assume that all five providers can be embedded into one player. Some may require their own web player, authentication cookies, DRM, codec support or external handoff. The UI should distinguish **Open service** from **Play inside unified player**.
 
 No DRM circumvention, paywall bypass, credential harvesting or unauthorized extraction of streams. Respect provider terms, copyright and regional availability. YouTube, Rutube, VK Video, Media Station X and ZONA compatibility must be verified individually on the exact MGU runtime.
+
+### Parked-only instrument-cluster video — safety and feasibility boundary
+
+This is an optional DriveMedia feature request, **not a confirmed MGU capability**. It may be implemented only if an official/documented BMW interface or another explicitly authorized platform route supports rendering app content on the instrument cluster.
+
+Mandatory constraints:
+- Video output is permitted only while the vehicle is confirmed stationary and the transmission is in **Park (P)**. A zero-speed reading alone is insufficient.
+- The app must fail closed: if gear, speed, or vehicle-state signals are unavailable, stale, contradictory, or lost, cluster video must not start or must stop immediately.
+- Any transition out of Park, detected movement, or loss of the safety-state signal must immediately stop/blank app video and return control to the OEM cluster presentation.
+- Never cover, replace, imitate, or interfere with speed, warnings, telltales, driver-assistance alerts, or other safety-critical OEM information.
+- No direct CAN injection, undocumented cluster memory access, coding, safety-interlock bypass, or modification of OEM safety logic.
+- If a supported cluster display route or reliable safety-state source cannot be established, mark this feature **unsupported on that firmware**. Do not substitute an unsafe workaround.
+
+The cluster video mode is separate from ordinary center-display playback. Its feasibility, regional/legal constraints, platform permissions, thermal load, and OEM restrictions require validation on the exact vehicle and firmware before implementation.
 
 ## 7. Data flow
 
@@ -203,4 +219,5 @@ A feature is not ready to ship until:
 - Network calls have timeouts and bounded retries.
 - Data freshness and source are visible where relevant.
 - Tests cover normal, offline, permission-denied and malformed-data cases.
+- Any cluster-video implementation passes parked-only interlock tests, including Park-to-Drive transition, movement detection, stale/missing signals, and immediate OEM-display handback.
 - Installation, rollback and recovery instructions are documented.
