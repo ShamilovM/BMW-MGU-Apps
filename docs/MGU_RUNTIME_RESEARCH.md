@@ -23,6 +23,8 @@ A public MGU media-client project demonstrates a Jellyfin-based video pipeline o
 - The video image is removed when the vehicle moves; audio may continue through the vehicle's media system.
 - Its implementation relies on separate renderer/tool dependencies and a server-side media source/transcoding workflow.
 
+This establishes that cluster video has been demonstrated by the community on some MGU configurations. Its documented pipeline uses an HLS feed (H.264 Baseline + AAC), a TS demuxer, a WebAssembly H.264 decoder, a cluster-render video layer and BMW's media audio route. The client also supports video on the MGU display via a separate GPU renderer. It depends on other MGU Store tools/services and, for the example app, a Jellyfin server that transcodes the source media. The codebase is MIT-licensed overall, but individual components have separate notices: the cluster-render client is MPL-2.0 and the tinyh264 WASM decoder is Apache-2.0; its optional AirPlay receiver is GPL-3.0-or-later. Any code reuse must preserve component-specific licenses and notices, and the GPL AirPlay component is not part of the current DriveMedia baseline.
+
 This establishes that cluster video has been demonstrated by the community on some MGU configurations. It does **not** establish that the user's G20 firmware, display layout, cluster configuration, provider services, or all output targets are compatible.
 
 
