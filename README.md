@@ -18,7 +18,7 @@ Planned provider support to investigate individually:
 - Media Station X
 - ZONA
 
-The intended experience includes a unified provider catalog, service launch, local media library where permitted by the runtime, playback controls where supported, favorites, and history.
+The intended experience includes a unified provider catalog, service launch, local media library where permitted by the runtime, playback controls where supported, favorites, and history. An additional feasibility item is optional video output to the digital instrument cluster, strictly while parked (transmission in P and confirmed zero speed) and only through an OEM-supported interface. If the required interface or reliable safety-state signals are unavailable, this feature will be marked unsupported.
 
 **Important:** this is a development target, not a claim that all providers currently work on MGU. Some services may only be launchable in their own supported web experience or through an official handoff; unified in-app playback depends on runtime, authentication, codec, DRM, and provider restrictions. No scraping or access-control circumvention is in scope.
 
@@ -65,5 +65,6 @@ All architecture and API details that have not been verified on the target vehic
 - Verify capabilities before selecting frameworks or implementing integrations.
 - Prefer official APIs, supported embeds, browser experiences, or official handoff.
 - Never embed private credentials or long-lived secrets in client builds.
+- Never bypass BMW safety interlocks or interfere with OEM cluster warnings, telltales, or driver information.
 - Treat vehicle data as read-only by default.
 - Respect provider terms, copyright, regional availability, and vehicle safety constraints.
