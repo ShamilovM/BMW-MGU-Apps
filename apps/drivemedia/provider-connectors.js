@@ -23,16 +23,16 @@ function asText(value) {
 
 function extractIframeSource(value) {
     var text = asText(value);
-    var match = text.match(/<iframe\\b[^>]*?\\bsrc\\s*=\\s*["']([^"']+)["']/i);
+    var match = text.match(/<iframe\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/i);
     return match ? match[1].replace(/&amp;/g, '&') : text;
 }
 
 function readQueryValue(query, key) {
     var pattern = new RegExp('(?:^|&)' + key + '=([^&]*)');
-    var match = asText(query).replace(/^\\?/, '').match(pattern);
+    var match = asText(query).replace(/^\?/, '').match(pattern);
     if (!match) return '';
     try {
-        return decodeURIComponent(match[1].replace(/\\+/g, ' '));
+        return decodeURIComponent(match[1].replace(/\+/g, ' '));
     } catch (error) {
         return '';
     }
@@ -44,15 +44,15 @@ function parseYoutube(input) {
     if (/^[A-Za-z0-9_-]{11}$/.test(value)) {
         return value;
     }
-    match = value.match(/^https?:\\/\\/(?:(?:www|m)\\.)?(?:youtube\\.com|youtube-nocookie\\.com)\\/(?:watch\\?[^#]*?v=|embed\\/|shorts\\/)([A-Za-z0-9_-]{11})(?:[?&#/]|$)/i);
+    match = value.match(/^https?:\/\/(?:(?:www|m)\.)?(?:youtube\.com|youtube-nocookie\.com)\/(?:watch\?[^#]*?v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})(?:[?&#/]|$)/i);
     if (match) return match[1];
-    match = value.match(/^https?:\\/\\/(?:www\\.)?youtu\\.be\\/([A-Za-z0-9_-]{11})(?:[?&#/]|$)/i);
+    match = value.match(/^https?:\/\/(?:www\.)?youtu\.be\/([A-Za-z0-9_-]{11})(?:[?&#/]|$)/i);
     return match ? match[1] : '';
 }
 
 function parseRutube(input) {
     var value = extractIframeSource(input);
-    var match = value.match(/^https?:\\/\\/(?:www\\.)?rutube\\.ru\\/(?:video|play\\/embed)\\/([a-f0-9]{32})\\/?(?:\\?([^#]*))?/i);
+    var match = value.match(/^https?:\/\/(?:www\.)?rutube\.ru\/(?:video|play\/embed)\/([a-f0-9]{32})\/?(?:\?([^#]*))?/i);
     if (!match) return null;
     return {
         id: match[1],
@@ -68,10 +68,8 @@ function parseVkVideo(input) {
     var hostMatch;
     var ownerId;
     var videoId;
-    var hash;
-    var hd;
 
-    match = value.match(/^https?:\\/\\/(?:www\\.)?(?:vkvideo\\.ru|vk\\.com)\\/video_ext\\.php\\?([^#]+)/i);
+    match = value.match(/^https?:\/\/(?:www\.)?(?:vkvideo\.ru|vk\.com)\/video_ext\.php\?([^#]+)/i);
     if (match) {
         query = match[1];
         params = {
@@ -80,17 +78,15 @@ function parseVkVideo(input) {
             hash: readQueryValue(query, 'hash'),
             hd: readQueryValue(query, 'hd')
         };
-        if (!/^-?\\d+$/.test(params.oid) || !/^\\d+$/.test(params.id)) return null;
+        if (!/^-?\d+$/.test(params.oid) || !/^\d+$/.test(params.id)) return null;
         return params;
     }
 
-    hostMatch = value.match(/^https?:\\/\\/(?:www\\.)?(?:vkvideo\\.ru|vk\\.com)\\/video(-?\\d+)_(\\d+)(?:[?&#/]|$)/i);
+    hostMatch = value.match(/^https?:\/\/(?:www\.)?(?:vkvideo\.ru|vk\.com)\/video(-?\d+)_(\d+)(?:[?&#/]|$)/i);
     if (!hostMatch) return null;
     ownerId = hostMatch[1];
     videoId = hostMatch[2];
-    hash = '';
-    hd = '';
-    return { oid: ownerId, id: videoId, hash: hash, hd: hd };
+    return { oid: ownerId, id: videoId, hash: '', hd: '' };
 }
 
 function buildVkEmbed(params) {
