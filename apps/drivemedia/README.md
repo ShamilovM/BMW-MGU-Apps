@@ -8,7 +8,10 @@
 
 - Native MGU app manifest and settings schema.
 - Home menu for YouTube, Rutube, VK Video, Media Station X, ZONA, media library, safety and settings.
-- Provider capability registry. All provider integrations are explicitly marked unverified; no playback is falsely advertised.
+- Provider capability registry. All provider integrations are explicitly marked unverified until tested on the target head unit.
+- Provider route builders for official YouTube, RUTUBE and VK Video iframe embeds, including supported URL parsing and RUTUBE link-only access keys.
+- Official hand-off metadata for Media Station X and ZONA (`m.zona.ms`); MSX is treated as a JSON media-page platform, not a content catalogue.
+- Provider connection helpers never scrape private endpoints, resolve raw streams or handle DRM.
 - Versioned settings model with safe defaults.
 - Fail-closed parked-only gate for driver-visible video output.
 - Read-only vehicle-state adapter subscribed to BMW speed and selector signals; stale or ambiguous signals fail closed.
@@ -16,8 +19,9 @@
 
 ## Not implemented yet
 
-- Provider launch and authentication adapters.
-- Actual video stream playback.
+- Runtime browser/iframe host and native provider launch adapter (the OAP shell does not yet have a verified browser API).
+- Provider catalogue/search APIs: YouTube Data API needs a separately configured restricted API key; VK API methods need the relevant user/open/service authorization; no supported public RUTUBE catalogue API has been established.
+- Actual media rendering and on-car playback verification.
 - Local-media filesystem adapter.
 - On-car verification of vehicle signal decoding and MGU display/cluster renderer integration.
 - Final Russian-language RHMI/canvas presentation.
