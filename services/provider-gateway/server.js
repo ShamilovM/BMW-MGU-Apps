@@ -171,18 +171,19 @@ function sendJson(res, status, payload, origin, allowedOrigins) {
     else if (origin && allowedOrigins.indexOf(origin) !== -1) corsOrigin = origin;
 
     var body = JSON.stringify(payload);
-    res.writeHead(status, {
+    var headers = {
         'Content-Type': 'application/json; charset=utf-8',
         'Content-Length': Buffer.byteLength(body),
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
         'Vary': 'Origin'
-    });
+    };
     if (corsOrigin) {
-        res.setHeader('Access-Control-Allow-Origin', corsOrigin);
-        res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
+        headers['Access-Control-Allow-Origin'] = corsOrigin;
+        headers['Access-Control-Allow-Methods'] = 'GET, OPTIONS';
+        headers['Access-Control-Allow-Headers'] = 'Accept, Content-Type';
     }
+    res.writeHead(status, headers);
     res.end(body);
 }
 
@@ -243,20 +244,26 @@ function createProviderGateway(options) {
         }
 
         if (req.method === 'OPTIONS') {
-            res.writeHead(204, {
+            var optionsHeaders = {
                 'Access-Control-Allow-Methods': 'GET, OPTIONS',
                 'Access-Control-Allow-Headers': 'Accept, Content-Type',
                 'Vary': 'Origin'
-            });
+            };
             if (origin && config.allowedOrigins.indexOf(origin) !== -1) {
-                res.setHeader('Access-Control-Allow-Origin', origin);
+                optionsHeaders['Access-Control-Allow-Origin'] = origin;
             }
+            res.writeHead(204, optionsHeaders);
             res.end();
             return;
         }
 
         if (req.method !== 'GET') {
             sendJson(res, 405, errorPayload('METHOD_NOT_ALLOWED', 'Only GET requests are supported.'), origin, config.allowedOrigins);
+            return;
+        }
+
+        if (origin && config.allowedOrigins.indexOf('*') === -1 && config.allowedOrigins.indexOf(origin) === -1) {
+            sendJson(res, 403, errorPayload('ORIGIN_NOT_ALLOWED', 'This browser origin is not allowed by the gateway CORS policy.'), '', config.allowedOrigins);
             return;
         }
 
