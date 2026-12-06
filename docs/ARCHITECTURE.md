@@ -24,7 +24,7 @@ Priorities: reliability, responsive UI, low resource use, clear integration boun
 The project will use a **hybrid architecture**:
 
 1. **Shared CommonJS JavaScript domain/core layer**, kept compatible with the legacy Node.js runtime documented by the community MGU App Kit. PC-side tests and build tooling may use a modern Node.js version.
-2. **Native RHMI shell plus integrated browser runtime.** RHMI supplies DriveMedia's native home, navigation and settings; a separately packaged Chromium engine is integrated as the in-app website renderer. A standalone Browser app or arbitrary WebView call is not a substitute for this runtime.
+2. **Native RHMI application UI.** The app contains its own home, provider catalogue pages, search/results, details, library, player and settings. There is no general-purpose browser or provider website view.
 3. **Platform adapters** isolate the BMW OAP SDK, media playback, storage, network, lifecycle, vehicle signals and optional cluster renderer.
 4. **Optional companion/backend services** handle provider-specific services or media processing only when permitted and technically required.
 
@@ -63,7 +63,7 @@ The native MGU shell is now the first implementation target. The BMW OAP SDK is 
 |                                |                              |
 |  +-----------------------------+----------------------------+ |
 |  |                    Adapter Layer                          | |
-|  | Media | Browser/Web content | Storage | Network | Vehicle  | |
+|  | Providers | Media pipeline | Storage | Network | Vehicle    | |
 |  +-----------------------------+----------------------------+ |
 +--------------------------------|-----------------------------+
                                  |
@@ -82,7 +82,7 @@ The diagram is logical. It does not imply that arbitrary apps can run as native 
 - App lifecycle contracts and shared startup/shutdown behavior.
 - Typed configuration with schema versioning and safe defaults.
 - Structured logging with redaction of tokens, identifiers and personal data.
-- Capability registry: runtime, codecs, storage, network, browser features and vehicle data interfaces.
+- Capability registry: provider adapters, playback formats/codecs, storage, network, audio/rendering and vehicle data interfaces.
 - Shared error taxonomy and user-facing error mapping.
 - Feature flags to disable unsupported or unstable features.
 
@@ -113,31 +113,27 @@ Only needed for account-based sync, remote catalog, update metadata or cross-dev
 
 DriveMedia is the first application vertical slice. Its intended scope:
 
-- One integrated Chromium browser shell with address bar, tabs, back/forward/reload, bookmarks, history and one shared profile/session.
-- Full top-level websites for **YouTube, Rutube, VK Video, Media Station X and ZONA**, all rendered inside DriveMedia; provider sites own their login, catalogue/search UI and players.
-- A local media library with separate read-only USB Mass Storage and USB-connected phone MTP/PTP/OEM media-provider adapters.
-- A common local-media playback path, where a verified decoder, renderer and BMW audio route exist.
-- **Optional video output to the digital instrument cluster**, subject to a verified, OEM-supported display interface and strict parked-only operation.
-- Favorites, recent items and user preferences, stored locally by default.
-- A comprehensive Settings center for language, subtitles, video quality/resolution, audio, playback, appearance, library, network/cache, accounts, accessibility and driving-safety behavior.
-- Provider-aware settings: display only controls supported by the active provider and playback route.
-- Clear service availability and error states.
+- A native MGU home screen with five service tiles: YouTube, Rutube, VK Видео, Media Station X and ZONA.
+- Provider-specific native pages for home feeds/catalogues, search, channels/collections/playlists, details and authentication where supported.
+- One shared native player and media service for all online provider adapters and local files.
+- An MSX-compatible native JSON menu/content renderer, with supported media actions handed to the common player.
+- A local media library, with separately qualified USB Mass Storage and USB-connected phone MTP/PTP/OEM media adapters.
+- Favorites, recent items, history, continue-watching and user preferences, stored locally by default.
+- Capability-aware quality/subtitle/audio/resume controls; unsupported options are hidden or explained.
+- **Optional video output to the digital instrument cluster**, subject to a verified OEM-supported display interface and strict parked-only operation.
 
 ### Provider integration strategy
 
-All five services use **the same browser runtime and top-level website navigation**. A provider tile calls the DriveMedia Browser Platform's `navigate(url)` operation; it does not call a service API, create an iframe or launch another app.
+DriveMedia follows the **native-client architecture demonstrated by RideTube**:
+- the OAP app draws its own TV-style HMI and catalogue pages;
+- the service layer owns provider-specific discovery, search, metadata and permitted media resolution;
+- the common player handles playback state, buffering, seek, audio focus and video rendering.
 
-- YouTube: `https://www.youtube.com/`
-- Rutube: `https://rutube.ru/`
-- VK Video: `https://vkvideo.ru/`
-- Media Station X: `https://msx.benzac.de/`
-- ZONA: `https://w1.zona.im/`
+The five providers do not share one website view. Each is a dedicated native adapter registered with the common provider engine. Adapters only implement the operations their provider actually supports. The common UI consumes normalized catalogue items; unsupported capabilities are explicitly reported.
 
-The provider's own website controls its home, search, authentication and playback. MSX may require a configured Start Parameter/JSON portal; its blank start page is not a DriveMedia malfunction. ZONA's MSX route `m.zona.ms` is an alternative web hand-off.
+The reference architecture and its compatibility/licensing boundaries are documented in [RIDETUBE_REFERENCE_ANALYSIS.md](RIDETUBE_REFERENCE_ANALYSIS.md). DriveMedia does not copy RideTube source at this stage. Its GPL-3.0-or-later license must be reviewed before any code is copied or adapted.
 
-The current candidate browser runtime is based on the community MGU Browser project. Its private backend accepts a registered frontend UID and private IPC client; it is not an arbitrary app-to-app WebView service. DriveMedia must port/fork the frontend/runtime or implement a documented authenticated IPC contract explicitly granting DriveMedia access. The details and candidate source revision are in [DRIVEMEDIA_BROWSER_PLATFORM.md](DRIVEMEDIA_BROWSER_PLATFORM.md).
-
-No per-provider API key or custom embed implementation is required for ordinary website use. Provider API/iframe prototypes have been removed from the core product path. No DRM circumvention, paywall bypass, credential harvesting or stream scraping is allowed.
+Provider-specific technical notes are in [PROVIDER_COMPATIBILITY.md](PROVIDER_COMPATIBILITY.md). In particular, MSX is a JSON media-page platform, not a catalogue; ZONA does not yet have a verified native catalogue/playback API; yt-dlp extractor support for Rutube/VK is a candidate, not a reliability guarantee; and YouTube's unofficial extraction approach needs separate terms/security review.
 
 ### Local USB media sources
 
@@ -145,7 +141,7 @@ DriveMedia has two separate read-only sources:
 - **USB Mass Storage:** enumerate only through an authorized MGU/OEM storage or media API; do not assume any mount directory.
 - **USB Phone:** use a separately verified Android MTP/PTP adapter or documented BMW/iPhone media-provider interface. A phone is not a USB flash disk.
 
-The initial source/metadata contract is implemented in [media-sources.js](../apps/drivemedia/media-sources.js); actual device discovery, file opening and playback require a tested MGU adapter. See [DRIVEMEDIA_SPEC.md](DRIVEMEDIA_SPEC.md) and [DRIVEMEDIA_BROWSER_PLATFORM.md](DRIVEMEDIA_BROWSER_PLATFORM.md).
+The initial source/metadata contract is implemented in [media-sources.js](../apps/drivemedia/media-sources.js); actual device discovery, file opening and playback require a tested MGU adapter. See [DRIVEMEDIA_SPEC.md](DRIVEMEDIA_SPEC.md).
 
 ### Settings and personalization
 
