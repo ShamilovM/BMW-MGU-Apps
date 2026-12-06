@@ -48,6 +48,17 @@ test('all requested video providers are registered', function () {
     });
 });
 
+test('provider registry records official candidate routes but keeps them unverified', function () {
+    providers.PROVIDERS.forEach(function (provider) {
+        truthy(provider.routes && provider.routes.length > 0, 'No route documented for ' + provider.id);
+        var capability = providers.createUnverifiedCapabilityRecord(provider.id);
+        equal(capability.status, 'unverified');
+        capability.routes.forEach(function (route) {
+            equal(route.status, 'not-tested-on-target-mgu');
+        });
+    });
+});
+
 test('provider features remain disabled until verified', function () {
     var capability = providers.createUnverifiedCapabilityRecord('youtube');
     equal(capability.status, 'unverified');
