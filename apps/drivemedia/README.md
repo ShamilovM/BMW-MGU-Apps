@@ -12,6 +12,7 @@
 - Provider route builders for official YouTube, RUTUBE and VK Video iframe embeds, including supported URL parsing and RUTUBE link-only access keys.
 - Official hand-off metadata for Media Station X and ZONA (`m.zona.ms`); MSX is treated as a JSON media-page platform, not a content catalogue.
 - Provider connection helpers never scrape private endpoints, resolve raw streams or handle DRM.
+- Optional Node.js 20 companion gateway source for YouTube catalogue search and VK Video oEmbed metadata; API credentials remain server-side.
 - Versioned settings model with safe defaults.
 - Fail-closed parked-only gate for driver-visible video output.
 - Read-only vehicle-state adapter subscribed to BMW speed and selector signals; stale or ambiguous signals fail closed.
@@ -20,7 +21,8 @@
 ## Not implemented yet
 
 - Runtime browser/iframe host and native provider launch adapter (the OAP shell does not yet have a verified browser API).
-- Provider catalogue/search APIs: YouTube Data API needs a separately configured restricted API key; VK API methods need the relevant user/open/service authorization; no supported public RUTUBE catalogue API has been established.
+- Native MGU-to-gateway network client and a verified network/browser runtime route.
+- Gateway credentials: a restricted YouTube Data API v3 key and a VK API token must be supplied by the owner at companion-service setup; neither is embedded in the app.
 - Actual media rendering and on-car playback verification.
 - Local-media filesystem adapter.
 - On-car verification of vehicle signal decoding and MGU display/cluster renderer integration.
