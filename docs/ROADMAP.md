@@ -32,8 +32,10 @@
 - [ ] Bind the protocol to a verified local transport and enforce peer UID/app identity.
 - [ ] Define service lifecycle, reconnect, health, cancellation, command timeout and error handling.
 - [x] Implement the provider-agnostic playback state machine: idle, preparing, buffering, playing, paused, seeking, ended, error (`media-session.js`).
+- [x] Add hardware-agnostic controller for load/pause/resume/seek/stop and default-deny video authorization (`media-controller.js`).
 - [ ] Connect playback state transitions to the native MGU player adapter and real media events.
-- [ ] Build the common player controller and native Player HMI.
+- [x] Build the hardware-agnostic common player controller contract.
+- [ ] Connect a verified MGU native player adapter and build the native Player HMI.
 - [ ] Verify authorized BMW MediaPlayer audio route and focus acquire/release.
 - [ ] Verify MGU renderer video-layer input and decoder requirements.
 - [ ] Probe actual decoder/codec capabilities and implement format selection.
