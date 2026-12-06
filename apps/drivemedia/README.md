@@ -25,11 +25,16 @@
 
 ## Build prerequisites
 
-The MGU App Kit build wrapper requires:
-1. Copy `javascript/app.js` from any stock OAP app on the owner's own head unit to the development computer.
-2. Run `python3 scripts/extract_mgu_sdk.py /path/to/app.js` once. The result is a local `oap-sdk/` directory; it is git-ignored and must never be committed or redistributed.
-3. Python 3, Node.js and network access to download the pinned MIT-licensed MGU App Kit.
-4. A target MGU firmware supported by the generated RHMI package.
+### Build through MGU Store
+The source manifest uses the MGU Store's Python build, SDK injection and network-uplink fields. The Store/updater must support `build.sdk` (MGU Store changelog 0.5.2) and the matching deploy tool must support SDK injection (mgu-deploy 0.3.2 or newer). The head unit needs a working Store internet uplink because the build downloads the pinned MIT-licensed MGU App Kit.
+
+### Local development build
+For a build on a PC:
+1. Copy `javascript/app.js` from a stock OAP app on the owner's own head unit to the development computer.
+2. Run `python3 scripts/extract_mgu_sdk.py /path/to/app.js`. This creates a local `oap-sdk/` directory; it is git-ignored and must never be committed or redistributed.
+3. Use Python 3, Node.js and network access to download the pinned MGU App Kit.
+
+The local SDK extraction helper is not needed for a Store build when the installed Store/deploy versions correctly inject the donor SDK.
 
 BMW's SDK is proprietary and must never be committed. Provider playback and cluster output are firmware- and capability-dependent.
 
