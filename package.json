@@ -5,7 +5,7 @@
   "description": "Custom applications for BMW MGU / iDrive 7",
   "scripts": {
     "test": "node tests/run.js",
-    "check": "npm test && node --check apps/drivemedia/provider-engine.js && node --check apps/drivemedia/media-sources.js && node --check apps/drivemedia/main.js && node --check apps/drivemedia/providers.js && node --check apps/drivemedia/settings.js && node --check apps/drivemedia/park-gate.js && node --check apps/drivemedia/vehicle-state.js"
+    "check": "npm test && node --check apps/drivemedia/provider-engine.js && node --check apps/drivemedia/msx-json.js && node --check apps/drivemedia/media-sources.js && node --check apps/drivemedia/main.js && node --check apps/drivemedia/providers.js && node --check apps/drivemedia/settings.js && node --check apps/drivemedia/park-gate.js && node --check apps/drivemedia/vehicle-state.js"
   },
   "engines": {
     "node": ">=18"
