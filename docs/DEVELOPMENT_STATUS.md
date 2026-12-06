@@ -12,7 +12,7 @@
 - [x] Added versioned settings model and defaults.
 - [x] Added fail-closed parked-only video gate.
 - [x] Added initial RHMI menu and settings definitions.
-- [x] Added Node-based core test runner with 20 checks covering provider registration, settings validation, vehicle signal decoding, ambiguous/stale states and shutdown behavior.
+- [x] Added Node-based core test runner with 21 checks covering provider registration, settings validation, vehicle signal decoding, ambiguous/stale states and shutdown behavior.
 - [x] Added pinned MGU App Kit build bootstrap and SDK privacy boundary.
 - [x] Added CI checks for JavaScript syntax, Python build-helper syntax and JSON manifests.
 - [x] Recorded runtime research and remaining vehicle-specific unknowns.
