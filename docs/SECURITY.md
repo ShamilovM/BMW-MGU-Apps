@@ -54,6 +54,8 @@ Secret values must never be committed. Sensitive data should be minimized, retai
 - Use bounded timeouts and retries.
 - Avoid collecting analytics unless opt-in, documented and necessary.
 - Do not bypass BMW security controls, signatures, access controls or safety interlocks.
+- Any optional instrument-cluster video feature must be parked-only, fail closed when vehicle-state signals are missing/stale, and immediately yield to the OEM cluster when Park is exited or movement is detected.
+- Never obscure or replace OEM speed, warning, telltale, or driver-assistance information; do not use undocumented cluster/CAN injection.
 - Do not expose debug endpoints or verbose logs in release builds.
 
 ## 6. Release integrity
