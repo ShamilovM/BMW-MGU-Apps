@@ -3,6 +3,8 @@
 var providers = require('../apps/drivemedia/providers');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
+var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
+var appManifest = require('../apps/drivemedia/app.json');
 
 var passed = 0;
 var failed = 0;
