@@ -80,10 +80,6 @@ mgu.run({
             return showStatus('Display safety', message);
         });
 
-        ui.onClick('BTN_SETTINGS', function () {
-            return ui.open('SETTINGS');
-        });
-
         ui.onClick('BTN_BACK', function () {
             return ui.open('MAIN');
         });
