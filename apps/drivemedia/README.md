@@ -1,55 +1,60 @@
-# DriveMedia — integrated browser and media platform
+# DriveMedia — native multi-provider multimedia client
 
 **Target:** BMW G20 330i xDrive, model year 2022, USA  
 **Head unit:** MGU / iDrive 7  
-**Runtime:** BMW OAP/RHMI shell plus an integrated Chromium browser runtime (not yet ported into this app)
+**Product reference:** RideTube native YouTube client, extended to five providers  
+**Runtime:** BMW OAP/RHMI native app + car-side media service (target components to be verified)
 
 ## Product model
 
-DriveMedia is one browser/media platform. It is not five custom players or a menu that opens separate browser windows.
+DriveMedia is a native TV-style multimedia application. It is not a browser and does not open provider websites.
 
-The five service tiles navigate the complete official websites in one shared browser session:
+The home screen contains five service cards:
+- YouTube
+- Rutube
+- VK Видео
+- Media Station X
+- ZONA
 
-- YouTube — `https://www.youtube.com/`
-- Rutube — `https://rutube.ru/`
-- VK Видео — `https://vkvideo.ru/`
-- Media Station X — `https://msx.benzac.de/`
-- ZONA — `https://w1.zona.im/`
+Each service opens its own native DriveMedia catalogue/search/details section. Provider adapters obtain supported metadata/media, and a shared DriveMedia player handles playback. Media Station X uses a native JSON page/action adapter. Local USB media uses separate read-only source adapters.
 
-The services provide their own search, login, account pages and video player. DriveMedia provides the browser shell, iDrive input/navigation, tabs, profile/session, history/bookmarks, media library, local playback and vehicle safety gate.
+## Implemented source foundation
 
-## Current source implementation
+- Native MGU manifest with five provider tiles, media library, safety and settings.
+- Native provider registry in `providers.js`.
+- Provider orchestration contract in `provider-engine.js`: home/search/details/resolve/auth operations, normalized catalogue items and short-lived HTTPS playback descriptors.
+- Playback descriptor validation rejects DRM-marked content and insecure HTTP URLs.
+- Initial native Media Station X parser in `msx-json.js`: JSON menu/content normalization and basic HTTPS video/audio actions; arbitrary plugin execution is intentionally not supported.
+- Local media source contract in `media-sources.js`: separate USB Mass Storage and USB Phone MTP/PTP sources with read-only handles.
+- Versioned settings model, fail-closed vehicle-state adapter and parked-only video safety gate.
+- Tests for provider registry, native provider engine, common playback descriptor validation, MSX JSON parsing, USB source isolation and vehicle-state handling.
 
-- Native MGU manifest with the five service shortcuts plus Browser and Library entries.
-- `browser-platform.js`: top-level website route registry, HTTP(S)-only URL normalization, shared-browser navigation contract and an explicit error when no Chromium host is injected.
-- `providers.js`: service tiles are now shared-browser site routes; provider-specific iframe/API integration has been removed from the core route.
-- `media-sources.js`: separate read-only USB Mass Storage and USB Phone MTP/PTP source contracts. No guessed mount paths or file-system writes.
-- Versioned settings model with safe defaults.
-- Fail-closed parked-only gate and read-only vehicle-state adapter.
-- Tests cover provider top-level URLs, address validation, shared browser navigation contract, USB/MTP source isolation and vehicle safety.
-- Architecture and acceptance gates are in [DRIVEMEDIA_SPEC.md](../../docs/DRIVEMEDIA_SPEC.md) and [DRIVEMEDIA_BROWSER_PLATFORM.md](../../docs/DRIVEMEDIA_BROWSER_PLATFORM.md).
+## Current limitations
 
-## Important integration status
+- The five provider adapters are registered but not yet implemented.
+- No native media service/daemon or common player controller is connected yet.
+- YouTube native playback needs a terms/security decision; RideTube uses unofficial integration and is GPL-3.0-or-later.
+- Rutube and VK Video have yt-dlp extractor candidates, but each must be tested; VK extraction has reported instability.
+- MSX full JSON page rendering, nested JSON loading and resolver actions remain to be implemented.
+- A native ZONA catalogue/playback API has not been established.
+- USB Mass Storage discovery/file streaming and phone MTP/PTP adapters are not implemented.
+- BMW audio route, MGU video renderer, decoder ABI and codecs have not been verified on the target G20 firmware.
 
-**The actual Chromium engine is not yet integrated into this native DriveMedia app.** The current browser platform module is the domain/IPC contract; it does not draw web pages by itself.
+## RideTube reference and licensing
 
-The reviewed implementation candidate is [pllanaio/mgu-browser](https://github.com/pllanaio/mgu-browser). Its existing backend accepts a registered frontend app UID over a private Unix socket, so merely installing that separate Browser app would not provide an in-app DriveMedia browser. The browser frontend/runtime must be ported/forked for DriveMedia or a documented authenticated IPC contract must be added. See [browser platform decision](../../docs/DRIVEMEDIA_BROWSER_PLATFORM.md).
+The architecture reference is [JustAnotherPU/ridetube](https://github.com/JustAnotherPU/ridetube). It demonstrates a native HMI, provider/service IPC, a car-side media service, bounded buffering and a common player pipeline that uses BMW audio and MGU video rendering.
 
-The native entry point currently reports this missing runtime honestly. It does not open a fake iframe, external browser or fabricated player.
+The upstream project declares GPL-3.0-or-later. DriveMedia currently uses the architectural pattern and separate provider interfaces; no RideTube source files have been copied. Any direct port/adaptation requires a license decision and full third-party license review. See [RIDETUBE_REFERENCE_ANALYSIS.md](../../docs/RIDETUBE_REFERENCE_ANALYSIS.md).
 
-## USB and phone media status
+## Build and verification
 
-- USB Mass Storage: source contract and read-only item model are defined; actual MGU volume discovery/file opening remain unverified.
-- Phone over USB: separate MTP/PTP/OEM media-provider source contract; no MGU phone adapter is implemented. A phone is not treated as a USB flash disk.
-- Local PC file selection in the Browser Preview is only a desktop test harness. It does not prove BMW MGU filesystem access.
+The MGU App Kit is pinned. BMW's proprietary SDK is supplied locally from the owner's own head unit and must never be committed or redistributed. Node 8 compatibility checks cover the native JavaScript modules; PC tests do not prove on-car rendering or playback.
 
-BMW factory USB media support and documented video formats do not automatically grant third-party OAP apps access to the same storage volume. Target adapter and codec tests are required.
-
-## Tests and build
-
-The repository test suite uses Node-compatible JavaScript for the OAP domain layer and runs in GitHub Actions. The MGU App Kit is pinned and BMW's proprietary SDK is supplied locally from the owner's own head unit; never commit or redistribute that SDK.
-
-A successful CI run is a source/code check, not proof of Chromium rendering, USB access or playback in the target car.
+See:
+- [Product specification](../../docs/DRIVEMEDIA_SPEC.md)
+- [Provider compatibility](../../docs/PROVIDER_COMPATIBILITY.md)
+- [Development status](../../docs/DEVELOPMENT_STATUS.md)
+- [Platform roadmap](../../docs/ROADMAP.md)
 
 ## Safety
 
