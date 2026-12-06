@@ -36,6 +36,7 @@ jobs:
         run: |
           node --check apps/drivemedia/main.js
           node --check apps/drivemedia/providers.js
+          node --check apps/drivemedia/provider-connectors.js
           node --check apps/drivemedia/settings.js
           node --check apps/drivemedia/park-gate.js
           node --check apps/drivemedia/vehicle-state.js
