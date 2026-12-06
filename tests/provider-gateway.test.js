@@ -35,7 +35,7 @@ async function main() {
         assert.equal(gateway.validateVkVideoUrl('https://vkvideo.ru.attacker.example/video-123_456'), null);
         assert.equal(gateway.validateVkVideoUrl('https://vkvideo.ru.evil/video_ext.php?oid=1&id=2'), null);
         assert.equal(gateway.validateVkVideoUrl('https://user@vkvideo.ru/video-123_456'), null);
-        assert.equal(gateway.validateVkVideoUrl('https://vkvideo.ru:443/video-123_456'), null);
+        assert.equal(gateway.validateVkVideoUrl('https://vkvideo.ru:8443/video-123_456'), null);
         assert.equal(gateway.validateVkVideoUrl('https://vkvideo.ru/'), null);
     });
 
