@@ -1,44 +1,45 @@
 # DriveMedia Development Status
 
-**Branch:** `feature/drivemedia-runtime-foundation`  
-**Milestone:** M2 — Integrated browser platform foundation  
-**Status:** Domain contract and PC UI prototype updated; native Chromium runtime integration pending
+**Branch:** feature/drivemedia-runtime-foundation  
+**Milestone:** M2 — Native multi-provider engine foundation  
+**Status:** Native provider contracts and MSX JSON subset implemented; service/player and provider adapters pending
 
 ## Completed
 
-- [x] Reframed the product as one integrated browser/media platform, not five custom players.
-- [x] Replaced provider iframe/API connector assumptions with full-site top-level URLs in one shared browser session.
-- [x] Added `apps/drivemedia/browser-platform.js`: provider routes, HTTP(S)-only address policy, search normalization and a strict shared-browser host contract.
-- [x] The host contract throws an explicit `BROWSER_RUNTIME_UNAVAILABLE` error if Chromium is not injected. It does not pretend a browser engine exists.
-- [x] Added `apps/drivemedia/media-sources.js`: separate read-only USB Mass Storage and USB Phone MTP/PTP source contracts, opaque file handles and media extension classification.
-- [x] Updated the native OAP manifest with a Browser entry point and USB/phone media Library entry point.
-- [x] Updated native provider actions so the app describes the integrated browser requirement instead of presenting separate iframe players.
-- [x] Rewrote product specification, provider compatibility matrix, architecture and roadmap around the shared Chromium runtime and external media.
-- [x] Removed the provider-specific YouTube/VK Companion Gateway and embed connector from the core product path.
-- [x] Added tests for five full-site routes, address policy, shared navigation contract, unavailability without Chromium, read-only media source boundaries and missing USB adapter errors.
-- [x] Rebuilt the PC Preview around one shared browser screen: address bar, Back/Forward/Reload/Home, tabs, site shortcuts and local media source entry points.
-- [x] Tested preview navigation, service shortcuts, address normalization/search, tabs, local file import, player selection, simulated motion block and responsive layout with no JavaScript page errors.
+- [x] Corrected the product direction to a native RideTube-style multimedia client. No in-app browser or website launcher is part of DriveMedia.
+- [x] Inspected the public RideTube repository, its native OAP HMI, provider/service IPC, car-side media pipeline, decoder/audio/render references and GPL-3.0-or-later license.
+- [x] Replaced the previous shared-browser registry with five native provider definitions.
+- [x] Added apps/drivemedia/provider-engine.js: provider operation contract, normalized catalogue items, search validation and short-lived playback descriptor checks.
+- [x] Playback descriptor validation rejects DRM-marked content and insecure HTTP URLs.
+- [x] Added apps/drivemedia/msx-json.js: initial parser for MSX native menu/content JSON and basic HTTPS video/audio actions; arbitrary plugin execution is rejected.
+- [x] Kept separate read-only media source contracts for USB Mass Storage and USB-connected phone MTP/PTP.
+- [x] Updated the app manifest to remove the browser tile and retain five native service tiles, media library, safety and settings.
+- [x] Updated app entry point to describe native provider integration status and media-source readiness.
+- [x] Rewrote product specification, provider compatibility, architecture and roadmap to match the RideTube-style native-client model.
+- [x] Added a detailed RideTube technical reference and licensing analysis.
+- [x] Removed the incorrect browser-platform module and browser-specific architecture document.
+- [x] Added provider-engine and MSX parser unit tests; existing safety and vehicle-state tests remain.
 
 ## Not complete / not claimed
 
-- Chromium is **not yet integrated into the native DriveMedia OAP app**. `browser-platform.js` is the domain/host contract, not the rendering engine.
-- The MGU Browser candidate uses private IPC and a frontend UID check; DriveMedia needs a reviewed fork/port or an explicit authenticated IPC contract. A standalone Browser app beside DriveMedia does not meet the product requirement.
-- The PC preview uses an iframe as a visual/navigation mock. Sites may block iframe embedding; this is not the final MGU rendering architecture.
-- No live website sign-in or actual streaming playback has been proven on the target G20.
-- USB Mass Storage device discovery and MGU file streaming are not yet implemented; no OAP mount paths are assumed.
-- Phone USB MTP/PTP is a separate adapter and is not implemented. PC preview only uses the Windows file chooser if it exposes the selected device/files.
-- BMW factory USB video playback documentation does not establish third-party OAP access.
-- Actual codec, audio focus, sleep/wake, renderer and parked-only behavior require tests on the exact headunit firmware.
+- No actual provider adapter (YouTube, Rutube, VK Видео, MSX full renderer, ZONA) has been completed.
+- The common native media service/daemon and player controller are not yet implemented.
+- No audio route, MGU video renderer or decoder has been qualified on the target G20.
+- YouTube's unofficial RideTube-style extraction route requires separate terms/security review. RideTube is GPL-3.0-or-later; its source has not been copied into DriveMedia.
+- Rutube and VK extractor support are candidates only; VK has reported extractor instability.
+- Full MSX JSON rendering, nested page loading and resolver actions remain pending.
+- No documented native ZONA catalogue/playback API has been established.
+- USB Mass Storage enumeration/file streaming and phone MTP/PTP adapters are not implemented.
+- No provider playback, local USB playback or account flow has been verified on the target vehicle.
 
-## Next milestone — native browser runtime
+## Next milestone — common media service and player
 
-1. Confirm the user's installed MGU Store/deploy versions, headunit firmware, OAP Node version, architecture and storage.
-2. Pin/audit the upstream Browser runtime, required packages and license obligations.
-3. Port/fork the native frontend/runtime under the DriveMedia app identity, or agree an authenticated IPC contract that authorizes the DriveMedia UID.
-4. Rebuild the same browser session in the MGU HMI, including Chromium rendering, iDrive input, address bar, tabs, cookie/session storage and lifecycle.
-5. Test the five provider websites as ordinary top-level sites, including login/search/public playback and audio.
-6. Implement and qualify USB Mass Storage read-only enumeration; implement phone MTP/PTP separately only if a supported protocol/API is available.
+1. Confirm exact G20 MGU firmware, runtime, renderer, audio interfaces and available decoder libraries.
+2. Define authenticated local IPC between OAP HMI and a least-privilege media service.
+3. Implement player state machine, buffering, seek, pause/resume, audio focus and native video-render bridge.
+4. Implement one provider at a time, starting only after an authorized/permitted media resolution route is established.
+5. Expand MSX native JSON support and separately qualify the USB/MTP source adapters.
 
 ## Release gate
 
-No DriveMedia release is described as fully functional until all five full websites run inside the same DriveMedia app, USB storage is read-only and tested, phone USB protocol behavior is verified, and safety/lifecycle tests pass on the target BMW G20 MGU firmware.
+No DriveMedia release is described as fully functional until real provider content plays through the shared native player, USB sources are read-only and tested, and audio/video/safety/lifecycle behavior passes on the target BMW G20 MGU firmware.
