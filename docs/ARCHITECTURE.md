@@ -1,11 +1,11 @@
 # BMW MGU Apps Platform — Architecture
 
-**Status:** Proposed architecture, v1.1 (hybrid direction selected)  
+**Status:** Native-first hybrid architecture, implementation baseline started (v1.2)  
 **Target vehicle:** BMW G20 330i xDrive, model year 2022, USA  
 **Target head unit:** BMW MGU / iDrive 7  
 **Repository:** `ShamilovM/BMW-MGU-Apps`
 
-> This is a target architecture, not proof that every feature or integration is supported by the vehicle. The actual MGU runtime, browser engine, package format, signing, permissions, storage, network and installation route must be verified against the vehicle's firmware before implementation.
+> Community MGU App Kit and MGU Store projects document a native BMW OAP/RHMI application path using a Node.js 8-compatible runtime and generated ID7 HMI resources. This is now the working implementation baseline. It is not an official BMW developer specification; the exact vehicle firmware, SDK, available interfaces, codecs, output targets and provider compatibility still require on-car verification.
 
 ## 1. Product vision
 
@@ -23,12 +23,12 @@ Priorities: reliability, responsive UI, low resource use, clear integration boun
 
 The project will use a **hybrid architecture**:
 
-1. **Shared TypeScript domain/core layer** for business rules, models, state management, API contracts and tests, where supported by the target runtime.
-2. **Web UI layer** (HTML/CSS/JavaScript or a compatible framework) for reusable screens and responsive layouts, if the MGU browser/runtime can host it reliably.
-3. **Platform adapters** to bridge verified MGU capabilities: media playback, storage, network, lifecycle and vehicle data.
-4. **Optional companion/backend services** for functions that cannot safely or reliably run on the head unit.
+1. **Shared CommonJS JavaScript domain/core layer**, kept compatible with the legacy Node.js runtime documented by the community MGU App Kit. PC-side tests and build tooling may use a modern Node.js version.
+2. **Native RHMI presentation layer** generated from an app manifest and rendered by the BMW head unit. A browser/WebView is not assumed; any web-provider route must be separately verified.
+3. **Platform adapters** isolate the BMW OAP SDK, media playback, storage, network, lifecycle, vehicle signals and optional cluster renderer.
+4. **Optional companion/backend services** handle provider-specific services or media processing only when permitted and technically required.
 
-This is a logical architecture. It does not assume the MGU exposes a public WebView bridge, plugin API or arbitrary app runtime. If the head unit cannot host the proposed web UI, the same domain contracts and UX specification can be adapted to a verified supported shell.
+The native MGU shell is now the first implementation target. The BMW OAP SDK is proprietary and is not stored in this repository; build tooling must use an SDK extracted locally from the owner's own head unit. Exact SDK and firmware compatibility remains unverified until tested on the target G20.
 
 ## 3. Architectural principles
 
@@ -58,7 +58,7 @@ This is a logical architecture. It does not assume the MGU exposes a public WebV
 |                                |                              |
 |  +-----------------------------+----------------------------+ |
 |  |                 Presentation / Runtime Layer             | |
-|  | Shared Web UI (if supported) | MGU-specific shell        | |
+|  | Native RHMI screens/widgets   | MGU-specific OAP shell    | |
 |  +-----------------------------+----------------------------+ |
 |                                |                              |
 |  +-----------------------------+----------------------------+ |
@@ -215,7 +215,7 @@ The final framework and packaging format must be selected after verifying the ac
     └── workflows/
 ```
 
-Folders are target structure, not existing implementation.
+Folders are target structure. The first native app scaffold now exists under `apps/drivemedia/`; provider playback and target-car runtime validation are still pending.
 
 ## 11. Quality gates
 
