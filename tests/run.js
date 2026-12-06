@@ -16,18 +16,18 @@ function test(name, fn) {
         if (result && typeof result.then === 'function') {
             pending.push(Promise.resolve(result).then(function () {
                 passed += 1;
-                process.stdout.write('PASS ' + name + '\\n');
+                process.stdout.write('PASS ' + name + '\n');
             }, function (error) {
                 failed += 1;
-                process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\\n');
+                process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\n');
             }));
         } else {
             passed += 1;
-            process.stdout.write('PASS ' + name + '\\n');
+            process.stdout.write('PASS ' + name + '\n');
         }
     } catch (error) {
         failed += 1;
-        process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\\n');
+        process.stderr.write('FAIL ' + name + ': ' + (error && error.stack || error) + '\n');
     }
 }
 
@@ -254,6 +254,6 @@ test('missing vehicle signal API does not keep a watchdog timer alive', function
 });
 
 Promise.all(pending).then(function () {
-    process.stdout.write('\\n' + passed + ' passed, ' + failed + ' failed\\n');
+    process.stdout.write('\n' + passed + ' passed, ' + failed + ' failed\n');
     if (failed > 0) process.exit(1);
 });
