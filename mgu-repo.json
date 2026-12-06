@@ -3,12 +3,11 @@
   "apps": {
     "path": "apps/*",
     "manifest": "app.json",
-    "icon": "icon.png",
     "mguHmi": ["ID7"],
     "build": {
       "python": "scripts/build_mgu_app.py",
-      "args": ["{id}"],
       "sdk": "oap-sdk",
+      "network": true,
       "output": "dist/{id}@{version}.tgz"
     }
   }
