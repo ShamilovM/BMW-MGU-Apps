@@ -55,6 +55,7 @@ Secret values must never be committed. Sensitive data should be minimized, retai
 - Avoid collecting analytics unless opt-in, documented and necessary.
 - Do not bypass BMW security controls, signatures, access controls or safety interlocks.
 - Any optional instrument-cluster video feature must be parked-only, fail closed when vehicle-state signals are missing/stale, and immediately yield to the OEM cluster when Park is exited or movement is detected.
+- No preference, profile, hidden option or provider setting may override the restriction on driver-visible video while the vehicle is moving. Audio-only continuation is allowed only if image suppression is positively verified; otherwise playback must pause/stop.
 - Never obscure or replace OEM speed, warning, telltale, or driver-assistance information; do not use undocumented cluster/CAN injection.
 - Do not expose debug endpoints or verbose logs in release builds.
 
