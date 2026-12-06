@@ -24,7 +24,7 @@
 - [ ] Add logging/redaction and configuration validation.
 - [ ] Document local development and reproducible builds.
 
-## Phase 2 — Media Hub (working title; final name TBD)
+## Phase 2 — DriveMedia
 - [ ] Build unified home screen and provider catalog.
 - [ ] Implement provider capability/status model.
 - [ ] Test YouTube, Rutube, VK Video, Media Station X and ZONA separately.
