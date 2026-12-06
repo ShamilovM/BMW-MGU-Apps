@@ -106,9 +106,9 @@ An adapter must report unsupported operations explicitly; it must not silently e
 ### Optional backend
 Only needed for account-based sync, remote catalog, update metadata or cross-device preferences. The platform must remain useful without it.
 
-## 6. Media Hub product scope (working title)
+## 6. DriveMedia product scope
 
-The Media Hub is the first application vertical slice. Its intended scope:
+DriveMedia is the first application vertical slice. Its intended scope:
 
 - A unified home screen with provider tiles.
 - Service launch/integration for **YouTube, Rutube, VK Video, Media Station X and ZONA**.
