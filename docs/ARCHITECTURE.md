@@ -11,7 +11,7 @@
 
 Build a family of modular applications that share a common platform:
 
-- **Media app (working title; final product name TBD):** unified media hub for video services, media library and playback. Requested services: YouTube, Rutube, VK Video, Media Station X and ZONA.
+- **DriveMedia:** unified media hub for video services, media library and playback. Requested services: YouTube, Rutube, VK Video, Media Station X and ZONA.
 - **Diagnostics:** read-only diagnostic information from supported, authorized sources.
 - **Cluster:** auxiliary instrument-style views and widgets, only where supported.
 - **Comfort:** convenience features limited to documented and authorized interfaces.
@@ -46,8 +46,8 @@ This is a logical architecture. It does not assume the MGU exposes a public WebV
 +--------------------------------------------------------------+
 |                       BMW MGU Runtime                        |
 |  +-------------------+ +----------------+ +----------------+ |
-|  | Media Hub         | | Diagnostics    | | Cluster        | |
-|  | (name TBD)        | | App            | | App            | |
+|  | DriveMedia         | | Diagnostics    | | Cluster        | |
+|  | (DriveMedia)        | | App            | | App            | |
 |  +---------+---------+ +-------+--------+ +--------+-------+ |
 |            |                   |                   |         |
 |  +---------+-------------------+-------------------+-------+ |
@@ -174,7 +174,7 @@ The final framework and packaging format must be selected after verifying the ac
 │   ├── API.md
 │   └── ROADMAP.md
 ├── apps/
-│   ├── media-hub/             # working folder; product name TBD
+│   ├── drivemedia/             # DriveMedia application
 │   ├── diagnostics/
 │   ├── cluster/
 │   └── comfort/
