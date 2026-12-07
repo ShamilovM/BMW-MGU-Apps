@@ -16,6 +16,7 @@ var providerViewModelModule = require('./provider-view-model');
 var runtimeConfigModule = require('./runtime-config');
 var nativeHmiModule = require('./native-hmi');
 var mediaControllerModule = require('./media-controller');
+var providerPlayerSurfaceModule = require('./provider-player-surface');
 var mediaSourcesModule = require('./media-sources');
 var safety = require('./park-gate');
 var vehicleStateModule = require('./vehicle-state');
@@ -103,6 +104,9 @@ mgu.run({
             width: capabilities.screenWidth || 1280,
             height: capabilities.screenHeight || 480
         });
+        var providerPlayerSurface = providerPlayerSurfaceModule.createProviderPlayerSurface(
+            ctx.providerPlayerAdapter || (ctx.drivemediaPlatform && ctx.drivemediaPlatform.providerPlayer) || null
+        );
         var mediaController = mediaControllerModule.createMediaController({
             adapter: ctx.nativeMediaPlayer || (ctx.drivemediaPlatform && ctx.drivemediaPlatform.mediaPlayer) || null,
             authorizeVideo: function () {
@@ -139,6 +143,7 @@ mgu.run({
         var keyboardLanguage = 'ru';
         var lastCatalogScreen = 'CATALOG';
         var activePlayback = false;
+        var activeProviderPlayback = false;
 
         var hmi = nativeHmi;
         function setScreen(name) {
@@ -508,18 +513,26 @@ mgu.run({
                     subtitleLanguage: settings.get('subtitleLanguage') || 'ru'
                 });
                 if (player.mode === 'provider-owned-player') {
-                    var providerPlayer = ctx.providerPlayerAdapter ||
-                        (ctx.drivemediaPlatform && ctx.drivemediaPlatform.providerPlayer) || null;
-                    if (!providerPlayer || typeof providerPlayer.open !== 'function') {
+                    var videoPolicy = safety.evaluateVideoAccess(
+                        settings.get('videoTarget') || 'off',
+                        vehicleState.snapshot(),
+                        Date.now(),
+                        { oemSupportedDisplayRoute: capabilities.videoSurface === true &&
+                            capabilities.videoDecoder === true && capabilities.oemSupportedDisplayRoute === true }
+                    );
+                    if (!videoPolicy.allowed) {
+                        await renderStatus('Безопасность', 'Видеовоспроизведение заблокировано: ' + videoPolicy.reason);
+                        return;
+                    }
+                    if (!providerPlayerSurface.available) {
                         await renderStatus('Официальный плеер', 'Этот сервис требует собственный официальный плеер. На данном HMI его адаптер ещё не подключён. DriveMedia не откроет сайт в обычном браузере.');
                         return;
                     }
-                    await providerPlayer.open({
-                        providerId: activeProvider,
-                        playerUrl: player.playerUrl,
-                        preserveAdvertising: player.preserveProviderAdvertising,
-                        item: selectedItem
+                    await providerPlayerSurface.open(activeProvider, player.playerUrl, {
+                        title: selectedItem.title,
+                        preserveProviderAdvertising: player.preserveProviderAdvertising
                     });
+                    activeProviderPlayback = true;
                     activePlayback = true;
                     await ui.text('PLAYER_TITLE', ascii(selectedItem.title, 'Player'));
                     await ui.text('PLAYER_BODY', 'Provider-owned player surface is active.');
@@ -641,13 +654,19 @@ mgu.run({
 
         ui.onClick('PLAYER_PAUSE', async function () {
             try {
+                if (activeProviderPlayback) {
+                    await providerPlayerSurface.togglePause();
+                    return ui.text('PLAYER_BODY', ascii('State: ' + (providerPlayerSurface.snapshot().paused ? 'paused' : 'playing'), 'Player'));
+                }
                 if (mediaController.session.snapshot().state === 'paused') await mediaController.resume();
                 else await mediaController.pause();
                 return ui.text('PLAYER_BODY', ascii('State: ' + mediaController.session.snapshot().state, 'Player'));
             } catch (error) { return renderStatus('Player', errorMessage(error)); }
         });
         ui.onClick('PLAYER_STOP', async function () {
+            try { if (activeProviderPlayback) await providerPlayerSurface.stop(); } catch (error) {}
             try { await mediaController.stop(); } catch (error) {}
+            activeProviderPlayback = false;
             activePlayback = false;
             return renderStatus('Player', 'Воспроизведение остановлено.');
         });
@@ -688,6 +707,7 @@ mgu.run({
 
         if (ctx.app && typeof ctx.app.on === 'function') {
             ctx.app.on('shutdown', function () {
+                if (activeProviderPlayback) providerPlayerSurface.stop().catch(function () {});
                 if (activePlayback) mediaController.stop().catch(function () {});
                 if (vehicleStarted) vehicleState.stop().catch(function () {});
             });
