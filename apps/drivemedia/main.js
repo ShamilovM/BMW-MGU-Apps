@@ -290,9 +290,15 @@ mgu.run({
                 : 'No active authorization challenge.');
             await ui.text('AUTH_TITLE', ascii(title, 'Account'));
             await ui.text('AUTH_BODY', ascii(body, 'Authorization details on the native screen.'));
-            await ui.visible('AUTH_CODE_INPUT', !!authChallenge && authChallenge.mode === 'authorization-code');
-            await ui.visible('AUTH_DEVICE_INPUT', !!authChallenge && authChallenge.mode === 'authorization-code');
-            await ui.visible('AUTH_STATE_INPUT', !!authChallenge && authChallenge.mode === 'authorization-code');
+            var callbackInput = !!authChallenge && authChallenge.mode === 'authorization-code';
+            await ui.visible('AUTH_CODE_INPUT', callbackInput);
+            await ui.visible('AUTH_DEVICE_INPUT', callbackInput);
+            await ui.visible('AUTH_STATE_INPUT', callbackInput);
+            if (callbackInput) {
+                await ui.cells('AUTH_CODE_INPUT', 0, { Text1stRow: ascii(authCode || 'Enter OAuth code', 'Enter code'), Text2ndRow: ' ' });
+                await ui.cells('AUTH_DEVICE_INPUT', 0, { Text1stRow: ascii(authDeviceId || 'Enter device id', 'Enter device id'), Text2ndRow: ' ' });
+                await ui.cells('AUTH_STATE_INPUT', 0, { Text1stRow: ascii(authState || 'Enter callback state', 'Enter state'), Text2ndRow: ' ' });
+            }
             await ui.visible('AUTH_OPEN', !!authChallenge && !!authChallenge.verificationUri);
             await ui.visible('AUTH_CHECK', !!authChallenge);
             await ui.visible('AUTH_SIGNOUT', authSignedIn);
@@ -302,7 +308,7 @@ mgu.run({
 
         function alphabet() {
             if (keyboardContext === 'auth-code' || keyboardContext === 'auth-device' || keyboardContext === 'auth-state') {
-                return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.';
+                return 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~';
             }
             return keyboardLanguage === 'ru'
                 ? 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'
