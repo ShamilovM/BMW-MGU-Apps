@@ -52,7 +52,7 @@ function detectPlatform(input) {
     if (!profile) missing.push('unsupported-hmi-family');
     if (!capabilities.nativeHmi) missing.push('native-hmi-unavailable');
     if (!capabilities.network) missing.push('network-unavailable');
-    var installed = profile !== null && capabilities.nativeHmi;
+    var installed = profile !== null && !!profile.uiProfile && capabilities.nativeHmi;
 
     return {
         platformId: profile ? profile.id : 'unknown',
@@ -61,6 +61,8 @@ function detectPlatform(input) {
         installable: installed,
         readyForOnlineCatalogues: installed && capabilities.network,
         compatibility: profile ? profile.compatibility : 'unsupported',
+        recognizedPlatform: !!profile,
+        uiCompatible: installed,
         capabilities: capabilities,
         missingRequirements: missing,
         canRenderVideo: capabilities.videoSurface && capabilities.videoDecoder,
