@@ -14,6 +14,7 @@ var youtubeDataModule = require('./youtube-data');
 var youtubeAuthModule = require('./youtube-auth');
 var rutubeModule = require('./rutube-showcase');
 var vkModule = require('./vk-video');
+var vkAuthModule = require('./vk-auth');
 var msxModule = require('./msx-provider');
 var engineModule = require('./provider-engine');
 
@@ -61,8 +62,17 @@ function createProviderRuntime(options) {
         scopes: options.youtubeScopes,
         now: options.now
     });
+    var vkAuth = vkAuthModule.createVkIdAuth({
+        http: http,
+        clientId: options.vkIdClientId,
+        redirectUri: options.vkIdRedirectUri,
+        domain: options.vkIdDomain,
+        scope: options.vkIdScope,
+        now: options.now
+    });
     var accounts = accountModule.createAccountManager({
-        youtube: youtubeAuth
+        youtube: youtubeAuth,
+        vkvideo: vkAuth
     }, vault, { now: options.now });
 
     var youtube = youtubeDataModule.createYouTubeDataAdapter({
@@ -75,6 +85,7 @@ function createProviderRuntime(options) {
     youtube.authenticate = function (args) { return accounts.start('youtube', args); };
     youtube.authenticationStatus = function () { return accounts.status('youtube'); };
     youtube.pollAuthentication = function () { return accounts.poll('youtube'); };
+    youtube.completeAuthentication = function (payload) { return accounts.complete('youtube', payload); }
     youtube.signOut = function () { return accounts.signOut('youtube'); };
     youtube.refreshAuthentication = function () { return accounts.refresh('youtube'); };
 
@@ -111,9 +122,9 @@ function createProviderRuntime(options) {
         getAccessToken: function () { return tokenFor('vkvideo'); },
         apiVersion: options.vkApiVersion
     });
-    vk.authenticate = function () {
-        return rejected('VK_OAUTH_NOT_CONFIGURED', 'Сценарий VK ID OAuth ещё не подключён к зарегистрированному приложению DriveMedia.');
-    };
+    vk.authenticate = function (args) { return accounts.start('vkvideo', args); };
+    vk.completeAuthentication = function (payload) { return accounts.complete('vkvideo', payload); };
+    vk.refreshAuthentication = function () { return accounts.refresh('vkvideo'); };
     vk.authenticationStatus = function () {
         return tokenFor('vkvideo').then(function (token) {
             return { providerId: 'vkvideo', state: token ? 'signed-in' : 'signed-out' };
