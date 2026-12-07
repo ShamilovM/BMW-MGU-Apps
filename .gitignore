@@ -1,0 +1,20 @@
+# Local BMW SDK extracted from the owner's own head unit. Never commit.
+oap-sdk/
+
+# Generated app bundles and build output.
+dist/
+build/
+*.tgz
+*.mgu
+
+# Local runtime / debug data.
+data/
+*.log
+.env
+.env.*
+
+# Node / editor
+node_modules/
+.DS_Store
+.vscode/
+.idea/

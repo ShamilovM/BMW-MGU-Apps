@@ -1,0 +1,47 @@
+name: DriveMedia Core Tests
+
+on:
+  push:
+    branches:
+      - main
+      - feature/**
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run core tests and Node syntax checks
+        run: npm run check
+      - name: Validate browser preview harness
+        run: npm run preview:check
+      - name: Validate Python build helpers
+        run: python -m py_compile scripts/build_mgu_app.py scripts/extract_mgu_sdk.py
+      - name: Validate source manifests
+        run: |
+          python -c "import json; json.load(open('mgu-repo.json')); json.load(open('apps/drivemedia/app.json'))"
+  mgu-node8-compat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "8.17.0"
+      - name: Verify MGU-era JavaScript syntax and core tests
+        run: |
+          node --check apps/drivemedia/main.js
+          node --check apps/drivemedia/providers.js
+          node --check apps/drivemedia/media-sources.js
+          node --check apps/drivemedia/provider-engine.js
+          node --check apps/drivemedia/msx-json.js
+          node --check apps/drivemedia/settings.js
+          node --check apps/drivemedia/park-gate.js
+          node --check apps/drivemedia/vehicle-state.js
+          node tests/run.js

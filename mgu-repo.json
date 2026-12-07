@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "apps": {
+    "path": "apps/*",
+    "manifest": "app.json",
+    "mguHmi": ["ID7"],
+    "build": {
+      "python": "scripts/build_mgu_app.py",
+      "sdk": "oap-sdk",
+      "network": true,
+      "output": "dist/{id}@{version}.tgz"
+    }
+  }
+}

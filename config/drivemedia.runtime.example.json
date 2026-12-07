@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "youtubeApiKey": "RESTRICTED_YOUTUBE_DATA_API_KEY",
+  "youtubeOAuthClientId": "REGISTERED_GOOGLE_TV_OAUTH_CLIENT_ID",
+  "youtubeRegionCode": "RU",
+  "youtubeLanguage": "ru",
+  "rutubeShowcaseSlug": "PARTNER_APPROVED_SHOWCASE_SLUG",
+  "vkIdClientId": "REGISTERED_VK_ID_APPLICATION_ID",
+  "vkIdRedirectUri": "https://YOUR_AUTH_CALLBACK/vk",
+  "vkIdDomain": "id.vk.ru",
+  "vkIdScope": "video",
+  "msxStartParameter": "m.zona.ms",
+  "msxAllowedHosts": [
+    "msx.benzac.de"
+  ],
+  "zonaAllowedHosts": [
+    "m.zona.ms",
+    "msx.zona.ms",
+    ".zona.ms"
+  ]
+}
