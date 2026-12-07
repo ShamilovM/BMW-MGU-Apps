@@ -75,6 +75,11 @@
       "title": "DriveMedia — сервис",
       "items": [
         [
+          "graphic",
+          "PROVIDER_GFX",
+          ""
+        ],
+        [
           "text3",
           "PROV_TITLE",
           "Сервис"
@@ -154,6 +159,11 @@
       "kind": "list",
       "title": "Каталог",
       "items": [
+        [
+          "graphic",
+          "CATALOG_GFX",
+          ""
+        ],
         [
           "text3",
           "CAT_TITLE",
@@ -235,6 +245,11 @@
       "title": "Материал",
       "items": [
         [
+          "graphic",
+          "DETAILS_GFX",
+          ""
+        ],
+        [
           "text3",
           "DETAIL_TITLE",
           "Материал"
@@ -266,6 +281,11 @@
       "kind": "list",
       "title": "Вход в сервис",
       "items": [
+        [
+          "graphic",
+          "AUTH_GFX",
+          ""
+        ],
         [
           "text3",
           "AUTH_TITLE",
@@ -315,6 +335,11 @@
       "kind": "list",
       "title": "Поиск",
       "items": [
+        [
+          "graphic",
+          "SEARCH_GFX",
+          ""
+        ],
         [
           "text3",
           "SEARCH_TITLE",
@@ -444,6 +469,11 @@
       "kind": "list",
       "title": "DriveMedia Player",
       "items": [
+        [
+          "graphic",
+          "PLAYER_GFX",
+          ""
+        ],
         [
           "text3",
           "PLAYER_TITLE",
