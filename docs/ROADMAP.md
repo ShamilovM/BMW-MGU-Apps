@@ -6,7 +6,7 @@
 ## Phase 0 — Build the HMI compatibility matrix
 - [x] Review the community OAP/RHMI runtime, Node.js 8-era app packaging and MGU Store workflow.
 - [x] Inspect RideTube native app/service architecture, dependency list and license.
-- [ ] Define and qualify each supported HMI family/resource profile (ID7 first; ID8 only after its own RHMI resources pass validation).
+- [x] Separate vehicle-independent provider/domain logic from HMI resource profiles; no VIN/model/firmware-specific provider code.\n- [x] Add capability-driven HMI/resource profile resolution with explicit ID7 and ID8 RHMI resource profiles.\n- [ ] Qualify each RHMI resource profile on representative head units; app-install support alone is not proof of playback compatibility.
 - [ ] Record MGU Store/deploy/App Kit, Node runtime, architecture and storage for a representative unit in each HMI family.
 - [ ] Verify renderer/video-layer interfaces separately for every enabled HMI profile.
 - [ ] Verify BMW MediaPlayer/CommandControl service and audio route for each runtime profile.
@@ -49,7 +49,7 @@
 - [ ] VK Видео: implement documented VK API methods, VK ID OAuth and account/video-album pages; test clips/live/replay and establish an approved playback route; expose search only if a current documented method permits it.
 - [ ] MSX: implement native menu/content renderer, nested pages, portal-defined search/auth, resolver requests and a restricted compatibility layer for permitted plugin actions.
 - [ ] ZONA: add a named MSX portal preset using Start Parameter m.zona.ms; implement its portal content/auth/actions through the native MSX runtime without hidden-endpoint scraping.
-- [ ] Add provider-specific error mapping, health checks and capability reporting.
+- [x] Add provider-specific error mapping and runtime capability reporting based on actual adapter methods.\n- [ ] Complete provider contract tests and on-device qualification for all provider/player combinations.
 - [ ] Validate each provider/profile combination on real target hardware; no provider marked working from PC tests alone.
 
 ## Phase 4 — Full native provider experiences and personalization
