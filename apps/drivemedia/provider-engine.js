@@ -203,14 +203,14 @@ function createProviderEngine(adapters, options) {
             var provider = providers.getProvider(providerId);
             if (!provider) return null;
             var adapter = adapters[providerId];
-            var declared = provider.capabilities || {};
+            var operations = adapter ? Object.keys(adapter).filter(function (key) {
+                return typeof adapter[key] === 'function';
+            }).sort() : [];
             return {
                 providerId: providerId,
                 status: adapter ? 'adapter-loaded-unverified' : provider.status,
-                operations: adapter ? Object.keys(adapter).filter(function (key) {
-                    return typeof adapter[key] === 'function';
-                }).sort() : [],
-                capabilities: declared,
+                operations: operations,
+                capabilities: providers.capabilityRecord(providerId, adapter),
                 verifiedOnTargetMgu: false
             };
         },
