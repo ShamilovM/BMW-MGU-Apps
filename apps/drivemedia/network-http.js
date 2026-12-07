@@ -103,6 +103,7 @@ function createHttpTransport(options) {
                         if (status >= 300 && status < 400) {
                             var redirectError = transportError('HTTP_REDIRECT_REJECTED', 'Provider attempted an HTTP redirect; it must be validated explicitly.');
                             redirectError.status = status;
+                            redirectError.location = clean(response.headers && response.headers.location, 2048);
                             finish(redirectError);
                             return;
                         }
@@ -135,10 +136,24 @@ function createHttpTransport(options) {
 
     return {
         getJson: function (address, requestOptions) {
-            return request('GET', address, null, requestOptions).then(function (text) {
-                try { return JSON.parse(text); }
-                catch (error) { throw transportError('HTTP_INVALID_JSON', 'Provider returned invalid JSON.'); }
-            });
+            requestOptions = requestOptions || {};
+            var maxRedirects = Number.isInteger(requestOptions.maxRedirects)
+                ? Math.max(0, Math.min(5, requestOptions.maxRedirects)) : 3;
+            function get(addressValue, redirectsLeft) {
+                return request('GET', addressValue, null, requestOptions).catch(function (error) {
+                    var redirectStatus = [301, 302, 303, 307, 308].indexOf(error && error.status) >= 0;
+                    if (!redirectStatus || redirectsLeft <= 0 || !error.location) throw error;
+                    var target;
+                    try { target = new (require('url').URL)(error.location, addressValue).toString(); }
+                    catch (ignore) { throw transportError('HTTP_REDIRECT_REJECTED', 'Provider supplied an invalid redirect location.'); }
+                    parseHttpsUrl(target, requestOptions.allowedHosts || allowedHosts);
+                    return get(target, redirectsLeft - 1);
+                }).then(function (text) {
+                    try { return JSON.parse(text); }
+                    catch (error) { throw transportError('HTTP_INVALID_JSON', 'Provider returned invalid JSON.'); }
+                });
+            }
+            return get(address, maxRedirects);
         },
         postForm: function (address, body, requestOptions) {
             requestOptions = requestOptions || {};
