@@ -9,10 +9,10 @@ var EXPERIENCES = {
     youtube: {
         providerId: 'youtube',
         auth: { mode: 'device-code', status: 'documented', passwordOnDevice: false },
-        catalogue: ['home', 'explore', 'subscriptions', 'history', 'watch-later', 'liked', 'playlists', 'channels', 'search', 'shorts', 'live'],
+        catalogue: ['popular', 'trending', 'subscriptions', 'liked', 'playlists', 'channels', 'search', 'shorts', 'live'],
         contentTypes: ['video', 'short', 'live', 'channel', 'playlist'],
         playback: { mode: 'authorization-dependent', customDecoder: 'unverified', providerBranding: true },
-        accountFeatures: ['subscriptions', 'history', 'watch-later', 'liked', 'playlists'],
+        accountFeatures: ['subscriptions', 'liked', 'playlists', 'channels'],
         providerNotes: 'TV device authorization and YouTube Data API provide account/catalogue primitives; Data API access does not itself grant a native video stream.'
     },
     rutube: {
