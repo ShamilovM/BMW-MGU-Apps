@@ -170,7 +170,15 @@ function createProviderEngine(adapters, options) {
                         kind: cleanString(section && section.kind || 'catalogue', 40),
                         badge: cleanString(section && section.badge, 32),
                         requiresSignIn: !!(section && section.requiresSignIn),
-                        childrenAvailable: !!(section && section.childrenAvailable)
+                        childrenAvailable: !!(section && section.childrenAvailable),
+                        resources: Array.isArray(section && section.resources) ? section.resources.map(function (resource) {
+                            return {
+                                id: cleanString(resource && resource.id, 120),
+                                objectId: cleanString(resource && resource.objectId, 120),
+                                type: cleanString(resource && resource.type, 48),
+                                url: normalizeHttpsUrl(resource && resource.url)
+                            };
+                        }).filter(function (resource) { return !!resource.url; }) : []
                     };
                 }).filter(function (section) { return !!section.title; }),
                 fetchedAt: Date.now()
