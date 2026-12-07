@@ -62,7 +62,7 @@ function mapVideo(item) {
 
 function extractEmbedUrl(html) {
     var source = clean(html, 12000).replace(/&amp;/g, '&').replace(/&#x2F;/gi, '/');
-    var match = /<iframe\\b[^>]*\\bsrc=[\"']([^\"']+)[\"']/i.exec(source);
+        var match = /<iframe\b[^>]*\bsrc=["']([^"']+)["']/i.exec(source);
     if (!match) throw vkError('VK_OEMBED_INVALID', 'VK oEmbed response contains no iframe player source.');
     var value = match[1];
     try {
