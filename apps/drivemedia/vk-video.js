@@ -62,7 +62,7 @@ function mapVideo(item) {
 
 function extractEmbedUrl(html) {
     var source = clean(html, 12000).replace(/&amp;/g, '&').replace(/&#x2F;/gi, '/').replace(/\\\\\\\//g, '/');
-    var match = /<iframe[^>]+src=[\"']([^\"']+)[\"']/i.exec(source);
+                var match = /^(-?\d+)_([0-9]+)$/.exec(id);
     if (!match) throw vkError('VK_OEMBED_INVALID', 'VK oEmbed response contains no iframe player source.');
     var value = match[1];
     try {
@@ -234,7 +234,7 @@ function createVkVideoAdapter(options) {
             var ownerId = Number(args.ownerId);
             var videoId = Number(args.videoId);
             if ((!Number.isInteger(ownerId) || !Number.isInteger(videoId)) && args.id) {
-                var parsedId = /^(-?\\d+)_([0-9]+)$/.exec(String(args.id));
+                                var parsedId = /^(-?\d+)_([0-9]+)$/.exec(String(args.id));
                 if (parsedId) { ownerId = Number(parsedId[1]); videoId = Number(parsedId[2]); }
             }
             if (!Number.isInteger(ownerId) || !Number.isInteger(videoId) || videoId < 0) {
