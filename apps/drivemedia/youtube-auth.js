@@ -129,8 +129,9 @@ function createYouTubeDeviceAuth(options) {
                 }
                 throw authError('YOUTUBE_DEVICE_AUTH_FAILED', clean(body && body.error_description || error, 220) || 'Google authorization failed.');
             }).catch(function (error) {
-                if (error && (error.status === 403 || error.statusCode === 403)) {
+                if (error && (error.status === 400 || error.status === 403 || error.statusCode === 400 || error.statusCode === 403)) {
                     var bodyError = error.body && error.body.error;
+                    if (bodyError === 'authorization_pending') return { state: 'pending' };
                     if (bodyError === 'slow_down') {
                         flow.intervalSeconds = Math.min(60, flow.intervalSeconds + 5);
                         return { state: 'slow_down' };
