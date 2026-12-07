@@ -1,125 +1,154 @@
-# DriveMedia — Native Provider Compatibility
+# DriveMedia — Provider Integration Matrix
 
 **Research date:** 2026-12-07  
-**Target:** BMW G20 330i xDrive 2022 USA / MGU ID7  
-**Product model:** native OAP client and shared media pipeline; no in-app browser
+**Product target:** BMW head units with a compatible MGU Store / OAP application runtime  
+**Initial native UI profile:** MGU ID7; additional HMI families require their own RHMI resources and capability qualification  
+**UI model:** native RideTube-style service client; no general-purpose browser or provider website as the app shell
 
-## 1. Provider status overview
+## 1. Product and compatibility rule
 
-| Provider | Native integration model | Evidence / candidate | Current DriveMedia status |
-|---|---|---|---|
-| YouTube | Native catalogue/search/account adapter + common player | RideTube demonstrates a native YouTube client; it uses unofficial extraction/internal interfaces | Architecture reference reviewed; adapter not implemented; ToS/security review required |
-| Rutube | Provider adapter + common player | Current yt-dlp supported-extractor list includes Rutube videos, channels, playlists, tags and movies | Extractor candidate; no DriveMedia adapter or target-car playback test |
-| VK Видео | Provider adapter + common player | Current yt-dlp list includes VK; recent issue reports show extraction failures | Candidate with known instability; no DriveMedia adapter or target-car playback test |
-| Media Station X | Native JSON menu/content renderer + action resolver | Official MSX API documents menus, content pages/items and video/audio actions | Initial safe JSON parser added; full UI renderer and playback action resolver not implemented |
-| ZONA | Provider-specific native adapter + common player | Official help describes a ZONA web experience for TV; no public native catalogue/playback API established here | Integration route unverified; adapter not implemented |
+DriveMedia is not a featureless five-link launcher. Each tile opens a service-specific experience with that service's real catalogue concepts, account state, navigation, metadata, playback behavior and supported controls.
 
-## 2. YouTube
+The platform is vehicle-model agnostic. At runtime it selects an HMI resource profile and probes available capabilities: native HMI/input, internet, audio route, video surface/decoder, vehicle state, secure storage and USB protocols. The 2022 G20 is one test bench only. The first target profile is ID7 because RideTube documents an ID7/MGU app deployment; ID8 is recognized by the profile model but DriveMedia's own ID8 HMI resource set is not yet qualified. Never mark an HMI as supported solely because MGU Store can install some other app on it.
 
-RideTube's README describes a feature-rich native YouTube client: home feeds, Subscriptions, Watch later, playlists, history, search, channels, chapters, device-code sign-in, SponsorBlock and a shared car-side player.
+## 2. Service capability overview
 
-Its implementation uses unofficial mechanisms including yt-dlp and YouTube internal interfaces. This is a technical example, not an official YouTube native SDK. YouTube's Terms of Service permit viewing and the embeddable YouTube player but restrict automated access/scraping and downloading except where specifically authorized. An official embeddable player is not equivalent to extracting media URLs and decoding the stream in a custom player.
+| Service | Native DriveMedia experience | Account model | Content discovery | Playback route | Current boundary |
+|---|---|---|---|---|---|
+| YouTube | Home, Explore, Subscriptions, Library, channels, playlists, Shorts, live, search | Google TV/limited-input device authorization | Official YouTube Data API for permitted metadata/account resources | Official YouTube player route unless a separately approved native route is established | Data API does not provide video media streams; unofficial extraction is not treated as an approved default |
+| RUTUBE | Home/showcases, topics, TV shows, movies, live, user channels, playlists | Partner/provider authorization; no general native consumer OAuth flow confirmed | Official Showcase API: feed tabs/resources and paginated result cards | Official RUTUBE player/integration; preserve its controls and ads | Public Showcase API is partner-facing and not a complete consumer-account API |
+| VK Видео | User/community video library, albums, clips, comments, video details | VK ID OAuth / user token where granted | VK API video methods; exact search access is verified per current API schema | VK-authorized player/route; custom extraction unverified | video.get, video.getAlbums, video.getComments are documented; do not assume undocumented video search |
+| Media Station X | Native JSON portal: start parameter, menus, nested content pages, grids/lists, media actions | Per-portal; MSX itself has no central user account | Portal-defined JSON structures and actions | Common player for supported HTTPS media actions; resolver/plugin actions run only in a constrained runtime | Arbitrary portal JavaScript is not executed with host privileges |
+| ZONA | Named native Zona portal profile, launched through MSX start parameter m.zona.ms | Zona account handled by the portal's own login flow | Zona portal's MSX menu/content data | Portal-defined MSX playback actions | No separate public native Zona API is assumed |
 
-Decision for DriveMedia:
-- Keep the provider adapter and common-player boundary.
-- Do not copy RideTube source or blindly implement an unofficial extractor as a release feature.
-- Review current YouTube terms, authentication policy and any applicable API permissions before choosing a native playback path.
-- Never bypass DRM, paid access, download restrictions or technical protections.
+## 3. YouTube
 
-Source references:
-- [RideTube README](https://github.com/JustAnotherPU/ridetube)
-- [YouTube Terms of Service — permissions and restrictions](https://www.youtube.com/t/terms)
+### Native sections
 
-## 3. Rutube
+- Home and Explore/trending shelves.
+- Subscriptions and channel pages.
+- Search, video details, related videos and playlists.
+- Library: supported portions of History, Watch later, Liked videos and user playlists.
+- Shorts and live video where the provider API and playback path expose them.
+- Account state, sign-in/out and profile.
 
-The current yt-dlp supported extractor index lists:
-- Rutube video;
-- Rutube channel;
-- Rutube embedded videos;
-- Rutube movies;
-- Rutube person videos;
-- Rutube playlists;
-- Rutube tags.
+### Authentication and data
 
-The yt-dlp project explicitly warns that supported-site entries are not guaranteed and may break when websites change. Every URL class, region, account requirement and output format must be tested. The first adapter can use a pinned, audited extraction helper only after its use is reviewed for provider terms and security.
+Google documents OAuth 2.0 for TV and limited-input devices. This is the preferred sign-in model for an automotive HMI: show the verification URL and user code on the car, complete consent on a phone, poll the device flow, and never ask for the Google password inside DriveMedia. This flow supports a limited set of scopes, including youtube and youtube.readonly.
 
-Source:
-- [yt-dlp supported sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
+YouTube Data API public search/details and authenticated channel/playlist resources are catalogue APIs. They do not return an authorized raw video stream for a custom decoder. The account flow and the playback route are separate capabilities.
 
-## 4. VK Видео
+### Playback boundary
 
-The current yt-dlp extractor index lists VK routes (including user videos and wall posts). However, a Russia-region issue opened on 10 July 2026 records a VK Video extractor error caused by a missing \`params\` key. This shows why an extractor list is not a guarantee of working playback.
-
-DriveMedia must test:
-- public video URLs;
-- clips and wall-post videos where supported;
-- creator/user video lists;
-- playlists/collections if available;
-- login-required, age-restricted, live and replay content separately;
-- token/cookie refresh and regional failures.
-
-The adapter should return specific provider errors and avoid infinite retries. It must not store passwords in the HMI or normal preferences.
+RideTube is a useful implementation reference, but its unofficial yt-dlp / internal-interface route is not an official YouTube native SDK. Its GPL-3.0-or-later license also does not grant permission to ignore YouTube terms. DriveMedia must not scrape, bypass DRM, bypass paid access, defeat restrictions or falsely present an extractor as an official API. For a release, use a playback route permitted by YouTube's current terms and supported by the HMI; otherwise show content metadata and clearly report that playback is unavailable in the current profile.
 
 Sources:
-- [yt-dlp supported sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
-- [VK extractor issue #17194](https://github.com/yt-dlp/yt-dlp/issues/17194)
+- [YouTube Data API — authorization](https://developers.google.com/youtube/data/guides/authentication)
+- [OAuth 2.0 for TV and limited-input devices](https://developers.google.com/identity/protocols/oauth2/limited-input-device)
+- [RideTube README and tested ID7 requirements](https://github.com/JustAnotherPU/ridetube)
 
-## 5. Media Station X
+## 4. RUTUBE
 
-Official documentation describes Media Station X as a cross-platform, JSON-based media-page application. It contains no content catalogue by itself; the owner configures or opens JSON media pages.
+### Native sections and data model
 
-The official API documents:
-- Menu Root Object, Menu Item Object;
-- Content Root Object, Content Page Object, Content Item Object;
-- basic media actions such as \`video:{URL}\` and \`audio:{URL}\`;
-- navigation actions such as \`menu:data\`, \`content:{URL}\`, and \`content:data\`;
-- plugin/resolver actions such as \`video:plugin:{URL}\` and \`video:resolve:{REQUEST_ACTION}\`.
+RUTUBE's official ShowcaseTutorial describes editorial showcases built from tabs and one or more card sources. A showcase feed at /api/feeds/{slug} supplies the showcase metadata and tabs; each tab can contain multiple resources, and each resource supplies a URL for its card list. Source responses are paginated (next, previous, has_next, results) and can represent TV shows, latest episodes, people, tags, user channels and card groups. DriveMedia therefore needs native shelves/tabs with deferred loading, merged/sorted cards and pagination—not a generic flat video search.
 
-DriveMedia's first safe subset lives in \`apps/drivemedia/msx-json.js\`. It parses native menu/content JSON and classifies basic HTTPS video/audio actions. It deliberately refuses arbitrary plugin execution and rejects HTTP media URLs. The full MSX UI renderer, nested-content loading, request actions and permitted resolver integration remain to be implemented.
+### Account and playback
+
+The Showcase API is useful for partner-approved catalogue presentation, but it does not constitute a complete documented consumer account API. Subscriptions, history, Watch later, playlists and private items must be enabled only through a provider-approved account contract.
+
+RUTUBE's custom-integration guidance says a platform integrating its player must not interfere with its operation beyond the public player API. Ad delivery must not be hidden or removed. The shared DriveMedia player controller can coordinate lifecycle, focus and timeline, but a RUTUBE-owned player surface is required where the official integration contract requires it. Do not fetch hidden media URLs and decode them with a private player as an assumed substitute.
 
 Sources:
-- [MSX overview](https://msx.benzac.de/info/index.html)
-- [MSX Wiki](https://www.msx.benzac.de/wiki/index.php?title=Welcome)
-- [MSX Content Root Object](https://www.msx.benzac.de/wiki/index.php?title=Content_Root_Object)
-- [MSX Content Item Object](https://www.msx.benzac.de/wiki/index.php?title=Content_Item_Object)
-- [MSX Actions](https://www.msx.benzac.de/wiki/index.php?title=Actions)
+- [Official RUTUBE ShowcaseTutorial](https://github.com/rutube/ShowcaseTutorial)
+- [RUTUBE custom player integration requirements](https://rutube.ru/info/platforma/)
+- [RUTUBE embed FAQ](https://rutube.ru/info/embed/)
 
-## 6. ZONA
+## 5. VK Видео
 
-ZONA is treated as its own content provider, not an MSX parser and not a generic website in a browser. Its official help page identifies the TV web experience at \`w1.zona.im\` for newer models and \`w1.zona.plus\` for older TV models. That demonstrates a supported browser experience on some TV devices, but does not publish a native DriveMedia catalogue/search/playback API.
+### Native sections and data model
 
-Until an authorized, documented native integration route is established:
-- do not claim a native catalogue works;
-- do not use a third-party mirror as the provider API;
-- do not scrape hidden endpoints or protected playback URLs;
-- do not bypass DRM, account/payment checks or technical restrictions.
+The VK API schema documents user-token video methods including video.get for video details/lists, video.getAlbums for albums, and video.getComments for comments. These support native profile/library, community/user collections, album pages, details and comments where the granted user token and item permissions allow them.
 
-Source:
-- [ZONA official help — web version for TV](https://az1.zona.pub/faq)
+Do not infer that every VK Video feature exists in the documented API. In particular, implement search only through a currently documented and permitted endpoint; do not invent or silently depend on a hidden video.search method. Map clips, live streams, replays and ordinary videos as separate content types when the provider exposes them.
 
-## 7. Common player compatibility
+### Authentication and playback
 
-Every adapter should return a normalized media descriptor only when it has a legitimate playable source:
+Use a VK ID OAuth flow with anti-CSRF state, PKCE where supported, bounded token lifetime and secure token storage. A user token is not to be treated as a permanent API key. The public API schema identifies user-token requirements for video.get and related methods.
 
-- provider and media identifiers;
-- title, duration, artwork and metadata;
-- short-lived media URL/manifest;
-- MIME type, container, codecs and resolution;
-- URL expiry and supported tracks;
-- DRM/authorization state.
+Video metadata access does not automatically grant the right to extract a direct media URL. The player adapter must use the route permitted by VK for the content and the client type. If playback cannot be authorized, do not claim that a visible catalogue card is playable.
 
-The shared player then checks the target decoder's actual capabilities. A file extension or format label is not sufficient proof. DRM-protected media is rejected unless a licensed/authorized platform component is available. Stream URLs are volatile and must not be persisted in history/settings or copied into logs.
+Sources:
+- [VK official API method schema — video.get and related methods](https://github.com/VKCOM/vk-api-schema/blob/master/video/methods.json)
+- [VK API documentation](https://dev.vk.com/)
 
-## 8. Target G20 qualification
+## 6. Media Station X (MSX)
 
-RideTube's currently documented hardware test is one BMW X5 G05 MGU / ID7 firmware configuration. It is not a qualification of the user's G20. Before any provider is marked verified, record:
-- exact MGU hardware and firmware identifiers;
-- MGU Store/deploy/App Kit versions;
-- OAP Node version and app UID;
-- renderer version and video-layer interface;
-- audio MediaPlayer/SOME-IP service availability;
-- decoder hardware/codec capabilities;
-- provider URL, region, account state and observed result;
-- Park/movement/audio-focus and sleep/wake test results.
+MSX is a JSON-described media-page runtime rather than a single video catalogue. The native DriveMedia MSX renderer must support:
 
-A successful PC unit test or a provider extractor working on Windows does not prove that the same provider plays on the G20 MGU.
+- start parameters and portal setup;
+- menu root objects and menu items;
+- content root objects, pages, grids and lists;
+- images, text, links, audio and video items;
+- nested menu/content navigation and back stack;
+- pagination/request actions and supported resolver actions;
+- portal-defined sign-in screens and session state.
+
+The app must render these objects in DriveMedia's native RHMI UI. It is not to open the MSX website or run an unrestricted browser. Plugin actions require an explicit compatibility layer with a restricted API, host isolation and domain/action allowlists. Unsupported plugin features must be visible as unsupported instead of executing arbitrary code with application or service privileges.
+
+Sources:
+- [MSX Wiki — Welcome and API overview](https://www.msx.benzac.de/wiki/index.php?title=Welcome)
+- [MSX official information](https://msx.benzac.de/info/)
+
+## 7. ZONA
+
+ZONA is a named service tile, but its integration path is the documented MSX portal rather than an invented direct API. The official Zona help page describes configuring Media Station X with the Start Parameter m.zona.ms. DriveMedia should therefore ship a zona portal preset that opens this MSX configuration in the native MSX renderer.
+
+The portal owns its catalogue model, categories, films/series, episode details, account prompts and supported playback actions. The ZONA user agreement describes its own account/login system and content rights; DriveMedia must not capture raw user passwords or bypass its portal's authorization and licensing checks. The Zona web version is not a substitute for native portal support.
+
+Sources:
+- [Zona official help — Media Station X setup and m.zona.ms](https://az1.zona.pub/faq)
+- [Zona user agreement](https://az1.zona.pub/useragreement)
+
+## 8. Shared account/security model
+
+account-manager.js defines a common sign-in lifecycle but delegates actual authorization to each service adapter:
+
+- device-code and QR flows for services that support them;
+- authorization-code flows with state validation and PKCE where supported;
+- pending/expired/denied/authorized states;
+- token refresh and provider revocation;
+- credential storage only through a platform secure-vault adapter;
+- sanitized profile data returned to HMI; access/refresh tokens never returned to the UI or written to logs/settings.
+
+The account coordinator is implemented as a contract and testable flow manager. A persistent MGU secure-vault implementation and real service OAuth clients are not yet connected. Providers with no documented native login flow remain explicitly unavailable until an approved method is established.
+
+## 9. Native content model and HMI
+
+content-model.js preserves service semantics rather than reducing everything to a generic video tile: videos, shorts, live items, films, series, episodes, channels, playlists, albums, collections, people, tags, and MSX text/image/link/audio items. It also retains poster/landscape art, year, age rating, genre, season/episode, views, progress, live state and sign-in requirement.
+
+The UI renders these entities as provider-specific tabs, shelves, grids, details and account/library pages. Unsupported fields are omitted; no placeholder or fabricated catalogue data is displayed.
+
+## 10. HMI/runtime compatibility matrix
+
+| Profile | Status | Notes |
+|---|---|---|
+| BMW MGU ID7 | Initial implementation profile | RideTube documents a working OAP/RHMI app path on one G05/ID7 configuration. Each renderer/audio/decoder capability still requires detection and qualification. |
+| BMW MGU ID8 | Recognized, not yet DriveMedia-qualified | MGU Store deployment metadata can distinguish ID8, but DriveMedia needs its own ID8 RHMI resource set and player/input test profile. |
+| Other head-unit/app runtime | Unsupported until added | A car model name or ability to install an unrelated app is not sufficient. Add an explicit HMI profile and adapters first. |
+
+Each profile independently reports native UI, network, rotary/touch input, audio route, video surface, decoder, vehicle signals, USB and secure-storage features. A vehicle model is never used as a proxy for these features.
+
+## 11. Release gates
+
+A service/profile combination is supported only after all of the following pass:
+
+1. Native catalogue and account pages render from real provider data.
+2. Search, pagination, categories, collections, channels, series/episodes and account shelves behave according to provider capabilities.
+3. Authentication can be completed, refreshed, signed out and revoked without exposing secrets.
+4. Playback uses the provider-authorized route, keeps required branding/ads, reports errors correctly and works with the shared playback session.
+5. Codec, audio focus, pause/resume/seek, renderer, HMI input and sleep/wake are tested on that HMI profile.
+6. Unsupported/private/region-locked/DRM items fail explicitly; no access restriction is bypassed.
+7. PC unit tests are supplemented by real device qualification evidence.
+
+A successful API response is not proof of playback. A successful install is not proof that all MGU features are available.
