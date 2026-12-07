@@ -27,6 +27,7 @@ var runtimeConfigModule = require('../apps/drivemedia/runtime-config');
 var providerRuntimeModule = require('../apps/drivemedia/provider-runtime');
 var vkAuthModule = require('../apps/drivemedia/vk-auth');
 var providerPlayerSurfaceModule = require('../apps/drivemedia/provider-player-surface');
+var nativeHmiModule = require('../apps/drivemedia/native-hmi');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
 var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
@@ -468,6 +469,17 @@ test('provider view model loads real section lists, catalogue pages and search r
         equal(search.hasMore, true); equal(search.nextPage, 'p2');
         truthy(calls.indexOf('home:home') >= 0); truthy(calls.indexOf('search:BMW') >= 0);
     });
+});
+
+test('native HMI has raster glyphs for every Russian alphabet character', function () {
+    var alphabet = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+    Array.from(alphabet).forEach(function (character) {
+        var glyph = nativeHmiModule.CYRILLIC[character];
+        truthy(glyph, 'Missing Cyrillic glyph ' + character);
+        equal(glyph.length, 7);
+        glyph.forEach(function (row) { equal(row.length, 5); truthy(/^[01]{5}$/.test(row)); });
+    });
+    equal(nativeHmiModule.drawText instanceof Function, true);
 });
 
 test('provider player surface accepts only official embed URLs and blocks arbitrary navigation', function () {
