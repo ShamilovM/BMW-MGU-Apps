@@ -61,8 +61,8 @@ function mapVideo(item) {
 }
 
 function extractEmbedUrl(html) {
-    var source = clean(html, 12000).replace(/&amp;/g, '&').replace(/&#x2F;/gi, '/').replace(/\\\\\\\//g, '/');
-                var match = /^(-?\d+)_([0-9]+)$/.exec(id);
+    var source = clean(html, 12000).replace(/&amp;/g, '&').replace(/&#x2F;/gi, '/');
+    var match = /<iframe\\b[^>]*\\bsrc=[\"']([^\"']+)[\"']/i.exec(source);
     if (!match) throw vkError('VK_OEMBED_INVALID', 'VK oEmbed response contains no iframe player source.');
     var value = match[1];
     try {
@@ -297,7 +297,7 @@ function createVkVideoAdapter(options) {
         playback: function (args) {
             args = args || {};
             var id = clean(args.id, 180);
-            var match = /^(-?\\d+)_([0-9]+)$/.exec(id);
+            var match = /^(-?\d+)_([0-9]+)$/.exec(id);
             if (!match) return Promise.reject(vkError('VK_VIDEO_ID_INVALID', 'VK video identity is invalid.'));
             var videoUrl = 'https://vk.com/video' + match[1] + '_' + match[2];
             return call('video.getOembed', {
