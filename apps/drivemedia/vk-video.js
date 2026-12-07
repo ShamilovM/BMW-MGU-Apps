@@ -127,7 +127,10 @@ function createVkVideoAdapter(options) {
         },
 
         home: function (args) {
-            return this.catalogue({ collectionType: 'videos', ownerId: 0, pageToken: args && args.pageToken });
+            var adapter = this;
+            return adapter.catalogue({ collectionType: 'videos', ownerId: 0, pageToken: args && args.pageToken }).then(function (result) {
+                return { items: result.page.items, nextPage: result.page.nextPage };
+            });
         },
 
         catalogue: function (args) {
