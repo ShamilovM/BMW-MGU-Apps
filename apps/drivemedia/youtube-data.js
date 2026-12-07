@@ -106,7 +106,7 @@ function createYouTubeDataAdapter(options) {
     var apiKey = clean(options.apiKey, 256);
     var accessToken = typeof options.getAccessToken === 'function' ? options.getAccessToken : function () { return null; };
     var regionCode = /^[A-Z]{2}$/.test(clean(options.regionCode, 2).toUpperCase())
-        ? clean(options.regionCode, 2).toUpperCase() : 'US';
+        ? clean(options.regionCode, 2).toUpperCase() : '';
     var language = /^[a-z]{2}(?:-[A-Z]{2})?$/.test(clean(options.language, 5))
         ? clean(options.language, 5) : 'ru';
 
@@ -115,6 +115,9 @@ function createYouTubeDataAdapter(options) {
             return Promise.reject(apiError('YOUTUBE_HTTP_UNAVAILABLE', 'No HTTP JSON transport was supplied.'));
         }
         var query = Object.assign({ part: 'snippet', maxResults: 25, hl: language }, params || {});
+        Object.keys(query).forEach(function (key) {
+            if (query[key] === undefined || query[key] === null || query[key] === '') delete query[key];
+        });
         var headers = {};
         return Promise.resolve(requiresAuth ? accessToken() : null).then(function (token) {
             if (requiresAuth && !token) throw apiError('YOUTUBE_SIGN_IN_REQUIRED', 'Войдите в YouTube, чтобы открыть этот раздел.');
