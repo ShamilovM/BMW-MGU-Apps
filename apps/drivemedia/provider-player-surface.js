@@ -76,7 +76,10 @@ function createProviderPlayerSurface(adapter) {
                 allowPopups: false,
                 allowDownloads: false,
                 allowExternalNavigation: false,
-                allowedNavigationHosts: providers[providerId].hosts.slice()
+                allowedNavigationHosts: providers[providerId].hosts.slice(),
+                overlaysAllowed: false,
+                minimumViewport: { width: 200, height: 200 },
+                recommendedViewport: { width: 480, height: 270 }
             };
             var close = stop ? Promise.resolve().then(function () { return stop(); }) : Promise.resolve();
             return close.then(function () { return open(config); }).then(function (result) {
