@@ -58,7 +58,10 @@ function createMsxRuntime(options) {
         if (!safe) throw runtimeError('MSX_URL_REJECTED', 'MSX resource must use HTTPS and cannot contain credentials.');
         var parsed = new (require('url').URL)(safe);
         var host = parsed.hostname.toLowerCase();
-        var explicitlyAllowed = allowedHosts.indexOf(host) >= 0;
+        var explicitlyAllowed = allowedHosts.some(function (allowed) {
+            var candidate = String(allowed || '').toLowerCase();
+            return host === candidate || (candidate.charAt(0) === '.' && host.slice(-candidate.length) === candidate);
+        });
         var rootAllowed = rootHost && host === rootHost;
         if (!explicitlyAllowed && !rootAllowed) {
             throw runtimeError('MSX_HOST_NOT_ALLOWED', 'MSX resource host is not in the portal allowlist: ' + parsed.hostname);
