@@ -44,7 +44,7 @@ function normalizeItem(item, providerId) {
         summary: clean(item.summary || item.description, 1200),
         artwork: {
             poster: safeUrl(item.poster || item.posterUrl || item.thumbnail),
-            landscape: safeUrl(item.landscape || item.thumbnailUrl || item.image),
+            landscape: safeUrl(item.landscape || item.thumbnailUrl || item.image || item.thumbnail),
             logo: safeUrl(item.logo)
         },
         durationSeconds: finite(item.durationSeconds),
