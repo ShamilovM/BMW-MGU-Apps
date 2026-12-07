@@ -7,7 +7,7 @@
 - [x] Review the community OAP/RHMI runtime, Node.js 8-era app packaging and MGU Store workflow.
 - [x] Inspect RideTube native app/service architecture, dependency list and license.
 - [ ] Define and qualify each supported HMI family/resource profile (ID7 first; ID8 only after its own RHMI resources pass validation).
-- [ ] Record installed MGU Store/deploy/App Kit, Node runtime, architecture and storage.
+- [ ] Record MGU Store/deploy/App Kit, Node runtime, architecture and storage for a representative unit in each HMI family.
 - [ ] Verify renderer/video-layer interfaces separately for every enabled HMI profile.
 - [ ] Verify BMW MediaPlayer/CommandControl service and audio route for each runtime profile.
 - [ ] Check decoder capabilities, media libraries, ABI and memory limits.
@@ -43,24 +43,25 @@
 - [ ] Implement resume, progress, seek, quality changes, pause/resume and process shutdown.
 - [ ] Keep provider secrets and short-lived media URLs out of logs/preferences.
 
-## Phase 3 — Provider adapters
-- [ ] YouTube: choose an allowed/authorized native integration route; review RideTube's unofficial approach, YouTube terms, auth and GPL before any code reuse.
-- [ ] Rutube: test the current extractor/API against public videos, channels/playlists, region/auth conditions and output formats; implement dedicated adapter.
-- [ ] VK Видео: test public videos, clips, creator feeds, playlists, authorization and current extractor stability; implement dedicated adapter.
-- [ ] Media Station X: expand the initial parser into native MSX menus, nested content pages, supported actions and Start Parameter management; implement resolver requests only where permitted.
-- [ ] ZONA: establish a provider-authorized native catalogue and playable-media interface; otherwise keep it explicitly unsupported rather than scraping hidden APIs.
+## Phase 3 — Full provider-specific data and account adapters
+- [ ] YouTube: implement official Data API catalogue/search/channel/playlist methods and TV limited-input OAuth; implement only a permitted player route. Do not treat Data API as a video-stream API.
+- [ ] RUTUBE: implement official Showcase API feed/tabs/resources/page parsing and native shelves; secure a partner-approved player/account route and preserve official player/ad behavior.
+- [ ] VK Видео: implement documented VK API methods, VK ID OAuth and account/video-album pages; test clips/live/replay and establish an approved playback route; expose search only if a current documented method permits it.
+- [ ] MSX: implement native menu/content renderer, nested pages, portal-defined search/auth, resolver requests and a restricted compatibility layer for permitted plugin actions.
+- [ ] ZONA: add a named MSX portal preset using Start Parameter m.zona.ms; implement its portal content/auth/actions through the native MSX runtime without hidden-endpoint scraping.
 - [ ] Add provider-specific error mapping, health checks and capability reporting.
 - [ ] Validate each provider/profile combination on real target hardware; no provider marked working from PC tests alone.
 
-## Phase 4 — Native HMI and personalization
+## Phase 4 — Full native provider experiences and personalization
 - [ ] Main screen with five icons and names, clear MGU focus states and iDrive rotary navigation.
-- [ ] Provider-native home/feed shelves and content cards.
+- [ ] Provider-native home/feed shelves and content cards using each provider's actual catalogue schema.
 - [ ] Search/results and recent searches per provider.
 - [ ] Channels, categories, collections and playlists where supported.
 - [ ] Item details and common Player screen.
-- [ ] Account state and secure provider sign-in/out where supported.
+- [x] Define common sign-in lifecycle contracts (device code, QR, authorization code, state validation, refresh/revoke and HMI-safe profiles).
+- [ ] Add persistent secure vault and real provider-specific OAuth clients; never ask for passwords inside DriveMedia.
 - [ ] Favorites, history and continue watching across providers.
-- [ ] Native Russian UI and user-facing service diagnostics.
+- [ ] Native Russian UI and user-facing service diagnostics, including capability-based unsupported states.
 - [ ] Make provider controls capability-driven; do not show unsupported quality/subtitle/audio features.
 
 ## Phase 5 — USB and local media
