@@ -290,7 +290,8 @@ test('platform compatibility is selected by HMI family rather than vehicle model
     equal(id7.platformId, 'ID7'); equal(id7.installable, true); equal(id7.readyForOnlineCatalogues, true);
     equal(id7.canPlayAudio, true); equal(id7.canRenderVideo, true);
     var id8 = platformProfile.detectPlatform({ hmiId: 'ID8', capabilities: { nativeHmi: true, network: true } });
-    equal(id8.recognizedPlatform, true); equal(id8.installable, false);\n    var id8Ready = platformProfile.detectPlatform({ hmiId: 'ID8', resourceProfile: 'id8-rhmi', capabilities: { nativeHmi: true, network: true } });\n    equal(id8Ready.installable, true); equal(id8Ready.resourceProfile, 'id8-rhmi');
+    equal(id8.recognizedPlatform, true); equal(id8.installable, false);
+    var id8Ready = platformProfile.detectPlatform({ hmiId: 'ID8', resourceProfile: 'id8-rhmi', capabilities: { nativeHmi: true, network: true } });\n    equal(id8Ready.installable, true); equal(id8Ready.resourceProfile, 'id8-rhmi');
     var unknown = platformProfile.detectPlatform({ hmiId: 'UNKNOWN', capabilities: { nativeHmi: true } });
     equal(unknown.installable, false);
 });
