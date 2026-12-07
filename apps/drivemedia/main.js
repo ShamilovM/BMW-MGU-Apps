@@ -11,6 +11,7 @@
 
 var mgu = require('./kit/mgu');
 var providerModel = require('./providers');
+var platformProfileModule = require('./platform-profile');
 var providerRuntimeModule = require('./provider-runtime');
 var providerViewModelModule = require('./provider-view-model');
 var runtimeConfigModule = require('./runtime-config');
@@ -58,7 +59,14 @@ mgu.run({
         var settings = ctx.settings || { get: function () { return undefined; } };
         var vehicleState = vehicleStateModule.createVehicleState();
         var capabilities = ctx.drivemediaCapabilities || {};
+        var platformInput = Object.assign({}, ctx.drivemediaPlatform || {}, { capabilities: capabilities });
+        var platformProfile = platformProfileModule.detectPlatform(platformInput);
         var vehicleStarted = false;
+        if (platformProfile.installable) {
+            log.info('DriveMedia HMI profile: ' + platformProfile.platformId + ' / ' + platformProfile.resourceProfile);
+        } else {
+            log.warn('DriveMedia HMI profile is not fully qualified: ' + platformProfile.missingRequirements.join(', '));
+        }
 
         try {
             await vehicleState.start(ctx.signals, log);
@@ -96,6 +104,7 @@ mgu.run({
             };
         }
 
+        runtimeOptions.platformProfile = platformProfile;
         var providerRuntime = providerRuntimeModule.createProviderRuntime(runtimeOptions);
         var mediaSources = mediaSourcesModule.createSourceRegistry({});
         var nativeHmi = nativeHmiModule.createNativeHmi({
