@@ -101,16 +101,19 @@ function createHttpTransport(options) {
                         if (settled) return;
                         var text = Buffer.concat(chunks).toString('utf8');
                         if (status >= 300 && status < 400) {
-                            finish(transportError('HTTP_REDIRECT_REJECTED', 'Provider attempted an HTTP redirect; it must be validated explicitly.'));
+                            var redirectError = transportError('HTTP_REDIRECT_REJECTED', 'Provider attempted an HTTP redirect; it must be validated explicitly.');
+                            redirectError.status = status;
+                            finish(redirectError);
                             return;
                         }
                         if (status < 200 || status >= 300) {
                             var error = transportError('HTTP_STATUS_' + status, 'Provider returned HTTP status ' + status + '.');
                             error.status = status;
+                            try { error.body = JSON.parse(text); } catch (ignore) { error.body = null; }
                             finish(error);
                             return;
                         }
-                        resolve(text);
+                        finish(null, text);
                     });
                 });
                 req.on('error', function () {
