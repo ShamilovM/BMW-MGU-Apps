@@ -7,6 +7,10 @@ var mediaSources = require('../apps/drivemedia/media-sources');
 var mediaSessionModule = require('../apps/drivemedia/media-session');
 var mediaControllerModule = require('../apps/drivemedia/media-controller');
 var ipcProtocol = require('../apps/drivemedia/ipc-protocol');
+var platformProfile = require('../apps/drivemedia/platform-profile');
+var providerExperience = require('../apps/drivemedia/provider-experience');
+var contentModel = require('../apps/drivemedia/content-model');
+var accountManagerModule = require('../apps/drivemedia/account-manager');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
 var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
@@ -46,6 +50,91 @@ function equal(actual, expected, message) {
 function truthy(value, message) {
     if (!value) throw new Error(message || 'Expected a truthy value');
 }
+
+test('platform compatibility is selected by HMI family rather than vehicle model', function () {
+    var id7 = platformProfile.detectPlatform({ hmiId: 'ID7', capabilities: { nativeHmi: true, network: true, audioOutput: true, videoSurface: true, videoDecoder: true } });
+    equal(id7.platformId, 'ID7'); equal(id7.installable, true); equal(id7.readyForOnlineCatalogues, true);
+    equal(id7.canPlayAudio, true); equal(id7.canRenderVideo, true);
+    var id8 = platformProfile.detectPlatform({ hmiId: 'ID8', capabilities: { nativeHmi: true, network: true } });
+    equal(id8.recognizedPlatform, true); equal(id8.installable, false);
+    var unknown = platformProfile.detectPlatform({ hmiId: 'UNKNOWN', capabilities: { nativeHmi: true } });
+    equal(unknown.installable, false);
+});
+
+test('provider experience profiles preserve each service native feature model', function () {
+    equal(providerExperience.getExperience('youtube').auth.mode, 'device-code');
+    truthy(providerExperience.getExperience('youtube').catalogue.indexOf('subscriptions') >= 0);
+    equal(providerExperience.getExperience('rutube').playback.preserveAds, true);
+    truthy(providerExperience.getExperience('rutube').catalogue.indexOf('showcases') >= 0);
+    equal(providerExperience.getExperience('vkvideo').auth.mode, 'vk-id-oauth');
+    equal(providerExperience.getExperience('msx').auth.mode, 'portal-managed');
+    equal(providerExperience.getExperience('zona').playback.mode, 'msx-portal-action');
+});
+
+test('content model preserves rich media types and metadata', function () {
+    var item = contentModel.normalizeItem({ id: 's1', type: 'series', title: 'Series', poster: 'https://img.example/poster.jpg', ageRating: '16+', genres: ['Drama'], seasonNumber: 2, year: 2024 }, 'zona');
+    equal(item.providerId, 'zona'); equal(item.type, 'series'); equal(item.ageRating, '16+');
+    equal(item.seasonNumber, 2); equal(item.artwork.poster, 'https://img.example/poster.jpg');
+    var page = contentModel.normalizePage({ id: 'home', title: 'Home', shelves: [{ id: 'shelf', title: 'Continue', items: [{ id: 'v1', type: 'episode', title: 'Episode 1' }] }] }, 'zona');
+    equal(page.shelves.length, 1); equal(page.shelves[0].items[0].type, 'episode');
+});
+
+test('content model rejects unsafe artwork and incomplete content records', function () {
+    var item = contentModel.normalizeItem({ id: 'v', type: 'video', title: 'Video', thumbnail: 'http://bad.example/x' }, 'youtube');
+    equal(item.artwork.landscape, ''); equal(contentModel.normalizeItem({ id: 'no-title' }, 'youtube'), null);
+});
+
+test('account manager completes device-code login without exposing credentials', function () {
+    var vault = accountManagerModule.createMemoryVault(); var pollCount = 0;
+    var manager = accountManagerModule.createAccountManager({ youtube: {
+        startAuth: function () { return { mode: 'device-code', flowId: 'flow-1', verificationUri: 'https://accounts.example/device', userCode: 'ABCD-EFGH', expiresAt: 200000, intervalSeconds: 5 }; },
+        pollAuth: function () { pollCount += 1; return pollCount === 1 ? { state: 'pending' } : { state: 'authorized', credentials: { accessToken: 'secret-token', refreshToken: 'refresh-secret' }, profile: { displayName: 'Test User', accessToken: 'must-not-leak' } }; },
+        profile: function () { return { displayName: 'Test User', email: 'user@example.com', accessToken: 'must-not-leak' }; }
+    } }, vault, { now: function () { return 100000; } });
+    return manager.start('youtube').then(function (challenge) {
+        equal(challenge.mode, 'device-code'); equal(challenge.userCode, 'ABCD-EFGH');
+        return manager.poll('youtube');
+    }).then(function (pending) {
+        equal(pending.state, 'pending'); return manager.poll('youtube');
+    }).then(function (authorized) {
+        equal(authorized.state, 'authorized'); equal(authorized.profile.accessToken, undefined);
+        return vault.get('youtube');
+    }).then(function (stored) {
+        equal(stored.accessToken, 'secret-token'); return manager.status('youtube');
+    }).then(function (status) {
+        equal(status.state, 'signed-in'); equal(status.profile.email, 'user@example.com'); equal(status.profile.accessToken, undefined);
+    });
+});
+
+test('account manager enforces auth state and refreshes and revokes securely', function () {
+    var vault = accountManagerModule.createMemoryVault();
+    var manager = accountManagerModule.createAccountManager({ vkvideo: {
+        startAuth: function () { return { mode: 'authorization-code', flowId: 'vk-flow', state: 'expected-state', verificationUri: 'https://id.vk.com/authorize' }; },
+        completeAuth: function () { return { state: 'authorized', credentials: { accessToken: 'vk-secret' }, profile: { username: 'vk-user' } }; },
+        refresh: function () { return { credentials: { accessToken: 'vk-refreshed' }, profile: { username: 'vk-user' } }; },
+        revoke: function () { return Promise.reject(new Error('remote revoke unavailable')); }
+    } }, vault);
+    return manager.start('vkvideo').then(function () {
+        return manager.complete('vkvideo', { code: 'auth-code', state: 'wrong-state' }).then(function () { throw new Error('Expected state mismatch'); }, function (error) { equal(error.code, 'AUTH_STATE_MISMATCH'); });
+    }).then(function () {
+        return manager.complete('vkvideo', { code: 'auth-code', state: 'expected-state' });
+    }).then(function (authorized) {
+        equal(authorized.state, 'authorized'); return manager.refresh('vkvideo');
+    }).then(function (refreshed) {
+        equal(refreshed.state, 'refreshed'); return manager.signOut('vkvideo');
+    }).then(function (signedOut) {
+        equal(signedOut.state, 'signed-out'); return vault.get('vkvideo');
+    }).then(function (record) { equal(record, null); });
+});
+
+test('account manager refuses unsupported login and missing secure storage', function () {
+    var noVault = accountManagerModule.createAccountManager({});
+    return noVault.start('zona').then(function () { throw new Error('Expected secure storage error'); }, function (error) { equal(error.code, 'SECURE_STORAGE_UNAVAILABLE'); })
+        .then(function () {
+            var manager = accountManagerModule.createAccountManager({ zona: {} }, accountManagerModule.createMemoryVault());
+            return manager.start('zona').then(function () { throw new Error('Expected unsupported auth'); }, function (error) { equal(error.code, 'AUTH_UNSUPPORTED'); });
+        });
+});
 
 test('media controller blocks video when no verified safety policy is supplied', function () {
     var controller = mediaControllerModule.createMediaController({ adapter: { open: function () {}, play: function () {} } });
