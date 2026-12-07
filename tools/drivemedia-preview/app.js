@@ -86,5 +86,5 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='Escape'||e.key==='Backspace'){e.preventDefault();back();}
 });
 render();
-fetch('/api/config').then(r=>r.json()).then(d=>{config=d;}).catch(()=>{$('connectionState').textContent='НЕТ СВЯЗИ С ЛОКАЛЬНЫМ СЕРВЕРОМ';});
+fetch('/api/config').then(r=>r.json()).then(d=>{config=d;$('connectionState').textContent=d.mode==='live'?'LIVE API · ДОСТУПНОСТЬ ПО СЕРВИСАМ':'PREVIEW · ДЕМО-ДАННЫЕ';}).catch(()=>{$('connectionState').textContent='НЕТ СВЯЗИ С ЛОКАЛЬНЫМ СЕРВЕРОМ';});
 })();
