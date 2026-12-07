@@ -268,7 +268,7 @@ test('VK Video adapter uses documented user-token methods over POST and normaliz
     var adapter = vkVideo.createVkVideoAdapter({ apiVersion: '5.199', getAccessToken: function () { return 'vk-private-token'; }, http: {
         postForm: function (url, body, options) {
             requests.push({ url: url, body: body, options: options });
-            return Promise.resolve({ response: { count: 1, items: [{ id: 8, owner_id: -5, title: 'VK video', description: 'Description', duration: 90, views: { count: 500 }, image: [{ url: 'https://vk.example/photo.jpg', width: 640, height: 360 }], files: { mp4_720: 'https://direct.example/stream.mp4' }] } } });
+            return Promise.resolve({ response: { count: 1, items: [{ id: 8, owner_id: -5, title: 'VK video', description: 'Description', duration: 90, views: { count: 500 }, image: [{ url: 'https://vk.example/photo.jpg', width: 640, height: 360 }], files: { mp4_720: 'https://direct.example/stream.mp4' } }] } });
         }
     } });
     return adapter.catalogue({ collectionType: 'videos', ownerId: -5 }).then(function (result) {
