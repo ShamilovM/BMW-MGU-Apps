@@ -1,8 +1,8 @@
 # BMW MGU Apps
 
-A modular application platform for **BMW MGU / iDrive 7**, initially targeting a **2022 BMW G20 330i xDrive (USA)**.
+A modular application platform for BMW vehicles whose head units support the community MGU Store / OAP application runtime. Compatibility is selected by HMI family and verified runtime capabilities—not by vehicle model, model year, market or VIN.
 
-The repository targets the community-documented native BMW OAP/RHMI application model for MGU ID7: Node.js 8-compatible app code, manifest-generated HMI screens/settings, and isolated platform adapters. This is an unofficial engineering baseline, not an official BMW SDK specification; the exact runtime and SDK still need confirmation on the target vehicle.
+DriveMedia's first native UI profile is MGU ID7, following the RideTube/OAP pattern. The codebase is being structured around HMI profiles so other MGU/app-installable head units can be added without making the G20 the product target. ID8 is recognized in the platform matrix but is not yet a qualified DriveMedia UI target. This is an unofficial community runtime, not an official BMW developer platform.
 
 ## Applications
 
@@ -17,13 +17,13 @@ The home screen contains five native provider cards:
 - Media Station X
 - ZONA
 
-Each provider will have its own native catalogue/search/details/account adapter. All supported media is played through one shared DriveMedia player and car-side media service. Media Station X is handled as a native JSON media-page format, not a separate website. ZONA requires a verified native integration route.
+Each service receives its own catalogue, content model, account flow and playback integration. DriveMedia retains one native HMI shell and common playback controls/session; a service-owned playback surface is used only where the provider's integration rules require it. MSX is a JSON media-page runtime, and ZONA is handled through its documented MSX portal (`m.zona.ms`) rather than invented hidden APIs.
 
 The local library is intended to support USB Mass Storage and, separately, USB-connected phones through MTP/PTP or a documented BMW media interface. Both are read-only sources. The same shared player should play supported local files.
 
 RideTube is the architectural reference for the native HMI, provider/service IPC, bounded buffering, BMW audio and MGU video pipeline. Its GPL-3.0-or-later license and provider-specific implementation constraints are documented in [RideTube reference analysis](docs/RIDETUBE_REFERENCE_ANALYSIS.md). DriveMedia currently uses independently implemented contracts and does not copy RideTube source files.
 
-**Important:** this is a development target, not a claim that the five providers or USB media already work on MGU. Provider terms, authorization, codecs, renderer/audio APIs and the exact G20 firmware must be verified before an adapter is marked supported. No DRM circumvention, paywall bypass or unauthorized access-control circumvention is in scope.
+**Important:** this is a development target, not a claim that the providers or USB media already work on every app-capable head unit. Provider terms, authorization, codecs, renderer/audio APIs and each HMI profile must be verified before an adapter is marked supported. No DRM circumvention, paywall bypass or unauthorized access-control circumvention is in scope.
 
 The app also contains a fail-closed parked-only video safety gate. No user setting enables driver-visible video while the vehicle is moving.
 
