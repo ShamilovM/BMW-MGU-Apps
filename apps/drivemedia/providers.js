@@ -1,66 +1,35 @@
 'use strict';
 
 /*
- * Native provider registry for DriveMedia.
- *
- * The HMI is a custom OAP application (RideTube-style), not a web browser.
- * Each adapter supplies catalogue/search/details/auth and a permitted playable
- * media descriptor to the shared DriveMedia player pipeline.
- *
- * Capability declarations are intentionally conservative until an adapter
- * and its playback route have passed target-MGU tests.
+ * Native provider registry. Status describes code integration, never guarantees
+ * that provider authorization or playback is available on every HMI.
  */
 
 var PROVIDERS = [
     {
-        id: 'youtube',
-        name: 'YouTube',
-        family: 'video-platform',
-        adapter: 'youtube',
-        integration: 'native-provider-adapter',
-        status: 'adapter-not-integrated',
-        discovery: 'rideTube-reference',
-        notes: 'RideTube demonstrates a native HMI client, feed/search client and car-side media service. Its extraction/sign-in implementation is unofficial and needs a separate terms/security review before reuse.'
+        id: 'youtube', name: 'YouTube', family: 'video-platform', adapter: 'youtube',
+        integration: 'official-data-api-and-device-oauth', status: 'catalogue-auth-implemented-playback-provider-player-required',
+        discovery: 'youtube-data-api', notes: 'Official Data API and limited-input OAuth cover catalogue/account metadata. Video playback must use an allowed YouTube player route; Data API does not expose media streams.'
     },
     {
-        id: 'rutube',
-        name: 'Rutube',
-        family: 'video-platform',
-        adapter: 'rutube',
-        integration: 'native-provider-adapter',
-        status: 'extractor-candidate',
-        discovery: 'yt-dlp-extractor-candidate',
-        notes: 'The current yt-dlp extractor index lists Rutube videos, channels, playlists, tags and related routes. Availability must be tested per URL and region.'
+        id: 'rutube', name: 'Rutube', family: 'video-platform', adapter: 'rutube',
+        integration: 'showcase-api', status: 'partner-catalogue-implemented-account-and-player-partner-dependent',
+        discovery: 'rutube-showcase-api', notes: 'Showcase tabs/resources/cards and pagination are implemented. General consumer OAuth and approved native playback require provider/partner authorization.'
     },
     {
-        id: 'vkvideo',
-        name: 'VK Видео',
-        family: 'video-platform',
-        adapter: 'vkvideo',
-        integration: 'native-provider-adapter',
-        status: 'extractor-candidate-unstable',
-        discovery: 'yt-dlp-extractor-candidate',
-        notes: 'The current extractor index includes VK video routes, but issue reports include regional/site-specific extractor failures. Treat authentication and playback as unverified.'
+        id: 'vkvideo', name: 'VK Видео', family: 'video-platform', adapter: 'vkvideo',
+        integration: 'vk-api-and-vk-id-oauth', status: 'documented-catalogue-and-oauth-implemented-player-limited',
+        discovery: 'vk-api-schema', notes: 'Documented video library/albums/comments and VK ID OAuth are implemented. Search availability and playback are restricted to verified documented methods and provider player support.'
     },
     {
-        id: 'msx',
-        name: 'Media Station X',
-        family: 'json-media-platform',
-        adapter: 'msx',
-        integration: 'native-msx-json-adapter',
-        status: 'json-adapter-not-integrated',
-        discovery: 'msx-json-api',
-        notes: 'MSX is a JSON-defined media-page platform, not a video catalogue. DriveMedia needs an MSX-compatible menu/content renderer and action resolver that feeds supported media to the shared player.'
+        id: 'msx', name: 'Media Station X', family: 'json-media-platform', adapter: 'msx',
+        integration: 'native-msx-json-runtime', status: 'native-json-runtime-implemented-portal-dependent',
+        discovery: 'msx-json-api', notes: 'Native menus, content pages and registered actions are rendered by the MSX runtime. Authentication and content availability are defined by each portal.'
     },
     {
-        id: 'zona',
-        name: 'ZONA',
-        family: 'online-cinema',
-        adapter: 'zona',
-        integration: 'native-provider-adapter',
-        status: 'provider-api-unverified',
-        discovery: 'provider-specific',
-        notes: 'The official TV help documents the ZONA web route, but no documented public catalogue/playback API or supported yt-dlp extractor is established in this project. A native adapter needs a permitted integration route.'
+        id: 'zona', name: 'ZONA', family: 'msx-portal', adapter: 'zona',
+        integration: 'native-msx-portal-profile', status: 'portal-bridge-implemented-portal-dependent',
+        discovery: 'zona-msx-start-parameter', notes: 'ZONA is integrated as an MSX portal profile using its documented start parameter. Portal login, catalogue and playback depend on the portal implementation and its permitted actions.'
     }
 ];
 
@@ -75,21 +44,28 @@ function listProviders() {
     return PROVIDERS.slice();
 }
 
-function capabilityRecord(id) {
+function capabilityRecord(id, adapter) {
     var provider = getProvider(id);
     if (!provider) return null;
+    adapter = adapter || {};
+    function has(name) { return typeof adapter[name] === 'function'; }
     return {
         providerId: id,
         status: provider.status,
-        supportsHomeFeed: false,
-        supportsSearch: false,
-        supportsAuthentication: false,
-        supportsVideoPlayback: false,
+        supportsHomeFeed: has('home'),
+        supportsSections: has('sections'),
+        supportsCatalogue: has('catalogue'),
+        supportsSearch: has('search'),
+        supportsDetails: has('details'),
+        supportsAuthentication: has('authenticate'),
+        supportsAuthenticationStatus: has('authenticationStatus'),
+        supportsSignOut: has('signOut'),
+        supportsVideoPlayback: has('playback') || has('resolve'),
         supportsAudioTrackSelection: false,
         supportsSubtitleSelection: false,
         supportsQualitySelection: false,
         supportsResume: false,
-        supportsPlaylists: false,
+        supportsPlaylists: has('collection'),
         supportsOfflineMode: false,
         verifiedOnTargetMgu: false,
         reason: provider.notes
