@@ -182,8 +182,8 @@ test('provider runtime composes service adapters but never fabricates authentica
         regionCode: '', language: 'ru'
     });
     equal(Object.keys(runtime.adapters).length, 5);
-    return runtime.engine.playback('youtube', 'abc').then(function (result) {
-        equal(result.mode, 'unavailable');
+    return runtime.engine.playback('youtube', 'dQw4w9WgXcQ').then(function (result) {
+        equal(result.mode, 'provider-owned-player');
         return runtime.engine.authenticate('youtube', {});
     }).then(function () {
         throw new Error('Expected account manager to require secure storage');
@@ -496,11 +496,13 @@ test('provider player surface opens inside DriveMedia without browser controls o
     return surface.open('youtube', 'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1', { title: 'Video' })
         .then(function () {
             equal(surface.snapshot().active, true);
-            equal(calls[0][1].nativeShell, 'DriveMedia');
-            equal(calls[0][1].showAddressBar, false);
-            equal(calls[0][1].allowExternalNavigation, false);
-            equal(calls[0][1].allowPopups, false);
-            equal(calls[0][1].allowDownloads, false);
+            var openCall = calls.filter(function (call) { return call[0] === 'open'; })[0];
+            truthy(openCall);
+            equal(openCall[1].nativeShell, 'DriveMedia');
+            equal(openCall[1].showAddressBar, false);
+            equal(openCall[1].allowExternalNavigation, false);
+            equal(openCall[1].allowPopups, false);
+            equal(openCall[1].allowDownloads, false);
             return surface.pause();
         }).then(function () {
             equal(surface.snapshot().paused, true); return surface.resume();
