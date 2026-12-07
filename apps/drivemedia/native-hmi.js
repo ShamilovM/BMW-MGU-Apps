@@ -78,6 +78,7 @@ function drawText(canvas, value, x, baseline, size, color) {
 function createNativeHmi(options) {
     options = options || {};
     var ui = options.ui;
+    var qrRenderer = options.qrRenderer || null;
     var width = Math.max(640, Math.min(1920, Number(options.width) || 1280));
     var height = Math.max(360, Math.min(900, Number(options.height) || 480));
     var theme = options.theme || 'm_tricolour';
@@ -116,9 +117,26 @@ function createNativeHmi(options) {
         return ui.image(screen + '_GFX', canvas).then(function () { return true; });
     }
 
+    function renderQr(screen, payload) {
+        var value = String(payload || '').trim();
+        if (!qrRenderer || !ui || typeof ui.image !== 'function' ||
+            value.indexOf('https://') !== 0 || value.length > 2048) return Promise.resolve(false);
+        var render = typeof qrRenderer === 'function' ? qrRenderer :
+            (typeof qrRenderer.render === 'function' ? qrRenderer.render.bind(qrRenderer) : null);
+        if (!render) return Promise.resolve(false);
+        return Promise.resolve().then(function () {
+            return render(value, { width: Math.min(320, Math.floor(width * 0.28)), height: Math.min(320, height - 190), margin: 2 });
+        }).then(function (image) {
+            if (!image) return false;
+            return ui.image(screen + '_GFX', image).then(function () { return true; });
+        });
+    }
+
     return {
         available: !!Canvas,
-        render: draw
+        render: draw,
+        renderQr: renderQr,
+        qrAvailable: !!qrRenderer
     };
 }
 
