@@ -5,7 +5,7 @@
 **Target head unit:** BMW MGU / iDrive 7  
 **Repository:** `ShamilovM/BMW-MGU-Apps`
 
-> Community MGU App Kit and MGU Store projects document a native BMW OAP/RHMI application path using a Node.js 8-compatible runtime and generated ID7 HMI resources. This is now the working implementation baseline. It is not an official BMW developer specification; the exact vehicle firmware, SDK, available interfaces, codecs, output targets and provider compatibility still require on-car verification.
+> Community MGU App Kit and MGU Store projects document a native BMW OAP/RHMI application path using a Node.js 8-compatible runtime and generated ID7 HMI resources. This is now the working implementation baseline. It is not an official BMW developer specification; each HMI family, resource profile, renderer/audio interface, codec and provider integration must be qualified independently.
 
 ## 1. Product vision
 
@@ -28,7 +28,7 @@ The project will use a **hybrid architecture**:
 3. **Platform adapters** isolate the BMW OAP SDK, media playback, storage, network, lifecycle, vehicle signals and optional cluster renderer.
 4. **Optional companion/backend services** handle provider-specific services or media processing only when permitted and technically required.
 
-The native MGU shell is now the first implementation target. The BMW OAP SDK is proprietary and is not stored in this repository; build tooling must use an SDK extracted locally from the owner's own head unit. Exact SDK and firmware compatibility remains unverified until tested on the target G20.
+The native MGU shell is the first implementation target. Product compatibility is capability-based rather than tied to a particular BMW model. The BMW OAP SDK is proprietary and is not stored in this repository; build tooling must use a locally supplied donor SDK. Each HMI resource family and device capability profile must pass its own installation and playback qualification.
 
 ## 3. Architectural principles
 
