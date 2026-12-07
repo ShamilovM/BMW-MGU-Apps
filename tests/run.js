@@ -11,6 +11,8 @@ var platformProfile = require('../apps/drivemedia/platform-profile');
 var providerExperience = require('../apps/drivemedia/provider-experience');
 var contentModel = require('../apps/drivemedia/content-model');
 var accountManagerModule = require('../apps/drivemedia/account-manager');
+var rutubeShowcase = require('../apps/drivemedia/rutube-showcase');
+var zonaPortal = require('../apps/drivemedia/zona-portal');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
 var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
@@ -134,6 +136,53 @@ test('account manager refuses unsupported login and missing secure storage', fun
             var manager = accountManagerModule.createAccountManager({ zona: {} }, accountManagerModule.createMemoryVault());
             return manager.start('zona').then(function () { throw new Error('Expected unsupported auth'); }, function (error) { equal(error.code, 'AUTH_UNSUPPORTED'); });
         });
+});
+
+test('RUTUBE showcase parser preserves tabs and rejects external resources', function () {
+    var showcase = rutubeShowcase.normalizeShowcase({ id: 1, slug: 'demo', name: 'Demo', tabs: [{ id: 2, name: 'Films', resources: [
+        { id: 3, object_id: 'tv-7', content_type: { type: 'tv' }, url: 'https://rutube.ru/api/metainfo/tv/7/video' },
+        { id: 4, name: 'unsafe', url: 'https://evil.example/feed' }
+    ] }] });
+    equal(showcase.tabs.length, 1); equal(showcase.tabs[0].resources.length, 1);
+    equal(showcase.tabs[0].resources[0].type, 'tv');
+    equal(rutubeShowcase.rutubeApiUrl('http://rutube.ru/api/feeds/demo'), '');
+});
+
+test('RUTUBE adapter loads provider showcase and paginated cards', function () {
+    var requests = [];
+    var http = { getJson: function (url) {
+        requests.push(url);
+        if (url.indexOf('/api/feeds/demo') >= 0) return Promise.resolve({ slug: 'demo', name: 'Demo', tabs: [{ id: 1, name: 'Главная', resources: [{ id: 2, object_id: 'topic-1', content_type: { type: 'tag' }, url: 'https://rutube.ru/api/metainfo/tags/1/video' }] }] });
+        return Promise.resolve({ next: 'https://rutube.ru/api/metainfo/tags/1/video?page=2', has_next: true, results: [{ id: '0123456789abcdef0123456789abcdef', title: 'RUTUBE test video', thumbnail_url: 'https://pic.rutube.ru/video/thumb.jpg', duration: '01:02:03', views: 100 }] });
+    } };
+    var adapter = rutubeShowcase.createRutubeShowcaseAdapter({ http: http, showcaseSlug: 'demo' });
+    return adapter.sections({}).then(function (result) {
+        equal(result.sections.length, 1); equal(result.sections[0].resources.length, 1);
+        return adapter.catalogue({ resourceId: 'tag-1', resourceUrl: result.sections[0].resources[0].url, title: 'Главная' });
+    }).then(function (result) {
+        equal(result.page.items.length, 1); equal(result.page.items[0].title, 'RUTUBE test video');
+        equal(result.page.items[0].artwork.landscape, 'https://pic.rutube.ru/video/thumb.jpg');
+        equal(result.page.items[0].durationSeconds, 3723); equal(result.page.hasMore, true);
+        truthy(requests[1].indexOf('origin__type=rtb,rst') >= 0);
+    });
+});
+
+test('RUTUBE playback returns official player surface, never a raw stream', function () {
+    var adapter = rutubeShowcase.createRutubeShowcaseAdapter({ http: { getJson: function () { return Promise.resolve({}); } } });
+    return adapter.playback({ id: '0123456789abcdef0123456789abcdef' }).then(function (result) {
+        equal(result.mode, 'provider-owned-player'); equal(result.requiresProviderPlayer, true);
+        equal(result.preserveProviderAdvertising, true);
+    });
+});
+
+test('ZONA tile maps to the official Media Station X portal preset', function () {
+    var preset = zonaPortal.getZonaPortalPreset();
+    equal(preset.providerId, 'zona'); equal(preset.runtime, 'msx-native');
+    equal(preset.startParameter, 'm.zona.ms');
+    equal(zonaPortal.normalizeStartParameter('m.zona.ms'), 'm.zona.ms');
+    var rejected = false;
+    try { zonaPortal.normalizeStartParameter('http://evil.example'); } catch (error) { rejected = true; }
+    equal(rejected, true);
 });
 
 test('media controller blocks video when no verified safety policy is supplied', function () {
