@@ -34,44 +34,72 @@ function parseAction(action) {
     var value = clean(action, 4096);
     var index;
     var payload;
+    var kind;
     if (!value) return { type: 'none', supported: false };
 
+    if (value === 'data') return { type: 'action-sequence', supported: false, requiresNativeSequenceHandler: true };
+
     if (value.indexOf('video:') === 0 || value.indexOf('audio:') === 0) {
-        index = value.indexOf(':');
-        payload = value.slice(index + 1);
+        kind = value.indexOf('audio:') === 0 ? 'audio' : 'video';
+        payload = value.slice(value.indexOf(':') + 1);
         if (payload.indexOf('plugin:') === 0) {
-            return { type: 'plugin', supported: false, reason: 'MSX plugin actions require an executable plugin runtime and are not executed in DriveMedia.' };
+            var pluginTarget = payload.slice('plugin:'.length);
+            return {
+                type: 'player-plugin',
+                supported: false,
+                pluginKind: kind,
+                pluginUrl: safeHttpsUrl(pluginTarget),
+                reason: 'MSX player plugins are handled only by an explicitly registered native compatibility adapter.'
+            };
         }
         if (payload.indexOf('resolve:') === 0) {
             payload = payload.slice('resolve:'.length);
             var resolverUrl = safeHttpsUrl(payload);
             return resolverUrl
-                ? { type: value.indexOf('audio:') === 0 ? 'audio-resolve' : 'video-resolve', supported: true, resolverUrl: resolverUrl }
+                ? { type: kind + '-resolve', supported: true, resolverUrl: resolverUrl }
                 : { type: 'invalid', supported: false, reason: 'MSX resolver URL must be HTTPS.' };
         }
         var mediaUrl = safeHttpsUrl(payload);
         return mediaUrl
-            ? { type: value.indexOf('audio:') === 0 ? 'audio' : 'video', supported: true, mediaUrl: mediaUrl }
+            ? { type: kind, supported: true, mediaUrl: mediaUrl }
             : { type: 'invalid', supported: false, reason: 'MSX media URL must be HTTPS.' };
     }
 
-    if (value.indexOf('content:') === 0 || value.indexOf('panel:') === 0) {
+    var requestMatch = /^(menu|content|panel):request:(interaction|player):([A-Za-z0-9._-]{1,100})(?:@(https:\/\/[^\s]+))?$/.exec(value);
+    if (requestMatch) {
+        return {
+            type: 'plugin-request',
+            supported: false,
+            target: requestMatch[1],
+            pluginKind: requestMatch[2],
+            dataId: requestMatch[3],
+            pluginUrl: requestMatch[4] ? safeHttpsUrl(requestMatch[4]) : '',
+            reason: 'MSX plugin requests require a registered native bridge; arbitrary plugin JavaScript is never executed.'
+        };
+    }
+
+    if (value.indexOf('menu:') === 0 || value.indexOf('content:') === 0 ||
+        value.indexOf('panel:') === 0) {
+        kind = value.slice(0, value.indexOf(':'));
         payload = value.slice(value.indexOf(':') + 1);
-        if (payload === 'data' || payload.indexOf('json:') === 0 || payload.indexOf('request:') === 0) {
-            return { type: value.indexOf('panel:') === 0 ? 'panel-data' : 'content-data', supported: true, payload: payload };
+        if (payload === 'data') return { type: kind + '-data', supported: true };
+        if (payload.indexOf('json:') === 0) {
+            return { type: kind + '-json', supported: true, encoded: payload.slice(5) };
+        }
+        if (payload.indexOf('user:') === 0) {
+            var userUrl = safeHttpsUrl(payload.slice(5));
+            return userUrl
+                ? { type: kind + '-user', supported: true, url: userUrl }
+                : { type: 'invalid', supported: false, reason: 'MSX user-mode URL must be HTTPS.' };
         }
         var contentUrl = safeHttpsUrl(payload);
         return contentUrl
-            ? { type: value.indexOf('panel:') === 0 ? 'panel' : 'content', supported: true, url: contentUrl }
+            ? { type: kind, supported: true, url: contentUrl }
             : { type: 'invalid', supported: false, reason: 'MSX content URL must be HTTPS or use a supported data action.' };
     }
 
-    if (value === 'menu:data' || value === 'content:data' || value === 'panel:data') {
-        return { type: value.split(':')[0] + '-data', supported: true };
-    }
-
-    if (value.indexOf('menu:json:') === 0 || value.indexOf('content:json:') === 0 || value.indexOf('panel:json:') === 0) {
-        return { type: value.split(':')[0] + '-json', supported: true, encoded: value.slice(value.indexOf(':json:') + 6) };
+    if (value.indexOf('menu:user:') === 0 || value.indexOf('content:user:') === 0) {
+        return { type: 'unsupported', supported: false, reason: 'MSX user-mode action is not supported by this parser.' };
     }
 
     return {
@@ -101,7 +129,10 @@ function normalizeItem(item, index) {
         kind: action.type,
         action: action,
         supported: action.supported,
-        rawType: clean(item.type, 40)
+        rawType: clean(item.type, 40),
+        data: item.data && typeof item.data === 'object' && !Array.isArray(item.data) ? item.data : null,
+        playerLabel: clean(item.playerLabel, 120),
+        properties: item.properties && typeof item.properties === 'object' && !Array.isArray(item.properties) ? item.properties : null
     };
 }
 
@@ -129,6 +160,9 @@ function parseMenu(root) {
         type: 'menu',
         title: clean(root.headline || root.name || 'Media Station X', 180),
         version: clean(root.version, 40),
+        logo: safeHttpsUrl(root.logo),
+        background: safeHttpsUrl(root.background),
+        reference: clean(root.reference, 2048),
         items: root.menu.map(function (item, index) {
             var normalized = normalizeItem(item, index);
             if (!normalized && item && typeof item === 'object') {
@@ -163,6 +197,10 @@ function parseContent(root) {
         type: 'content',
         title: clean(root.headline || root.name || 'Media Station X', 180),
         layout: root.type === 'list' ? 'list' : 'pages',
+        background: safeHttpsUrl(root.background),
+        logo: safeHttpsUrl(root.logo),
+        header: root.header && typeof root.header === 'object' ? root.header : null,
+        footer: root.footer && typeof root.footer === 'object' ? root.footer : null,
         pages: pages.map(function (page) {
             return {
                 id: page.id,
