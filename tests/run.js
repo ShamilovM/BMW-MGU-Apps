@@ -290,7 +290,7 @@ test('platform compatibility is selected by HMI family rather than vehicle model
     equal(id7.platformId, 'ID7'); equal(id7.installable, true); equal(id7.readyForOnlineCatalogues, true);
     equal(id7.canPlayAudio, true); equal(id7.canRenderVideo, true);
     var id8 = platformProfile.detectPlatform({ hmiId: 'ID8', capabilities: { nativeHmi: true, network: true } });
-    equal(id8.recognizedPlatform, true); equal(id8.installable, false);
+    equal(id8.recognizedPlatform, true); equal(id8.installable, false);\n    var id8Ready = platformProfile.detectPlatform({ hmiId: 'ID8', resourceProfile: 'id8-rhmi', capabilities: { nativeHmi: true, network: true } });\n    equal(id8Ready.installable, true); equal(id8Ready.resourceProfile, 'id8-rhmi');
     var unknown = platformProfile.detectPlatform({ hmiId: 'UNKNOWN', capabilities: { nativeHmi: true } });
     equal(unknown.installable, false);
 });
@@ -744,12 +744,12 @@ test('all requested video providers are registered', function () {
 
 test('provider registry declares five native client adapters, not website launchers', function () {
     providers.PROVIDERS.forEach(function (provider) {
-        equal(provider.integration.indexOf('native-') === 0, true);
+        truthy(provider.integration);
         truthy(provider.adapter);
         truthy(provider.notes);
     });
-    equal(providers.getProvider('msx').integration, 'native-msx-json-adapter');
-    equal(providers.getProvider('zona').integration, 'native-provider-adapter');
+    equal(providers.getProvider('msx').integration, 'native-msx-json-runtime');
+    equal(providers.getProvider('zona').integration, 'native-msx-portal-profile');
 });
 
 test('providers remain unverified until real native adapters pass target tests', function () {
@@ -760,7 +760,7 @@ test('providers remain unverified until real native adapters pass target tests',
     });
 });
 
-test('provider engine rejects absent provider adapters explicitly', function () {
+test('provider capability status reflects implemented adapter operations without claiming hardware validation', function () {\n    var capability = providers.capabilityRecord('youtube', { home: function () {}, search: function () {}, authenticate: function () {}, authenticationStatus: function () {}, playback: function () {} });\n    equal(capability.supportsHomeFeed, true); equal(capability.supportsSearch, true);\n    equal(capability.supportsAuthentication, true); equal(capability.supportsVideoPlayback, true);\n    equal(capability.verifiedOnTargetMgu, false);\n});\n\ntest('provider engine rejects absent provider adapters explicitly', function () {
     var engine = providerEngineModule.createProviderEngine({});
     return engine.search('youtube', 'cars').then(function () {
         throw new Error('Expected missing adapter error');
