@@ -120,6 +120,10 @@ function createProviderRuntime(options) {
     var vk = vkModule.createVkVideoAdapter({
         http: http,
         getAccessToken: function () { return tokenFor('vkvideo'); },
+        getOwnerId: function () {
+            if (!vault) return Promise.resolve(null);
+            return vault.get('vkvideo').then(function (record) { return record ? Number(record.userId) : null; });
+        },
         apiVersion: options.vkApiVersion
     });
     vk.authenticate = function (args) { return accounts.start('vkvideo', args); };
