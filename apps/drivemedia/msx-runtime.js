@@ -45,6 +45,8 @@ function createMsxRuntime(options) {
     var allowedHosts = Array.isArray(options.allowedHosts)
         ? options.allowedHosts.map(function (host) { return clean(host, 180).toLowerCase(); })
         : [];
+    var rootHost = '';
+    var MAX_START_REDIRECTS = 5;
     var maxDepth = Number.isInteger(options.maxDepth) ? Math.max(2, Math.min(24, options.maxDepth)) : 12;
     var stack = [];
     var current = null;
@@ -55,7 +57,10 @@ function createMsxRuntime(options) {
         var safe = msxJson.safeHttpsUrl(value);
         if (!safe) throw runtimeError('MSX_URL_REJECTED', 'MSX resource must use HTTPS and cannot contain credentials.');
         var parsed = new (require('url').URL)(safe);
-        if (allowedHosts.length && allowedHosts.indexOf(parsed.hostname.toLowerCase()) < 0) {
+        var host = parsed.hostname.toLowerCase();
+        var explicitlyAllowed = allowedHosts.indexOf(host) >= 0;
+        var rootAllowed = rootHost && host === rootHost;
+        if (!explicitlyAllowed && !rootAllowed) {
             throw runtimeError('MSX_HOST_NOT_ALLOWED', 'MSX resource host is not in the portal allowlist: ' + parsed.hostname);
         }
         return safe;
@@ -78,6 +83,60 @@ function createMsxRuntime(options) {
             }
             return root;
         });
+    }
+
+    function setRootHost(address) {
+        var parsed = new (require('url').URL)(address);
+        rootHost = parsed.hostname.toLowerCase();
+        if (allowedHosts.indexOf(rootHost) < 0) allowedHosts.push(rootHost);
+    }
+
+    function resolveStartParameter(parameter, redirects) {
+        var value = clean(parameter, 4096);
+        redirects = redirects || 0;
+        if (!value || redirects > MAX_START_REDIRECTS) {
+            return Promise.reject(runtimeError('MSX_START_REDIRECT_LIMIT', 'MSX Start Parameter is empty or redirects too many times.'));
+        }
+        if (value.indexOf('redirect:') === 0) {
+            var redirectUrl = msxJson.safeHttpsUrl(value.slice('redirect:'.length));
+            if (!redirectUrl) return Promise.reject(runtimeError('MSX_START_URL_INVALID', 'MSX redirect Start Parameter must use HTTPS.'));
+            return fetchJson(redirectUrl).then(function (root) {
+                if (root && typeof root.parameter === 'string') {
+                    return resolveStartParameter(root.parameter, redirects + 1);
+                }
+                return openRoot(root, redirectUrl, false);
+            });
+        }
+        if (value.indexOf('menu:') === 0 || value.indexOf('content:') === 0) {
+            var targetUrl = msxJson.safeHttpsUrl(value.slice(value.indexOf(':') + 1));
+            if (!targetUrl) return Promise.reject(runtimeError('MSX_START_URL_INVALID', 'MSX Start Parameter URL must use HTTPS.'));
+            return openUrl(targetUrl, false);
+        }
+        if (value.indexOf('https://') === 0) {
+            var startUrl = trustedUrl(value);
+            return fetchJson(startUrl).then(function (root) {
+                if (root && typeof root.parameter === 'string') {
+                    return resolveStartParameter(root.parameter, redirects + 1);
+                }
+                return openRoot(root, startUrl, false);
+            });
+        }
+        // Zona's documented MSX Start Parameter is the host alias m.zona.ms.
+        // Resolve it as an HTTPS Start Object; no hidden API or browser fallback.
+        if (/^[a-z0-9.-]+(?::[0-9]+)?(?:\/[^\s]*)?$/i.test(value)) {
+            var aliasUrl = 'https://' + value;
+            setRootHost(aliasUrl);
+            return fetchJson(aliasUrl).then(function (root) {
+                if (root && typeof root.parameter === 'string') {
+                    return resolveStartParameter(root.parameter, redirects + 1);
+                }
+                return openRoot(root, aliasUrl, false);
+            });
+        }
+        return Promise.reject(runtimeError(
+            'MSX_START_PARAMETER_UNSUPPORTED',
+            'DriveMedia supports HTTPS MSX Start Objects and menu:/content: parameters. This Start Parameter needs a dedicated resolver.'
+        ));
     }
 
     function renderRoot(root, origin) {
@@ -258,6 +317,11 @@ function createMsxRuntime(options) {
                     if (Array.isArray(result.allowedHosts)) {
                         allowedHosts = result.allowedHosts.map(function (host) { return clean(host, 180).toLowerCase(); });
                     }
+                    if (result.origin) {
+                        var originUrl = msxJson.safeHttpsUrl(result.origin);
+                        if (!originUrl) throw runtimeError('MSX_PORTAL_ORIGIN_INVALID', 'Portal bootstrap origin must be HTTPS.');
+                        setRootHost(originUrl);
+                    }
                     return openRoot(result.root, result.origin || '', false);
                 }).catch(function (error) {
                     busy = false;
@@ -265,12 +329,11 @@ function createMsxRuntime(options) {
                 });
             }
 
-            var direct = msxJson.safeHttpsUrl(parameter);
-            if (direct) return openUrl(direct, false);
-            return Promise.reject(runtimeError(
-                'MSX_PORTAL_BOOTSTRAP_REQUIRED',
-                'Start Parameter "' + parameter + '" требует штатный MSX portal bootstrap adapter; его нельзя заменить обычным browser URL.'
-            ));
+            busy = true;
+            return resolveStartParameter(parameter, 0).catch(function (error) {
+                busy = false;
+                throw error;
+            });
         },
         navigate: navigate,
         open: function (url) { return openUrl(url, true); },
