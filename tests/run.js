@@ -156,7 +156,9 @@ test('VK ID OAuth authorization checks state and PKCE before exchanging tokens',
         clientId: 'vk-client', redirectUri: 'https://auth.example/vk',
         http: { postForm: function (url, body) {
             requests.push({ url: url, body: body });
-            return Promise.resolve({ access_token: 'vk-access-secret', refresh_token: 'vk-refresh-secret', user_id: 12345, expires_in: 3600, first_name: 'Test' });
+            var stateMatch = /[?&]state=([^&]+)/.exec(url);
+            var state = stateMatch ? decodeURIComponent(stateMatch[1]) : '';
+            return Promise.resolve({ state: state, access_token: 'vk-access-secret', refresh_token: 'vk-refresh-secret', user_id: 12345, expires_in: 3600, first_name: 'Test' });
         } }
     });
     return auth.startAuth().then(function (challenge) {
