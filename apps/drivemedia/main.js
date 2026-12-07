@@ -124,11 +124,14 @@ mgu.run({
         var activeModel = null;
         var activeScreen = 'MAIN';
         var visibleItems = [];
+        var catalogAllItems = [];
+        var catalogVisibleOffset = 0;
         var selectedItem = null;
         var authChallenge = null;
         var authProviderId = '';
         var authCode = '';
         var authDeviceId = '';
+        var authState = '';
         var keyboardContext = 'search';
         var keyboardValue = '';
         var keyboardPage = 0;
@@ -201,7 +204,10 @@ mgu.run({
         async function renderCatalog(snapshot) {
             if (!snapshot) return;
             var page = snapshot.page;
-            visibleItems = flattenPage(page).slice(0, 8);
+            catalogAllItems = flattenPage(page);
+            var maxOffset = Math.max(0, Math.ceil(catalogAllItems.length / 8) - 1) * 8;
+            catalogVisibleOffset = Math.max(0, Math.min(catalogVisibleOffset, maxOffset));
+            visibleItems = catalogAllItems.slice(catalogVisibleOffset, catalogVisibleOffset + 8);
             var title = page && page.title || providerLabel(activeProvider);
             var lines = visibleItems.map(function (item) {
                 var duration = durationText(item.durationSeconds);
@@ -210,10 +216,13 @@ mgu.run({
                     subtitle: [item.type || item.kind, item.subtitle, duration].filter(Boolean).join(' · ')
                 };
             });
+            var firstIndex = catalogAllItems.length ? catalogVisibleOffset + 1 : 0;
+            var lastIndex = catalogVisibleOffset + visibleItems.length;
             await ui.text('CAT_TITLE', ascii(title, providerLabel(activeProvider)));
             await ui.text('CAT_INFO', ascii(
                 snapshot.error && snapshot.error.message ||
-                (snapshot.phase === 'loading' ? 'Loading...' : (visibleItems.length + ' items')),
+                (snapshot.phase === 'loading' ? 'Loading...' :
+                    (firstIndex + '-' + lastIndex + ' / ' + catalogAllItems.length + (snapshot.hasMore ? ' +' : ''))),
                 'Catalogue'
             ));
             for (var i = 0; i < 8; i += 1) {
@@ -222,7 +231,7 @@ mgu.run({
                 await ui.visible(component, !!item);
                 if (item) {
                     await ui.cells(component, 0, {
-                        Text1stRow: ascii(item.title, (item.type || 'ITEM').toUpperCase() + ' ' + (i + 1)),
+                        Text1stRow: ascii(item.title, (item.type || 'ITEM').toUpperCase() + ' ' + (firstIndex + i)),
                         Text2ndRow: ascii([item.subtitle, durationText(item.durationSeconds)].filter(Boolean).join(' · '), item.type || '')
                     });
                 } else {
@@ -231,9 +240,11 @@ mgu.run({
             }
             var adapter = providerRuntime.adapters[activeProvider] || {};
             await ui.visible('CAT_SEARCH', typeof adapter.search === 'function');
+            await ui.visible('CAT_PAGE_PREV', catalogVisibleOffset > 0);
+            await ui.visible('CAT_PAGE_NEXT', catalogVisibleOffset + 8 < catalogAllItems.length);
             await ui.visible('CAT_MORE', !!snapshot.hasMore);
             if (hmi.available) await hmi.render('CATALOG', title, lines, -1,
-                snapshot.error ? 'Catalog unavailable' : (snapshot.hasMore ? 'More content available' : 'Native content list'));
+                snapshot.error ? 'Catalog unavailable' : ('Items ' + firstIndex + '-' + lastIndex + ' · iDrive paging'));
             lastCatalogScreen = 'CATALOG';
             await setScreen('CATALOG');
         }
@@ -275,13 +286,14 @@ mgu.run({
             await ui.text('AUTH_BODY', ascii(body, 'Authorization details on the native screen.'));
             await ui.visible('AUTH_CODE_INPUT', !!authChallenge && authChallenge.mode === 'authorization-code');
             await ui.visible('AUTH_DEVICE_INPUT', !!authChallenge && authChallenge.mode === 'authorization-code');
+            await ui.visible('AUTH_STATE_INPUT', !!authChallenge && authChallenge.mode === 'authorization-code');
             await ui.visible('AUTH_CHECK', !!authChallenge);
             if (hmi.available) await hmi.render('AUTH', title, String(body).split('\n').slice(0, 6), -1, authChallenge ? 'Sign-in in progress' : 'Account status');
             await setScreen('AUTH');
         }
 
         function alphabet() {
-            if (keyboardContext === 'auth-code' || keyboardContext === 'auth-device') {
+            if (keyboardContext === 'auth-code' || keyboardContext === 'auth-device' || keyboardContext === 'auth-state') {
                 return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.';
             }
             return keyboardLanguage === 'ru'
@@ -296,7 +308,8 @@ mgu.run({
             keyboardPage = Math.max(0, Math.min(keyboardPage, pages - 1));
             var keys = all.slice(keyboardPage * pageSize, (keyboardPage + 1) * pageSize);
             var heading = keyboardContext === 'search' ? 'Поиск: ' + providerLabel(activeProvider) :
-                (keyboardContext === 'auth-code' ? 'Authorization code' : 'VK device id');
+                (keyboardContext === 'auth-code' ? 'Authorization code' :
+                    (keyboardContext === 'auth-device' ? 'VK device id' : 'OAuth state'));
             await ui.text('SEARCH_TITLE', ascii(heading, 'Keyboard'));
             await ui.text('SEARCH_BODY', ascii(keyboardValue, ''));
             for (var i = 0; i < 12; i += 1) {
@@ -336,19 +349,25 @@ mgu.run({
                     await renderKeyboard();
                     return;
                 }
+                    catalogVisibleOffset = 0;
                 var result = await activeModel.search(keyboardValue.trim());
                 await renderCatalog(result);
                 return;
             }
             if (keyboardContext === 'auth-code') authCode = keyboardValue.trim();
             if (keyboardContext === 'auth-device') authDeviceId = keyboardValue.trim();
+            if (keyboardContext === 'auth-state') authState = keyboardValue.trim();
             await renderAuth();
         }
 
         async function openProvider(id) {
             activeProvider = id;
             selectedItem = null;
+            catalogVisibleOffset = 0;
             authChallenge = null;
+            authCode = '';
+            authDeviceId = '';
+            authState = '';
             authProviderId = id;
             activeModel = providerViewModelModule.createProviderViewModel(id, providerRuntime.engine);
             var state = await activeModel.loadSections();
@@ -376,6 +395,7 @@ mgu.run({
             var type = item.type || item.kind;
             if (['channel', 'playlist', 'album', 'collection', 'series'].indexOf(type) >= 0 &&
                 !(activeProvider === 'msx' || activeProvider === 'zona')) {
+                catalogVisibleOffset = 0;
                 var collectionState = await activeModel.openCollection(item);
                 if (collectionState.error) await renderCatalog(collectionState);
                 else await renderCatalog(collectionState);
@@ -407,6 +427,7 @@ mgu.run({
                 authChallenge = await providerRuntime.engine.authenticate(activeProvider, {});
                 authCode = '';
                 authDeviceId = '';
+                authState = '';
                 await renderAuth();
                 if (ctx.openExternalUrl && authChallenge.verificationUri) {
                     try { await ctx.openExternalUrl(authChallenge.verificationUri); } catch (ignore) {}
@@ -432,14 +453,14 @@ mgu.run({
                         return;
                     }
                 } else if (authChallenge.mode === 'authorization-code') {
-                    if (!authCode || !authDeviceId) {
-                        await renderAuth('Введите code и device_id из OAuth callback.');
+                    if (!authCode || !authDeviceId || !authState) {
+                        await renderAuth('Введите code, device_id и state из OAuth callback.');
                         return;
                     }
                     result = await providerRuntime.engine.completeAuthentication(activeProvider, {
                         code: authCode,
                         deviceId: authDeviceId,
-                        state: authChallenge.state
+                        state: authState
                     });
                 } else {
                     await renderAuth('Этот сервис использует собственную авторизацию портала.');
@@ -448,6 +469,7 @@ mgu.run({
                 authChallenge = null;
                 authCode = '';
                 authDeviceId = '';
+                authState = '';
                 if (activeModel) await renderProvider(await activeModel.loadSections());
                 else await renderAuth('Вход выполнен.');
             } catch (error) {
@@ -461,6 +483,7 @@ mgu.run({
                 authChallenge = null;
                 authCode = '';
                 authDeviceId = '';
+                authState = '';
                 await renderAuth('Состояние: ' + (result.state || 'signed-out'));
                 if (activeModel) await renderProvider(await activeModel.loadSections());
             } catch (error) {
@@ -551,6 +574,17 @@ mgu.run({
             if (!activeModel) return;
             return renderCatalog(await activeModel.loadMore());
         });
+        ui.onClick('CAT_PAGE_PREV', async function () {
+            catalogVisibleOffset = Math.max(0, catalogVisibleOffset - 8);
+            return renderCatalog(activeModel && activeModel.snapshot());
+        });
+        ui.onClick('CAT_PAGE_NEXT', async function () {
+            if (catalogVisibleOffset + 8 >= catalogAllItems.length && activeModel && activeModel.snapshot().hasMore) {
+                await activeModel.loadMore();
+            }
+            catalogVisibleOffset = Math.min(catalogVisibleOffset + 8, Math.max(0, catalogAllItems.length - 1));
+            return renderCatalog(activeModel && activeModel.snapshot());
+        });
         ui.onClick('CAT_SEARCH', function () { return openKeyboard('search'); });
         ui.onClick('CAT_BACK', backFromDetails);
         ui.onClick('DETAIL_PLAY', playSelected);
@@ -572,6 +606,7 @@ mgu.run({
         ui.onClick('AUTH_SIGNOUT', signOut);
         ui.onClick('AUTH_CODE_INPUT', function () { return openKeyboard('auth-code'); });
         ui.onClick('AUTH_DEVICE_INPUT', function () { return openKeyboard('auth-device'); });
+        ui.onClick('AUTH_STATE_INPUT', function () { return openKeyboard('auth-state'); });
         ui.onClick('AUTH_BACK', function () { return renderProvider(); });
 
         for (var keyIndex = 0; keyIndex < 12; keyIndex += 1) {
