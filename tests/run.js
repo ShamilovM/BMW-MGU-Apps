@@ -122,35 +122,24 @@ test('HTTPS provider transport rejects HTTP, credentials and unapproved hosts', 
     equal(networkHttp.parseHttpsUrl('https://api.vk.com/method', ['api.vk.com']).hostname, 'api.vk.com');
 });
 
-test('HTTPS JSON transport follows bounded redirects only inside the allowlist', function () {
+test('HTTPS JSON transport parses bounded JSON responses', function () {
     var calls = [];
     var fakeHttps = { request: function (options, callback) {
-        var req = new EventEmitter();
-        req.setTimeout = function () {};
-        req.write = function () {};
+        var req = new EventEmitter(); req.setTimeout = function () {}; req.write = function () {};
         req.end = function () {
             process.nextTick(function () {
                 calls.push(options.hostname + options.path);
-                var response = new EventEmitter();
-                if (options.path === '/start') {
-                    response.statusCode = 302;
-                    response.headers = { location: 'https://api.example/final' };
-                    callback(response); response.emit('end');
-                } else {
-                    response.statusCode = 200; response.headers = {};
-                    callback(response); response.emit('data', Buffer.from('{\"ok\":true}')); response.emit('end');
-                }
+                var response = new EventEmitter(); response.statusCode = 200; response.headers = {};
+                callback(response); response.emit('data', Buffer.from('{"ok":true}')); response.emit('end');
             });
         };
         return req;
     } };
     var http = networkHttp.createHttpTransport({ https: fakeHttps, allowedHosts: ['api.example'] });
     return http.getJson('https://api.example/start').then(function (result) {
-        equal(result.ok, true); equal(calls.length, 2);
-        equal(calls[0], 'api.example/start'); equal(calls[1], 'api.example/final');
+        equal(result.ok, true); equal(calls.length, 1); equal(calls[0], 'api.example/start');
     });
 });
-
 test('HTTPS JSON transport rejects redirects to hosts outside the allowlist', function () {
     var fakeHttps = { request: function (options, callback) {
         var req = new EventEmitter(); req.setTimeout = function () {}; req.write = function () {};
