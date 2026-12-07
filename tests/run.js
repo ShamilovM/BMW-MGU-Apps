@@ -13,6 +13,10 @@ var contentModel = require('../apps/drivemedia/content-model');
 var accountManagerModule = require('../apps/drivemedia/account-manager');
 var rutubeShowcase = require('../apps/drivemedia/rutube-showcase');
 var zonaPortal = require('../apps/drivemedia/zona-portal');
+var youtubeData = require('../apps/drivemedia/youtube-data');
+var youtubeAuthModule = require('../apps/drivemedia/youtube-auth');
+var vkVideo = require('../apps/drivemedia/vk-video');
+var providerViewModelModule = require('../apps/drivemedia/provider-view-model');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
 var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
@@ -183,6 +187,129 @@ test('ZONA tile maps to the official Media Station X portal preset', function ()
     var rejected = false;
     try { zonaPortal.normalizeStartParameter('http://evil.example'); } catch (error) { rejected = true; }
     equal(rejected, true);
+});
+
+test('YouTube Data API adapter returns native search cards without pretending they are playable', function () {
+    var urls = [];
+    var adapter = youtubeData.createYouTubeDataAdapter({
+        apiKey: 'restricted-test-key', regionCode: 'NL',
+        http: { getJson: function (url, options) {
+            urls.push({ url: url, options: options });
+            return Promise.resolve({ nextPageToken: 'next-page', items: [{
+                id: { kind: 'youtube#video', videoId: 'video-1' },
+                snippet: { title: 'BMW media client', channelTitle: 'Example channel', description: 'Description', publishedAt: '2026-12-01T10:00:00Z', thumbnails: { high: { url: 'https://i.ytimg.com/vi/video-1/hq.jpg' } } }
+            }] });
+        } }
+    });
+    return adapter.search({ query: 'BMW', pageToken: 'page-1' }).then(function (result) {
+        equal(result.items.length, 1); equal(result.items[0].id, 'video-1');
+        equal(result.items[0].type, 'video'); equal(result.items[0].playable, false);
+        equal(result.items[0].thumbnail, 'https://i.ytimg.com/vi/video-1/hq.jpg');
+        equal(result.nextPage, 'next-page');
+        truthy(urls[0].url.indexOf('search?') >= 0); truthy(urls[0].url.indexOf('key=restricted-test-key') >= 0);
+        equal(urls[0].options.headers.Authorization, undefined);
+    });
+});
+
+test('YouTube Data API adapter maps trending and video details including ISO duration', function () {
+    var calls = 0;
+    var adapter = youtubeData.createYouTubeDataAdapter({ apiKey: 'key', http: { getJson: function (url) {
+        calls += 1;
+        return Promise.resolve({ items: [{ id: 'video-2', snippet: { title: 'Popular video', channelTitle: 'Channel', description: 'Summary', publishedAt: '2026-12-01', liveBroadcastContent: 'none', thumbnails: {} }, contentDetails: { duration: 'PT1H2M3S' }, statistics: { viewCount: '12345' } }] });
+    } } });
+    return adapter.home({ sectionId: 'popular' }).then(function (result) {
+        equal(result.items.length, 1); equal(result.items[0].title, 'Popular video');
+        return adapter.details({ id: 'video-2' });
+    }).then(function (details) {
+        equal(details.durationSeconds, 3723); equal(details.views, 12345); equal(calls, 2);
+        equal(details.playable, false);
+    });
+});
+
+test('YouTube device authorization uses a phone code and keeps device secret out of HMI', function () {
+    var tokenPolls = 0; var forms = [];
+    var auth = youtubeAuthModule.createYouTubeDeviceAuth({
+        clientId: 'public-client-id',
+        getClientSecret: function () { return 'runtime-secret'; },
+        now: function () { return 100000; },
+        http: { postForm: function (url, body, options) {
+            forms.push({ url: url, body: body, options: options });
+            if (url.indexOf('/device/code') >= 0) return Promise.resolve({ device_code: 'internal-device-code', user_code: 'ABCD-EFGH', verification_url: 'https://www.google.com/device', expires_in: 1200, interval: 5 });
+            if (url.indexOf('/token') >= 0) {
+                tokenPolls += 1;
+                return Promise.resolve(tokenPolls === 1 ? { error: 'authorization_pending' } : { access_token: 'access-secret', refresh_token: 'refresh-secret', token_type: 'Bearer', expires_in: 3600, scope: 'https://www.googleapis.com/auth/youtube.readonly' });
+            }
+            return Promise.resolve({});
+        } }
+    });
+    var manager = accountManagerModule.createAccountManager({ youtube: auth }, accountManagerModule.createMemoryVault(), { now: function () { return 100000; } });
+    return manager.start('youtube').then(function (challenge) {
+        equal(challenge.mode, 'device-code'); equal(challenge.userCode, 'ABCD-EFGH');
+        equal(challenge.verificationUri, 'https://www.google.com/device');
+        equal(challenge.flowId.indexOf('internal-device-code'), -1);
+        return manager.poll('youtube');
+    }).then(function (pending) {
+        equal(pending.state, 'pending'); return manager.poll('youtube');
+    }).then(function (authorized) {
+        equal(authorized.state, 'authorized');
+        truthy(forms[1].body.indexOf('device_code=internal-device-code') >= 0);
+        truthy(forms[1].body.indexOf('client_secret=runtime-secret') >= 0);
+        return manager.signOut('youtube');
+    }).then(function (result) { equal(result.state, 'signed-out'); });
+});
+
+test('YouTube auth rejects when a transport is missing or OAuth client is not configured', function () {
+    var auth = youtubeAuthModule.createYouTubeDeviceAuth({ http: { postForm: function () { return Promise.resolve({}); } } });
+    return auth.startAuth().then(function () { throw new Error('Expected missing client id'); }, function (error) { equal(error.code, 'YOUTUBE_OAUTH_CLIENT_MISSING'); });
+});
+
+test('VK Video adapter uses documented user-token methods over POST and normalizes safe metadata', function () {
+    var requests = [];
+    var adapter = vkVideo.createVkVideoAdapter({ apiVersion: '5.199', getAccessToken: function () { return 'vk-private-token'; }, http: {
+        postForm: function (url, body, options) {
+            requests.push({ url: url, body: body, options: options });
+            return Promise.resolve({ response: { count: 1, items: [{ id: 8, owner_id: -5, title: 'VK video', description: 'Description', duration: 90, views: { count: 500 }, image: [{ url: 'https://vk.example/photo.jpg', width: 640, height: 360 }], files: { mp4_720: 'https://direct.example/stream.mp4' }] } } });
+        }
+    } });
+    return adapter.catalogue({ collectionType: 'videos', ownerId: -5 }).then(function (result) {
+        var item = result.page.items[0];
+        equal(item.id, '-5_8'); equal(item.title, 'VK video'); equal(item.thumbnail, 'https://vk.example/photo.jpg');
+        equal(item.playable, false); equal(item.serviceData.providerPage, 'https://vk.com/video-5_8');
+        truthy(requests[0].url.indexOf('video.get') >= 0);
+        truthy(requests[0].body.indexOf('access_token=vk-private-token') >= 0);
+        equal(requests[0].url.indexOf('access_token'), -1);
+        equal(item.serviceData.files, undefined);
+    });
+});
+
+test('VK Video album listing remains a native collection rather than disappearing in video mapping', function () {
+    var adapter = vkVideo.createVkVideoAdapter({ getAccessToken: function () { return 'token'; }, http: { postForm: function () {
+        return Promise.resolve({ response: { count: 1, items: [{ id: 44, title: 'Travel', description: 'Album' }] } });
+    } } });
+    return adapter.catalogue({ collectionType: 'albums', ownerId: 7 }).then(function (result) {
+        equal(result.page.items.length, 1); equal(result.page.items[0].type, 'album'); equal(result.page.items[0].title, 'Travel');
+    });
+});
+
+test('provider view model loads real section lists, catalogue pages and search results', function () {
+    var calls = [];
+    var engine = {
+        sections: function (id) { calls.push('sections:' + id); return Promise.resolve({ sections: [{ id: 'home', title: 'Главная', kind: 'feed' }, { id: 'search', title: 'Поиск', kind: 'search' }] }); },
+        home: function (id, args) { calls.push('home:' + args.sectionId); return Promise.resolve({ items: [{ id: 'h1', title: 'Home item', type: 'video' }] }); },
+        search: function (id, query) { calls.push('search:' + query); return Promise.resolve({ items: [{ id: 's1', title: 'Search item', type: 'video' }], nextPage: 'p2' }); }
+    };
+    var model = providerViewModelModule.createProviderViewModel('youtube', engine);
+    return model.loadSections().then(function (result) {
+        equal(result.sections.length, 2);
+        return model.openSection('home');
+    }).then(function (home) {
+        equal(home.phase, 'ready'); equal(home.page.items[0].title, 'Home item');
+        return model.search('BMW');
+    }).then(function (search) {
+        equal(search.screen, 'search-results'); equal(search.page.items[0].title, 'Search item');
+        equal(search.hasMore, true); equal(search.nextPage, 'p2');
+        truthy(calls.indexOf('home:home') >= 0); truthy(calls.indexOf('search:BMW') >= 0);
+    });
 });
 
 test('media controller blocks video when no verified safety policy is supplied', function () {
