@@ -111,7 +111,8 @@ mgu.run({
             ui: ui,
             theme: settings.get('theme') || 'm_tricolour',
             width: capabilities.screenWidth || 1280,
-            height: capabilities.screenHeight || 480
+            height: capabilities.screenHeight || 480,
+            qrRenderer: ctx.qrCodeRenderer || (ctx.drivemediaPlatform && ctx.drivemediaPlatform.qrCodeRenderer) || null
         });
         var providerPlayerSurface = providerPlayerSurfaceModule.createProviderPlayerSurface(
             ctx.providerPlayerAdapter || (ctx.drivemediaPlatform && ctx.drivemediaPlatform.providerPlayer) || null
@@ -311,7 +312,15 @@ mgu.run({
             await ui.visible('AUTH_OPEN', !!authChallenge && !!authChallenge.verificationUri);
             await ui.visible('AUTH_CHECK', !!authChallenge);
             await ui.visible('AUTH_SIGNOUT', authSignedIn);
-            if (hmi.available) await hmi.render('AUTH', title, String(body).split('\n').slice(0, 6), -1, authChallenge ? 'Sign-in in progress' : 'Account status');
+            if (hmi.available) {
+                await hmi.render('AUTH', title, String(body).split('\n').slice(0, 6), -1, authChallenge ? 'Sign-in in progress' : 'Account status');
+                var qrPayload = authChallenge && (authChallenge.qrPayload || authChallenge.verificationUri);
+                var qrShown = qrPayload && typeof hmi.renderQr === 'function'
+                    ? await hmi.renderQr('AUTH', qrPayload) : false;
+                if (authChallenge && qrPayload && !qrShown) {
+                    await ui.text('AUTH_BODY', ascii(String(body) + '\nQR недоступен на этой платформе. Откройте ссылку на телефоне.', 'Open the secure sign-in link on your phone.'));
+                }
+            }
             await setScreen('AUTH');
         }
 
