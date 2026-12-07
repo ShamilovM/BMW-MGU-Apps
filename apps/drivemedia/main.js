@@ -600,11 +600,17 @@ mgu.run({
             return renderCatalog(activeModel && activeModel.snapshot());
         });
         ui.onClick('CAT_PAGE_NEXT', async function () {
-            if (catalogVisibleOffset + 8 >= catalogAllItems.length && activeModel && activeModel.snapshot().hasMore) {
-                await activeModel.loadMore();
+            var previousLength = catalogAllItems.length;
+            var targetOffset = catalogVisibleOffset + 8;
+            var state = activeModel && activeModel.snapshot();
+            if (targetOffset >= previousLength && state && state.hasMore) {
+                state = await activeModel.loadMore();
+                var refreshedItems = flattenPage(state.page);
+                if (refreshedItems.length > previousLength) catalogVisibleOffset = Math.min(targetOffset, refreshedItems.length - 1);
+            } else {
+                catalogVisibleOffset = Math.min(targetOffset, Math.max(0, previousLength - 1));
             }
-            catalogVisibleOffset = Math.min(catalogVisibleOffset + 8, Math.max(0, catalogAllItems.length - 1));
-            return renderCatalog(activeModel && activeModel.snapshot());
+            return renderCatalog(state);
         });
         ui.onClick('CAT_SEARCH', function () { return openKeyboard('search'); });
         ui.onClick('CAT_BACK', backFromDetails);
@@ -713,7 +719,7 @@ mgu.run({
             });
         }
 
-        log.info('DriveMedia started; hmi-profile=' + (ctx.spec && ctx.spec.platform || 'runtime-detected'));
+        log.info('DriveMedia started; hmi-profile=' + (ctx.drivemediaProfileId || 'unqualified-profile'));
         log.info('Provider adapters loaded; live provider data requires valid service configuration and an available platform vault.');
         log.info('Secure credential vault available=' + providerRuntime.vaultAvailable);
         log.info('Native Russian glyph renderer=' + nativeHmi.available);
