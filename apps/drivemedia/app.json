@@ -70,6 +70,294 @@
       ]
     },
     {
+      "name": "PROVIDER",
+      "kind": "list",
+      "title": "DriveMedia — сервис",
+      "items": [
+        [
+          "text3",
+          "PROV_TITLE",
+          "Сервис"
+        ],
+        [
+          "text3",
+          "PROV_INFO",
+          "Каталог загружается из сервиса."
+        ],
+        [
+          "tworow",
+          "PROV_SEC_1",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "PROV_SEC_2",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "PROV_SEC_3",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "PROV_SEC_4",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "PROV_SEC_5",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "PROV_SEC_6",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "PROV_SEC_7",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "PROV_SEC_8",
+          "",
+          ""
+        ],
+        [
+          "button",
+          "PROV_ACCOUNT",
+          "Моя библиотека / аккаунт"
+        ],
+        [
+          "button",
+          "PROV_SIGNIN",
+          "Войти в аккаунт"
+        ],
+        [
+          "button",
+          "PROV_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "CATALOG",
+      "kind": "list",
+      "title": "Каталог",
+      "items": [
+        [
+          "text3",
+          "CAT_TITLE",
+          "Каталог"
+        ],
+        [
+          "text3",
+          "CAT_INFO",
+          "Материалы сервиса"
+        ],
+        [
+          "tworow",
+          "CAT_ITEM_1",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "CAT_ITEM_2",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "CAT_ITEM_3",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "CAT_ITEM_4",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "CAT_ITEM_5",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "CAT_ITEM_6",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "CAT_ITEM_7",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "CAT_ITEM_8",
+          "",
+          ""
+        ],
+        [
+          "button",
+          "CAT_MORE",
+          "Загрузить ещё"
+        ],
+        [
+          "button",
+          "CAT_SEARCH",
+          "Поиск"
+        ],
+        [
+          "button",
+          "CAT_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "DETAILS",
+      "kind": "list",
+      "title": "Материал",
+      "items": [
+        [
+          "text3",
+          "DETAIL_TITLE",
+          "Материал"
+        ],
+        [
+          "text3",
+          "DETAIL_BODY",
+          "Описание"
+        ],
+        [
+          "button",
+          "DETAIL_PLAY",
+          "Открыть / смотреть"
+        ],
+        [
+          "button",
+          "DETAIL_COLLECTION",
+          "Открыть коллекцию"
+        ],
+        [
+          "button",
+          "DETAIL_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "AUTH",
+      "kind": "list",
+      "title": "Вход в сервис",
+      "items": [
+        [
+          "text3",
+          "AUTH_TITLE",
+          "Авторизация"
+        ],
+        [
+          "text3",
+          "AUTH_BODY",
+          ""
+        ],
+        [
+          "button",
+          "AUTH_OPEN",
+          "Открыть ссылку / продолжить"
+        ],
+        [
+          "button",
+          "AUTH_CHECK",
+          "Проверить авторизацию"
+        ],
+        [
+          "button",
+          "AUTH_SIGNOUT",
+          "Выйти"
+        ],
+        [
+          "button",
+          "AUTH_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "SEARCH",
+      "kind": "list",
+      "title": "Поиск",
+      "items": [
+        [
+          "text3",
+          "SEARCH_TITLE",
+          "Поиск"
+        ],
+        [
+          "text3",
+          "SEARCH_BODY",
+          "Введите запрос с помощью клавиатуры совместимого HMI."
+        ],
+        [
+          "button",
+          "SEARCH_RUN",
+          "Найти"
+        ],
+        [
+          "button",
+          "SEARCH_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "PLAYER",
+      "kind": "list",
+      "title": "DriveMedia Player",
+      "items": [
+        [
+          "text3",
+          "PLAYER_TITLE",
+          "Воспроизведение"
+        ],
+        [
+          "text3",
+          "PLAYER_BODY",
+          ""
+        ],
+        [
+          "button",
+          "PLAYER_PAUSE",
+          "Пауза / продолжить"
+        ],
+        [
+          "button",
+          "PLAYER_STOP",
+          "Остановить"
+        ],
+        [
+          "button",
+          "PLAYER_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
       "name": "STATUS",
       "kind": "list",
       "title": "DriveMedia status",
