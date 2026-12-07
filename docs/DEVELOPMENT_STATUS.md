@@ -51,3 +51,16 @@
 ## Release gate
 
 No DriveMedia release is described as fully functional until real provider catalogues and supported account features render, sign-in lifecycle works through secure storage, every advertised playback backend is qualified, and HMI/input/audio/video/safety/lifecycle behavior passes on each declared platform profile. The G20 remains one validation vehicle, not the product boundary.
+
+
+## Cross-vehicle and provider integration update (2026-12-07)
+
+- DriveMedia provider/domain logic is vehicle-model, VIN, market and firmware independent. HMI-specific RHMI resource profiles are selected at runtime.
+- Added explicit ID8 resource-profile support when `id8-rhmi` resources are supplied; unknown HMI families can only opt in through an explicitly declared compatible resource profile.
+- The application startup now resolves and logs the active HMI profile and capability state; this does not imply hardware playback qualification.
+- Provider registry now reports implemented service adapters accurately, and engine capability flags are derived from actual adapter operations instead of hard-coded false values.
+- YouTube: official Data API catalogue/account primitives and TV limited-input OAuth are integrated; playback still requires a compliant provider-owned player route.
+- RUTUBE: Showcase API sections/resources/cards/pagination are integrated; general account login and player integration remain partner/provider dependent.
+- VK Видео: documented catalogue/account methods and VK ID OAuth/PKCE are integrated; custom playback and unsupported search methods are not claimed.
+- Media Station X and ZONA: native MSX JSON runtime and the ZONA MSX portal preset are integrated; each portal controls its own authentication, catalogues and actions.
+- No service is marked as verified on all MGU hardware merely because its metadata adapter is loaded.
