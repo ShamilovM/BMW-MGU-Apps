@@ -16,16 +16,19 @@ The home screen contains five service cards:
 - Media Station X
 - ZONA
 
-Each service opens its own native DriveMedia catalogue/search/details section. Provider adapters obtain supported metadata/media, and a shared DriveMedia player handles playback. Media Station X uses a native JSON page/action adapter. Local USB media uses separate read-only source adapters.
+Each service opens a purpose-built native DriveMedia section. Provider modules own their catalogue, search, content types, account/session behavior and permitted playback route; one common HMI and playback-session/controller model unifies them. An approved service-owned player surface may be used where an integration contract requires it, without opening the provider website as the app's navigation shell. ZONA is a named MSX portal profile (`m.zona.ms`); MSX portal authentication and navigation remain portal-defined.
 
 ## Implemented source foundation
 
 - Native MGU manifest with five provider tiles, media library, safety and settings.
-- Native provider registry in `providers.js`.
+- Native provider registry in `providers.js` and per-service UX/auth/catalogue matrix in `provider-experience.js`.
+- Capability-driven HMI/runtime detection in `platform-profile.js`; vehicle make/model/year/VIN are not compatibility selectors.
+- Rich normalized catalogue model in `content-model.js` for videos, shorts, live items, films, series, episodes, channels, playlists, albums and portal media.
 - Provider orchestration contract in `provider-engine.js`: home/search/details/resolve/auth operations, normalized catalogue items and short-lived HTTPS playback descriptors.
 - Shared player lifecycle state machine in `media-session.js`: prepare/buffer/play/pause/resume/seek/end/error/stop and transient playback request handling.
 - Hardware-agnostic controller in `media-controller.js`: sequences load/pause/resume/seek/stop against an injected native player adapter, rejects video unless a positive safety-policy callback is supplied, and ignores stale asynchronous completions. No BMW hardware adapter is connected.
 - Bounded JSON-lines IPC envelope in `ipc-protocol.js`: versioned request/response/event frames, strict envelope validation, UTF-8 frame-size limits and chunk-safe decoding. Socket binding remains platform-specific and is not yet connected.
+- Provider account coordinator in `account-manager.js`: device-code, QR and authorization-code flows; state validation; refresh/revoke lifecycle; credentials remain inside an injected secure vault and HMI receives only a sanitized profile.
 - Playback descriptor validation rejects DRM-marked content and insecure HTTP URLs.
 - Initial native Media Station X parser in `msx-json.js`: JSON menu/content normalization and basic HTTPS video/audio actions; arbitrary plugin execution is intentionally not supported.
 - Local media source contract in `media-sources.js`: separate USB Mass Storage and USB Phone MTP/PTP sources with read-only handles.
@@ -34,8 +37,8 @@ Each service opens its own native DriveMedia catalogue/search/details section. P
 
 ## Current limitations
 
-- The five provider adapters are registered but not yet implemented.
-- No native media service/daemon or common player controller is connected yet.
+- The five service profiles and their feature differences are defined; their production network adapters and native HMI pages are not yet integrated.
+- No native media service/daemon, secure credential vault or BMW player adapter is connected yet.
 - YouTube native playback needs a terms/security decision; RideTube uses unofficial integration and is GPL-3.0-or-later.
 - Rutube and VK Video have yt-dlp extractor candidates, but each must be tested; VK extraction has reported instability.
 - MSX full JSON page rendering, nested JSON loading and resolver actions remain to be implemented.
