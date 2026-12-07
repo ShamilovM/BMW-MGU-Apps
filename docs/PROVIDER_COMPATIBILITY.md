@@ -152,3 +152,18 @@ A service/profile combination is supported only after all of the following pass:
 7. PC unit tests are supplemented by real device qualification evidence.
 
 A successful API response is not proof of playback. A successful install is not proof that all MGU features are available.
+
+
+## 9. DriveMedia sign-in UX and credential policy
+
+DriveMedia supports a provider-neutral authorization presentation contract with provider-specific flows:
+
+- **QR sign-in:** when a provider returns a HTTPS verification URL or QR payload, the HMI may render it using the platform-injected `qrCodeRenderer`. The renderer contract is `render(payload, { width, height, margin })` and returns an image/canvas accepted by the native HMI image API. The payload is restricted to HTTPS and bounded in length. If the target runtime has no QR renderer, DriveMedia falls back to the provider's verification URL and user code; it never sends the authorization URL to a third-party QR-generation website.
+- **Phone confirmation:** the phone opens the provider-owned authorization page and the user approves access there. Device-code flows are polled according to the provider's interval and expiry rules.
+- **OAuth callback:** authorization-code providers must return the callback to a registered HTTPS redirect/companion bridge. State and PKCE are checked before exchanging the code. The current VK ID adapter has this OAuth/PKCE exchange contract; the callback relay to an automotive HMI remains a platform integration requirement.
+- **Username/password:** DriveMedia does not provide a generic credential form and does not ask users to type Google, VK, RUTUBE or Zona passwords into DriveMedia. A provider may expose an embedded/native password form only if its official integration contract explicitly permits direct credential collection and authentication. No current provider adapter advertises that permission. For OAuth providers, credentials are entered only on the provider's own HTTPS sign-in page.
+- **MSX/ZONA/RUTUBE:** authentication remains portal- or partner-managed until the portal/provider exposes a documented supported flow. No fake local login form is shown.
+
+Tokens and refresh credentials are kept in the injected encrypted vault. Public HMI state contains only the provider, challenge mode, verification URL/code, expiry and sanitized profile. Secrets, passwords, device codes and OAuth callback values must be redacted from logs. A missing secure vault disables sign-in rather than falling back to plaintext storage.
+
+The QR-renderer hook is implemented and unit-tested with an injected renderer; it does not mean every MGU runtime already ships a QR encoder. Each RHMI profile must supply and qualify a local QR renderer before the in-car QR tile can be marked available.
