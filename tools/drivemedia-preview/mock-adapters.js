@@ -10,7 +10,7 @@ var titles={
 function makeItems(providerId,query,pageToken){
  var all=titles[providerId]||[], start=pageToken==='page-2'?4:0, end=pageToken==='page-2'?all.length:Math.min(4,all.length);
  return all.slice(start,end).filter(function(title){return !query||title.toLowerCase().indexOf(String(query).toLowerCase())>=0;}).map(function(title,index){
-  var absolute=start+index, type=/канал|сообщество/i.test(title)?'channel':/плейлист|альбом|коллекция|подборка|категория/i.test(title)?'collection':/сериал|серия/i.test(title)?'series':'video';
+  var absolute=start+index, type=absolute===2?'collection':absolute===3?'channel':/канал|сообщество/i.test(title)?'channel':/плейлист|альбом|коллекция|подборка|категория/i.test(title)?'collection':/сериал|серия/i.test(title)?'series':'video';
   return {id:providerId+'-demo-'+absolute,title:title,type:type,subtitle:'Демонстрационные данные · '+providerId,summary:'Материал для проверки нативной модели DriveMedia. Реальный источник не подключён.',durationSeconds:600+absolute*120,playable:false,childrenAvailable:type!=='video',badges:['DEMO']};
  });
 }
