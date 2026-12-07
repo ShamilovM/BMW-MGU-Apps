@@ -159,11 +159,12 @@ function createRutubeShowcaseAdapter(options) {
         },
 
         catalogue: function (args) {
-            var resourceUrl = rutubeApiUrl(args && args.resourceUrl);
+            var resourceUrl = rutubeApiUrl(args && args.pageToken) || rutubeApiUrl(args && args.resourceUrl);
             if (!resourceUrl) {
                 return Promise.reject(adapterError('RUTUBE_RESOURCE_REQUIRED', 'A resource URL from an approved Showcase API response is required.'));
             }
-            return getJson(appendOriginFilter(resourceUrl)).then(function (response) {
+            var requestUrl = resourceUrl.indexOf('origin__type=') >= 0 ? resourceUrl : appendOriginFilter(resourceUrl);
+            return getJson(requestUrl).then(function (response) {
                 var results = response && Array.isArray(response.results) ? response.results : null;
                 if (!results) throw adapterError('RUTUBE_INVALID_RESOURCE', 'RUTUBE resource response has no results array.');
                 return {
