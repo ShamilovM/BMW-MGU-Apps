@@ -224,6 +224,16 @@
         ],
         [
           "button",
+          "CAT_PAGE_PREV",
+          "Предыдущие элементы"
+        ],
+        [
+          "button",
+          "CAT_PAGE_NEXT",
+          "Следующие элементы"
+        ],
+        [
+          "button",
           "CAT_MORE",
           "Загрузить ещё"
         ],
@@ -306,6 +316,12 @@
           "tworow",
           "AUTH_DEVICE_INPUT",
           "Enter device id (VK ID)",
+          ""
+        ],
+        [
+          "tworow",
+          "AUTH_STATE_INPUT",
+          "Введите OAuth state",
           ""
         ],
         [
