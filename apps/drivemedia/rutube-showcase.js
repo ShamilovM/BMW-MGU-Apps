@@ -126,6 +126,7 @@ function createRutubeShowcaseAdapter(options) {
     options = options || {};
     var http = options.http;
     var configuredSlug = safeSlug(options.showcaseSlug);
+    var cardCache = Object.create(null);
 
     function getJson(url) {
         var safe = rutubeApiUrl(url);
@@ -167,18 +168,27 @@ function createRutubeShowcaseAdapter(options) {
             return getJson(requestUrl).then(function (response) {
                 var results = response && Array.isArray(response.results) ? response.results : null;
                 if (!results) throw adapterError('RUTUBE_INVALID_RESOURCE', 'RUTUBE resource response has no results array.');
+                var cards = results.map(mapCard).filter(Boolean);
+                cards.forEach(function (card) { cardCache[card.id] = card; });
                 return {
                     page: {
                         id: clean(args && args.resourceId, 120),
                         title: clean(args && args.title, 180),
                         layout: 'grid',
-                        items: results.map(mapCard).filter(Boolean),
+                        items: cards,
                         next: rutubeApiUrl(response.next) || '',
                         hasMore: response.has_next === true && !!rutubeApiUrl(response.next)
                     },
                     nextPage: rutubeApiUrl(response.next) || ''
                 };
             });
+        },
+
+        details: function (args) {
+            var id = clean(args && args.id, 180);
+            var card = cardCache[id];
+            if (!card) return Promise.reject(adapterError('RUTUBE_CARD_NOT_CACHED', 'Откройте карточку из загруженного каталога RUTUBE.'));
+            return Promise.resolve(card);
         },
 
         playback: function (args) {
