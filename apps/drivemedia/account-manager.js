@@ -82,6 +82,7 @@ function createAccountManager(adapters, vault, options) {
             qrPayload: clean(challenge.qrPayload, 2048),
             expiresAt: expiresAt,
             intervalSeconds: intervalSeconds,
+            state: clean(challenge.state, 180),
             instructions: clean(challenge.instructions, 240)
         };
     }
@@ -113,7 +114,13 @@ function createAccountManager(adapters, vault, options) {
                 return adapter.startAuth(args || {});
             }).then(function (challenge) {
                 var safe = publicChallenge(providerId, challenge);
-                pending[providerId] = { flowId: safe.flowId, expiresAt: safe.expiresAt, intervalSeconds: safe.intervalSeconds, state: clean(challenge.state, 180) };
+                pending[providerId] = {
+                    flowId: safe.flowId,
+                    expiresAt: safe.expiresAt,
+                    intervalSeconds: safe.intervalSeconds,
+                    state: clean(challenge.state, 180),
+                    privateData: challenge.privateData && typeof challenge.privateData === 'object' ? challenge.privateData : null
+                };
                 return safe;
             });
         },
@@ -165,7 +172,13 @@ function createAccountManager(adapters, vault, options) {
                 return Promise.reject(authError('AUTH_STATE_MISMATCH', 'Проверка state не пройдена.'));
             }
             return Promise.resolve().then(function () {
-                return adapter.completeAuth({ flowId: flow.flowId, code: clean(payload.code, 2048), state: clean(payload.state, 180) });
+                return adapter.completeAuth({
+                    flowId: flow.flowId,
+                    code: clean(payload.code, 2048),
+                    state: clean(payload.state, 180),
+                    deviceId: clean(payload.deviceId, 240),
+                    privateData: flow.privateData
+                });
             }).then(function (result) {
                 if (!result || result.state !== 'authorized' || !result.credentials || typeof result.credentials !== 'object') {
                     throw authError('INVALID_AUTH_RESPONSE', 'Провайдер вернул некорректный результат авторизации.');
