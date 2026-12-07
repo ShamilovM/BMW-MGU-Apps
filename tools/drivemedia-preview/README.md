@@ -22,6 +22,6 @@ Node.js 18+ is required. No third-party npm dependencies are used.
 
 ## Explicit limitations
 
-The preview reads provider integration, authentication, catalogue and playback capability metadata directly from the native DriveMedia provider registry and experience models through its local `/api/config` endpoint. Catalogue entries, account states and playback remain mock/demo data. No provider API, login, OAuth callback, network media stream, codec, BMW audio route, RHMI resource, vehicle signal or native decoder is connected. The preview does not qualify compatibility with any car. Native DriveMedia remains a separate OAP/RHMI application.
+The preview reads provider integration, authentication, catalogue and playback capability metadata directly from the native DriveMedia provider registry and experience models through its local `/api/config` endpoint. The browser harness runs the real `provider-view-model.js` and `provider-engine.js` against isolated mock provider adapters. The visible catalogue cards remain clearly labelled demo data; the model endpoint exercises sections, catalogue pages, search, details, collections, account pages, pagination and back navigation without network access. No provider API, login, OAuth callback, network media stream, codec, BMW audio route, RHMI resource, vehicle signal or native decoder is connected. The preview does not qualify compatibility with any car. Native DriveMedia remains a separate OAP/RHMI application.
 
 The preview is intentionally dependency-free and does not load external scripts, fonts, images or media.

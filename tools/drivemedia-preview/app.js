@@ -7,14 +7,16 @@ const providers=[
 {id:'msx',name:'Media Station X',icon:'MS',sections:['Портал','Категории','Избранное'],items:[['Медиапортал','Портал · меню','MS'],['Онлайн-кинотеатр','Видео · каталог','▶'],['Радио и музыка','Аудио · каталог','♫']]},
 {id:'zona',name:'ZONA',icon:'Z',sections:['Главная','Фильмы','Сериалы','Мультфильмы'],items:[['Каталог фильмов','Фильмы · каталог','Z'],['Новые сериалы','Сериалы · подборка','TV'],['Семейная коллекция','Подборка · каталог','★']]}
 ];
-let nativeConfig=null;
+let nativeConfig=null, modelState=null, modelBusy=false, modelError='';
 fetch('/api/config').then(r=>{if(!r.ok)throw new Error('config unavailable');return r.json()}).then(data=>{nativeConfig=data;render()}).catch(()=>{nativeConfig=null});
 const state={provider:'youtube',section:'Главная',screen:'home',item:null,query:'',playing:false,selected:0,mode:'browser',profile:'id7',vehicle:'parked'};
 const $=id=>document.getElementById(id);
 function current(){return providers.find(p=>p.id===state.provider)}
 function nativeProvider(){return nativeConfig&&nativeConfig.providers.find(p=>p.id===state.provider)}
+function modelCall(action,args){modelBusy=true;modelError='';return fetch('/api/model?'+new URLSearchParams(Object.assign({provider:state.provider,action:action},args||{}))).then(function(r){return r.json().then(function(data){if(!r.ok)throw new Error(data.error&&data.error.message||'Ошибка модели');return data;});}).then(function(data){modelState=data;modelBusy=false;render();return data;}).catch(function(error){modelBusy=false;modelError=error.message;render();});}
+function syncModel(){modelState=null;modelCall('reset').then(function(data){if(data&&data.sections&&data.sections.length){var first=data.sections.filter(function(s){return s.kind!=='search';})[0];if(first)modelCall('open',{sectionId:first.id});}});}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function setProvider(id){state.provider=id;state.section=current().sections[0];state.screen='home';state.item=null;state.query='';state.selected=0;render()}
+function setProvider(id){state.provider=id;state.section=current().sections[0];state.screen='home';state.item=null;state.query='';state.selected=0;render();syncModel()}
 function nav(){ $('providerNav').innerHTML=providers.map(p=>'<button class="provider-link '+(p.id===state.provider?'active':'')+'" data-provider="'+p.id+'"><span class="provider-icon">'+p.icon+'</span>'+p.name+'</button>').join('');document.querySelectorAll('[data-provider]').forEach(b=>b.onclick=()=>setProvider(b.dataset.provider))}
 function tiles(items){return '<div class="tile-grid">'+items.map((it,i)=>'<article class="tile '+(i===state.selected?'selected':'')+'" data-item="'+i+'" tabindex="0"><div class="thumb">'+it[2]+'</div><div class="tile-body"><div class="tile-title">'+esc(it[0])+'</div><div class="tile-meta">'+esc(it[1])+'</div></div></article>').join('')+'</div>'}
 function render(){
@@ -29,10 +31,10 @@ const it=state.item;html='<div class="detail"><div class="detail-art">'+it[2]+'<
 html='<div class="player"><div><div class="player-art">'+(state.playing?'▶':'Ⅱ')+'</div><div class="actions"><button id="pauseBtn" class="action">'+(state.playing?'Ⅱ Пауза':'▶ Продолжить')+'</button><button id="stopBtn" class="action secondary">Остановить</button></div></div><div class="player-side"><span class="chip">PLAYER · SIMULATION</span><h2>'+esc(state.item[0])+'</h2><p><b>Источник:</b> '+p.name+'</p><p><b>Состояние:</b> '+(state.playing?'условное воспроизведение':'пауза')+'</p><p>Реальный видеодекодер и аудиотракт автомобиля не используются.</p></div></div>';
 }else if(state.screen==='account'){html='<h1 class="section-title">Аккаунт · '+p.name+'</h1><p class="section-subtitle">Статус демонстрационного профиля</p><div class="notice">Не авторизован · реальная OAuth / Device Code авторизация не подключена.</div><button class="action secondary" id="backBtn">← Назад</button>'}
 $('screenContent').innerHTML=html;$('footerHint').textContent=state.screen==='player'?'Демо-плеер':state.screen==='details'?'Карточка материала':'Выберите материал';
-document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{state.section=b.dataset.section;state.query='';render()});
-document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{const shown=p.items.filter(x=>(x[0]+' '+x[1]).toLowerCase().includes(state.query.toLowerCase()));state.item=shown[Number(b.dataset.item)];state.screen='details';render()});
+document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{state.section=b.dataset.section;state.query='';render();if(modelState){var match=modelState.sections.filter(function(s){return s.title.toLowerCase()===state.section.toLowerCase()||s.id===state.section.toLowerCase();})[0];if(match)modelCall('open',{sectionId:match.id});}});
+document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{const shown=p.items.filter(x=>(x[0]+' '+x[1]).toLowerCase().includes(state.query.toLowerCase()));state.item=shown[Number(b.dataset.item)];state.screen='details';render();if(state.item&&modelState)modelCall('details',{id:state.provider+'-demo-0',title:state.item[0]})});
 const sb=$('searchBox');if(sb)sb.oninput=e=>{state.query=e.target.value;const pos=sb.selectionStart;render();const next=$('searchBox');next.focus();next.setSelectionRange(pos,pos)};
-if($('backBtn'))$('backBtn').onclick=()=>{state.screen='home';render()};
+if($('backBtn'))$('backBtn').onclick=()=>{state.screen='home';render();modelCall('back')};
 if($('playBtn'))$('playBtn').onclick=()=>{if(state.vehicle==='parked'){state.screen='player';state.playing=true;render()}};
 if($('pauseBtn'))$('pauseBtn').onclick=()=>{state.playing=!state.playing;render()};
 if($('stopBtn'))$('stopBtn').onclick=()=>{state.playing=false;state.screen='details';render()};
@@ -41,5 +43,5 @@ updateSafety();
 function updateSafety(){const ok=state.vehicle==='parked';$('safetyTitle').textContent=ok?'Видео разрешено · стоянка':'Видео заблокировано';$('safetyText').textContent=state.vehicle==='parked'?'Симуляция: подтверждена стоянка':state.vehicle==='moving'?'Симуляция: автомобиль движется':'Симуляция: сигнал скорости / передачи отсутствует';$('safety').classList.toggle('blocked',!ok);if(!ok&&state.screen==='player'){state.playing=false;state.screen='details';render()}}
 $('viewMode').onchange=e=>{state.mode=e.target.value;render()};$('profile').onchange=e=>{state.profile=e.target.value;render()};$('vehicleState').onchange=e=>{state.vehicle=e.target.value;updateSafety();render()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state.screen==='player'){state.playing=false;state.screen='details'}else if(state.screen!=='home')state.screen='home';render()}else if(e.key==='ArrowRight'||e.key==='ArrowDown'){state.selected=(state.selected+1)%Math.max(1,current().items.length);render()}else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){state.selected=(state.selected-1+current().items.length)%current().items.length;render()}else if(e.key==='Enter'&&state.screen==='home'){const filtered=current().items.filter(x=>(x[0]+' '+x[1]).toLowerCase().includes(state.query.toLowerCase()));if(filtered[state.selected]){state.item=filtered[state.selected];state.screen='details';render()}}});
-render();
+render();syncModel();
 })();
