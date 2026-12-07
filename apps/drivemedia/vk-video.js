@@ -181,6 +181,10 @@ function createVkVideoAdapter(options) {
             args = args || {};
             var ownerId = Number(args.ownerId);
             var videoId = Number(args.videoId);
+            if ((!Number.isInteger(ownerId) || !Number.isInteger(videoId)) && args.id) {
+                var parsedId = /^(-?\\d+)_([0-9]+)$/.exec(String(args.id));
+                if (parsedId) { ownerId = Number(parsedId[1]); videoId = Number(parsedId[2]); }
+            }
             if (!Number.isInteger(ownerId) || !Number.isInteger(videoId) || videoId < 0) {
                 return Promise.reject(vkError('VK_VIDEO_ID_INVALID', 'VK video owner/id must be valid integers.'));
             }
