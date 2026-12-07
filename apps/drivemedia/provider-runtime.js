@@ -146,11 +146,6 @@ function createProviderRuntime(options) {
         }
     });
 
-    msx.authenticate = function () { return msx.authenticate(); };
-    msx.authenticationStatus = function () { return msx.authenticationStatus(); };
-    zona.authenticate = function () { return zona.authenticate(); };
-    zona.authenticationStatus = function () { return zona.authenticationStatus(); };
-
     var adapters = {
         youtube: youtube,
         rutube: rutube,
