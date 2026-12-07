@@ -161,7 +161,7 @@ test('RUTUBE adapter loads provider showcase and paginated cards', function () {
         return adapter.catalogue({ resourceId: 'tag-1', resourceUrl: result.sections[0].resources[0].url, title: 'Главная' });
     }).then(function (result) {
         equal(result.page.items.length, 1); equal(result.page.items[0].title, 'RUTUBE test video');
-        equal(result.page.items[0].artwork.landscape, 'https://pic.rutube.ru/video/thumb.jpg');
+        equal(result.page.items[0].thumbnail, 'https://pic.rutube.ru/video/thumb.jpg');
         equal(result.page.items[0].durationSeconds, 3723); equal(result.page.hasMore, true);
         truthy(requests[1].indexOf('origin__type=rtb,rst') >= 0);
     });
