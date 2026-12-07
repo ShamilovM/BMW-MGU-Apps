@@ -712,7 +712,7 @@ test('MSX native adapter parses basic HTTPS video/audio actions', function () {
 test('MSX adapter refuses plugin execution and insecure media URLs', function () {
     var plugin = msxJson.parseAction('video:plugin:https://portal.example/player.html');
     var insecure = msxJson.parseAction('video:http://cdn.example/movie.mp4');
-    equal(plugin.type, 'plugin');
+    equal(plugin.type, 'player-plugin');
     equal(plugin.supported, false);
     equal(insecure.type, 'invalid');
     equal(insecure.supported, false);
