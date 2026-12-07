@@ -762,7 +762,13 @@ test('providers remain unverified until real native adapters pass target tests',
     });
 });
 
-test('provider capability status reflects implemented adapter operations without claiming hardware validation', function () {\n    var capability = providers.capabilityRecord('youtube', { home: function () {}, search: function () {}, authenticate: function () {}, authenticationStatus: function () {}, playback: function () {} });\n    equal(capability.supportsHomeFeed, true); equal(capability.supportsSearch, true);\n    equal(capability.supportsAuthentication, true); equal(capability.supportsVideoPlayback, true);\n    equal(capability.verifiedOnTargetMgu, false);\n});\n\ntest('provider engine rejects absent provider adapters explicitly', function () {
+test('provider capability status reflects implemented adapter operations without claiming hardware validation', function () {
+    var capability = providers.capabilityRecord('youtube', { home: function () {}, search: function () {}, authenticate: function () {}, authenticationStatus: function () {}, playback: function () {} });
+    equal(capability.supportsHomeFeed, true); equal(capability.supportsSearch, true);
+    equal(capability.supportsAuthentication, true); equal(capability.supportsVideoPlayback, true);
+    equal(capability.verifiedOnTargetMgu, false);
+});
+test('provider engine rejects absent provider adapters explicitly', function () {
     var engine = providerEngineModule.createProviderEngine({});
     return engine.search('youtube', 'cars').then(function () {
         throw new Error('Expected missing adapter error');
