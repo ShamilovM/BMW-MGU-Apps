@@ -129,6 +129,7 @@ mgu.run({
         var selectedItem = null;
         var authChallenge = null;
         var authProviderId = '';
+        var authSignedIn = false;
         var authCode = '';
         var authDeviceId = '';
         var authState = '';
@@ -195,7 +196,7 @@ mgu.run({
                 }
             }
             await ui.visible('PROV_ACCOUNT', true);
-            await ui.visible('PROV_SIGNIN', activeProvider !== 'msx' && activeProvider !== 'zona');
+            await ui.visible('PROV_SIGNIN', activeProvider === 'youtube' || activeProvider === 'vkvideo');
             if (hmi.available) await hmi.render('PROVIDER', title, lines, -1,
                 snapshot.phase === 'error' ? 'Provider error' : 'Native service catalogue');
             await setScreen('PROVIDER');
@@ -287,7 +288,9 @@ mgu.run({
             await ui.visible('AUTH_CODE_INPUT', !!authChallenge && authChallenge.mode === 'authorization-code');
             await ui.visible('AUTH_DEVICE_INPUT', !!authChallenge && authChallenge.mode === 'authorization-code');
             await ui.visible('AUTH_STATE_INPUT', !!authChallenge && authChallenge.mode === 'authorization-code');
+            await ui.visible('AUTH_OPEN', !!authChallenge && !!authChallenge.verificationUri);
             await ui.visible('AUTH_CHECK', !!authChallenge);
+            await ui.visible('AUTH_SIGNOUT', authSignedIn);
             if (hmi.available) await hmi.render('AUTH', title, String(body).split('\n').slice(0, 6), -1, authChallenge ? 'Sign-in in progress' : 'Account status');
             await setScreen('AUTH');
         }
@@ -411,6 +414,7 @@ mgu.run({
             try {
                 var status = await providerRuntime.engine.authenticationStatus(activeProvider);
                 var profile = status && status.profile;
+                authSignedIn = status && status.state === 'signed-in';
                 var message = 'Состояние аккаунта: ' + (status && status.state || 'unknown');
                 if (profile) message += '\n' + [profile.displayName, profile.username, profile.email].filter(Boolean).join('\n');
                 if (activeProvider === 'msx' || activeProvider === 'zona') {
@@ -426,6 +430,7 @@ mgu.run({
             try {
                 authProviderId = activeProvider;
                 authChallenge = await providerRuntime.engine.authenticate(activeProvider, {});
+                authSignedIn = false;
                 authCode = '';
                 authDeviceId = '';
                 authState = '';
@@ -468,6 +473,7 @@ mgu.run({
                     return;
                 }
                 authChallenge = null;
+                authSignedIn = true;
                 authCode = '';
                 authDeviceId = '';
                 authState = '';
@@ -482,6 +488,7 @@ mgu.run({
             try {
                 var result = await providerRuntime.engine.signOut(activeProvider);
                 authChallenge = null;
+                authSignedIn = false;
                 authCode = '';
                 authDeviceId = '';
                 authState = '';
