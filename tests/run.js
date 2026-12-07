@@ -26,6 +26,7 @@ var secureVaultModule = require('../apps/drivemedia/secure-vault');
 var runtimeConfigModule = require('../apps/drivemedia/runtime-config');
 var providerRuntimeModule = require('../apps/drivemedia/provider-runtime');
 var vkAuthModule = require('../apps/drivemedia/vk-auth');
+var providerPlayerSurfaceModule = require('../apps/drivemedia/provider-player-surface');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
 var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
@@ -466,6 +467,90 @@ test('provider view model loads real section lists, catalogue pages and search r
         equal(search.screen, 'search-results'); equal(search.page.items[0].title, 'Search item');
         equal(search.hasMore, true); equal(search.nextPage, 'p2');
         truthy(calls.indexOf('home:home') >= 0); truthy(calls.indexOf('search:BMW') >= 0);
+    });
+});
+
+test('provider player surface accepts only official embed URLs and blocks arbitrary navigation', function () {
+    var youtube = providerPlayerSurfaceModule.validatePlayerUrl('youtube', 'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1');
+    truthy(youtube.indexOf('youtube.com/embed/') >= 0);
+    var rutube = providerPlayerSurfaceModule.validatePlayerUrl('rutube', 'https://rutube.ru/play/embed/0123456789abcdef01234567');
+    truthy(rutube.indexOf('rutube.ru/play/embed/') >= 0);
+    var vk = providerPlayerSurfaceModule.validatePlayerUrl('vkvideo', 'https://vkvideo.ru/video_ext.php?oid=-5&id=8&hash=abc123');
+    truthy(vk.indexOf('vkvideo.ru/video_ext.php') >= 0);
+    var rejected = false;
+    try { providerPlayerSurfaceModule.validatePlayerUrl('youtube', 'https://evil.example/embed/dQw4w9WgXcQ'); } catch (error) { rejected = error.code === 'PROVIDER_PLAYER_URL_REJECTED'; }
+    equal(rejected, true);
+    rejected = false;
+    try { providerPlayerSurfaceModule.validatePlayerUrl('rutube', 'https://rutube.ru/watch/0123456789abcdef01234567'); } catch (error) { rejected = error.code === 'PROVIDER_PLAYER_URL_REJECTED'; }
+    equal(rejected, true);
+});
+
+test('provider player surface opens inside DriveMedia without browser controls or external navigation', function () {
+    var calls = [];
+    var surface = providerPlayerSurfaceModule.createProviderPlayerSurface({
+        open: function (config) { calls.push(['open', config]); return Promise.resolve({ ready: true }); },
+        pause: function () { calls.push(['pause']); return Promise.resolve(); },
+        resume: function () { calls.push(['resume']); return Promise.resolve(); },
+        stop: function () { calls.push(['stop']); return Promise.resolve(); }
+    });
+    return surface.open('youtube', 'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1', { title: 'Video' })
+        .then(function () {
+            equal(surface.snapshot().active, true);
+            equal(calls[0][1].nativeShell, 'DriveMedia');
+            equal(calls[0][1].showAddressBar, false);
+            equal(calls[0][1].allowExternalNavigation, false);
+            equal(calls[0][1].allowPopups, false);
+            equal(calls[0][1].allowDownloads, false);
+            return surface.pause();
+        }).then(function () {
+            equal(surface.snapshot().paused, true); return surface.resume();
+        }).then(function () {
+            equal(surface.snapshot().paused, false); return surface.stop();
+        }).then(function () {
+            equal(surface.snapshot().active, false);
+            truthy(calls.some(function (call) { return call[0] === 'stop'; }));
+        });
+});
+
+test('VK Video extracts only the official oEmbed iframe returned by video.getOembed', function () {
+    var valid = '<iframe src="https://vkvideo.ru/video_ext.php?oid=-5&amp;id=8&amp;hash=abc123" width="640"></iframe>' ;
+    var url = vkVideo.extractEmbedUrl(valid);
+    truthy(url.indexOf('https://vkvideo.ru/video_ext.php?oid=-5&id=8&hash=abc123') === 0);
+    var rejected = false;
+    try { vkVideo.extractEmbedUrl('<iframe src="https://evil.example/video_ext.php?oid=-5&id=8"></iframe>'); } catch (error) { rejected = error.code === 'VK_OEMBED_PLAYER_REJECTED'; }
+    equal(rejected, true);
+    rejected = false;
+    try { vkVideo.extractEmbedUrl('<iframe src="http://vkvideo.ru/video_ext.php?oid=-5&id=8"></iframe>'); } catch (error) { rejected = error.code === 'VK_OEMBED_PLAYER_REJECTED'; }
+    equal(rejected, true);
+});
+
+test('VK Video playback uses the documented oEmbed API and does not expose a raw media URL', function () {
+    var requests = [];
+    var adapter = vkVideo.createVkVideoAdapter({
+        getAccessToken: function () { return 'vk-token'; },
+        http: { postForm: function (url, body) {
+            requests.push({ url: url, body: body });
+            return Promise.resolve({ response: { html: '<iframe src="https://vkvideo.ru/video_ext.php?oid=-5&amp;id=8&amp;hash=abc"></iframe>', title: 'VK title' } });
+        } }
+    });
+    return adapter.playback({ id: '-5_8' }).then(function (result) {
+        equal(result.mode, 'provider-owned-player');
+        equal(result.providerId, 'vkvideo');
+        equal(result.preserveProviderAdvertising, true);
+        truthy(result.playerUrl.indexOf('vkvideo.ru/video_ext.php') >= 0);
+        truthy(requests[0].url.indexOf('video.getOembed') >= 0);
+        truthy(requests[0].body.indexOf('access_token=vk-token') >= 0);
+        equal(requests[0].body.indexOf('direct.example'), -1);
+    });
+});
+
+test('YouTube playback uses the official embedded player, not an extracted media URL', function () {
+    var adapter = youtubeData.createYouTubeDataAdapter({ apiKey: 'key', http: { getJson: function () { return Promise.resolve({}); } } });
+    return adapter.playback({ id: 'dQw4w9WgXcQ' }).then(function (result) {
+        equal(result.mode, 'provider-owned-player');
+        equal(result.integration, 'official-embedded-player');
+        equal(result.preserveProviderAdvertising, true);
+        equal(result.playerUrl, 'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1');
     });
 });
 
