@@ -171,6 +171,28 @@ test('MSX native runtime loads portal JSON and follows nested content without br
     });
 });
 
+test('MSX runtime accepts only explicitly allowed subdomains and follows inline JSON start parameters', function () {
+    var root = { menu: [{ id: 'sub', title: 'Sub page', action: 'content:https://api.zona.ms/page.json' }] };
+    var runtime = msxRuntimeModule.createMsxRuntime({
+        allowedHosts: ['.zona.ms'],
+        http: { getJson: function (url) {
+            if (url === 'https://m.zona.ms') return Promise.resolve(root);
+            if (url === 'https://api.zona.ms/page.json') return Promise.resolve({ headline: 'Zona page', pages: [{ title: 'List', items: [] }] });
+            return Promise.reject(new Error('Unexpected URL ' + url));
+        } }
+    });
+    return runtime.start('m.zona.ms').then(function (snapshot) {
+        equal(snapshot.current.type, 'menu');
+        return runtime.navigate(snapshot.current.data.items[0]);
+    }).then(function (snapshot) {
+        equal(snapshot.current.type, 'content');
+        var inline = Buffer.from(JSON.stringify({ menu: [{ id: 'inline', title: 'Inline', action: 'content:data', data: { headline: 'Next', pages: [{ title: 'Nested', items: [] }] } }] })).toString('base64');
+        return runtime.start('menu:json:' + inline);
+    }).then(function (snapshot) {
+        equal(snapshot.current.type, 'menu'); equal(snapshot.current.data.items[0].title, 'Inline');
+    });
+});
+
 test('MSX runtime refuses arbitrary plugin execution without a native bridge', function () {
     var runtime = msxRuntimeModule.createMsxRuntime({});
     var item = { id: 'plug', title: 'Plugin', data: null, action: { type: 'player-plugin', supported: false, pluginUrl: 'https://portal.example/plugin.js' } };
