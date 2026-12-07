@@ -65,6 +65,7 @@ function createVkVideoAdapter(options) {
     var http = options.http;
     var version = clean(options.apiVersion || '5.199', 16);
     var getAccessToken = typeof options.getAccessToken === 'function' ? options.getAccessToken : function () { return null; };
+    var getOwnerId = typeof options.getOwnerId === 'function' ? options.getOwnerId : function () { return null; };
 
     function call(method, params, needsAuth) {
         if (!/^[a-z][a-zA-Z0-9.]{1,63}$/.test(method)) {
@@ -116,19 +117,29 @@ function createVkVideoAdapter(options) {
 
     return {
         sections: function () {
-            return Promise.resolve(getAccessToken()).then(function (token) {
-                var sections = [
+            return Promise.all([getAccessToken(), getOwnerId()]).then(function (values) {
+                var signedIn = !!values[0];
+                var hasOwner = Number.isInteger(Number(values[1])) && Number(values[1]) !== 0;
+                var sections = signedIn && hasOwner ? [
                     { id: 'my-videos', title: 'Мои видео', kind: 'account', requiresSignIn: true },
-                    { id: 'albums', title: 'Альбомы', kind: 'account', requiresSignIn: true },
-                    { id: 'communities', title: 'Видео сообществ', kind: 'account', requiresSignIn: true }
-                ];
-                return { sections: sections, account: { state: token ? 'signed-in' : 'signed-out' } };
+                    { id: 'albums', title: 'Альбомы', kind: 'account', requiresSignIn: true }
+                ] : [];
+                return {
+                    sections: sections,
+                    account: { state: signedIn ? (hasOwner ? 'signed-in' : 'identity-incomplete') : 'signed-out' }
+                };
             });
         },
 
         home: function (args) {
             var adapter = this;
-            return adapter.catalogue({ collectionType: 'videos', ownerId: 0, pageToken: args && args.pageToken }).then(function (result) {
+            return Promise.resolve(getOwnerId()).then(function (ownerId) {
+                var id = Number(ownerId);
+                if (!Number.isInteger(id) || id === 0) {
+                    throw vkError('VK_ACCOUNT_ID_UNAVAILABLE', 'VK profile ID is unavailable; complete VK ID sign-in first.');
+                }
+                return adapter.catalogue({ collectionType: 'videos', ownerId: id, pageToken: args && args.pageToken });
+            }).then(function (result) {
                 return { items: result.page.items, nextPage: result.page.nextPage };
             });
         },
@@ -137,7 +148,10 @@ function createVkVideoAdapter(options) {
             args = args || {};
             var offset = parseNext(args);
             var count = Math.max(1, Math.min(100, Number(args.count) || 50));
-            var ownerId = Number.isFinite(Number(args.ownerId)) ? Number(args.ownerId) : 0;
+            var ownerId = Number(args.ownerId);
+            if (!Number.isInteger(ownerId) || ownerId === 0) {
+                return Promise.reject(vkError('VK_OWNER_ID_REQUIRED', 'A signed-in VK user or an explicit community owner ID is required.'));
+            }
             if (args.collectionType === 'albums') {
                 return call('video.getAlbums', {
                     owner_id: ownerId,
@@ -230,9 +244,16 @@ function createVkVideoAdapter(options) {
 
         accountPage: function (args) {
             var area = clean(args && args.area, 32);
-            if (area === 'albums') return this.catalogue({ collectionType: 'albums', ownerId: 0, pageToken: args && args.pageToken });
-            if (area === 'videos') return this.catalogue({ collectionType: 'videos', ownerId: 0, pageToken: args && args.pageToken });
-            return Promise.reject(vkError('VK_ACCOUNT_SECTION_UNAVAILABLE', 'This VK account section is not provided by the documented adapter.'));
+            var adapter = this;
+            return Promise.resolve(getOwnerId()).then(function (ownerId) {
+                var id = Number(ownerId);
+                if (!Number.isInteger(id) || id === 0) {
+                    throw vkError('VK_ACCOUNT_ID_UNAVAILABLE', 'VK profile ID is unavailable; complete VK ID sign-in first.');
+                }
+                if (area === 'albums') return adapter.catalogue({ collectionType: 'albums', ownerId: id, pageToken: args && args.pageToken });
+                if (area === 'my-videos' || area === 'videos') return adapter.catalogue({ collectionType: 'videos', ownerId: id, pageToken: args && args.pageToken });
+                throw vkError('VK_ACCOUNT_SECTION_UNAVAILABLE', 'This VK account section is not provided by the documented adapter.');
+            });
         },
 
         playback: function () {
