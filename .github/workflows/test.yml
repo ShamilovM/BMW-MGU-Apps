@@ -20,6 +20,8 @@ jobs:
           python-version: "3.12"
       - name: Run core tests and Node syntax checks
         run: npm run check
+      - name: Validate browser preview harness
+        run: npm run preview:check
       - name: Validate Python build helpers
         run: python -m py_compile scripts/build_mgu_app.py scripts/extract_mgu_sdk.py
       - name: Validate source manifests
