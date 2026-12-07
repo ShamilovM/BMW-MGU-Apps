@@ -170,7 +170,7 @@ test('VK ID OAuth authorization checks state and PKCE before exchanging tokens',
     }).then(function (result) {
         equal(result.state, 'authorized'); equal(result.credentials.userId, '12345');
         truthy(requests[0].url.indexOf('/oauth2/auth') >= 0);
-        truthy(requests[0].body.indexOf('code_verifier=') >= 0);
+        truthy(requests[0].url.indexOf('code_verifier=') >= 0);
         equal(requests[0].body.indexOf('vk-access-secret'), -1);
     });
 });
