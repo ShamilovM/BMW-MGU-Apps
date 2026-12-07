@@ -297,12 +297,20 @@ function createYouTubeDataAdapter(options) {
             return Promise.reject(apiError('YOUTUBE_ACCOUNT_SECTION_UNAVAILABLE', 'Этот раздел не предоставляется YouTube Data API для DriveMedia.'));
         },
 
-        playback: function () {
+        playback: function (args) {
+            var id = clean(args && args.id, 32);
+            if (!/^[A-Za-z0-9_-]{11}$/.test(id)) {
+                return Promise.reject(apiError('YOUTUBE_VIDEO_ID_INVALID', 'YouTube video id is invalid.'));
+            }
             return Promise.resolve({
-                mode: 'unavailable',
-                authorized: false,
-                reason: 'YOUTUBE_DATA_API_HAS_NO_RAW_MEDIA_STREAM',
-                message: 'Каталог и профиль доступны через Data API, но для собственного декодирования требуется отдельный разрешённый YouTube player route.'
+                mode: 'provider-owned-player',
+                providerId: 'youtube',
+                authorized: true,
+                playerUrl: 'https://www.youtube.com/embed/' + encodeURIComponent(id) + '?playsinline=1',
+                requiresProviderPlayer: true,
+                preserveProviderAdvertising: true,
+                integration: 'official-embedded-player',
+                note: 'YouTube Data API supplies catalogue metadata; video playback remains inside the official embedded YouTube player.'
             });
         }
     };
