@@ -108,6 +108,15 @@ function createMsxRuntime(options) {
                 return openRoot(root, redirectUrl, false);
             });
         }
+        if (value.indexOf('menu:json:') === 0 || value.indexOf('content:json:') === 0) {
+            var jsonKind = value.slice(0, value.indexOf(':'));
+            var inline = value.slice(value.indexOf(':json:') + 6);
+            try {
+                return Promise.resolve(openRoot(decodeInline(inline), '', false));
+            } catch (error) {
+                return Promise.reject(error);
+            }
+        }
         if (value.indexOf('menu:') === 0 || value.indexOf('content:') === 0) {
             var targetUrl = msxJson.safeHttpsUrl(value.slice(value.indexOf(':') + 1));
             if (!targetUrl) return Promise.reject(runtimeError('MSX_START_URL_INVALID', 'MSX Start Parameter URL must use HTTPS.'));
