@@ -63,14 +63,11 @@ The app does not open provider websites in a browser. BMW's proprietary OAP SDK 
 
 ## Current status
 
-**Native foundation started.** The repository contains the DriveMedia MGU app manifest/shell, five-provider registry, provider-engine contract, initial MSX JSON parser, settings model, parked-only video gate, read-only media source contracts, unit tests and a pinned build-tool bootstrap. Provider adapters, common player/media service, USB discovery and exact target-car compatibility are not yet implemented or verified. See [development status](docs/DEVELOPMENT_STATUS.md) and [runtime research](docs/MGU_RUNTIME_RESEARCH.md).
+**Native foundation started.** The repository contains the DriveMedia MGU app manifest/shell, five-provider registry, provider-engine contract, initial MSX JSON parser, settings model, parked-only video gate, read-only media source contracts, unit tests and a pinned build-tool bootstrap. Provider adapters, common player/media service, USB discovery and compatibility across all supported HMI profiles are not yet implemented or verified. See [development status](docs/DEVELOPMENT_STATUS.md) and [runtime research](docs/MGU_RUNTIME_RESEARCH.md).
 
-## Target vehicle
+## Qualification bench
 
-- BMW G20 330i xDrive
-- Model year: 2022
-- Market: USA
-- Head unit: MGU / iDrive 7
+BMW G20 330i xDrive 2022 USA is one available test vehicle only. It is not a hard-coded product target or a limit on the supported vehicle range. Initial release compatibility is tied to MGU ID7/OAP resources and verified capabilities. Other app-installable HMI families get their own resources and compatibility qualification.
 
 ## Development principles
 
