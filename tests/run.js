@@ -1,6 +1,7 @@
 'use strict';
 
 var fs = require('fs');
+var EventEmitter = require('events').EventEmitter;
 var path = require('path');
 var providers = require('../apps/drivemedia/providers');
 var providerEngineModule = require('../apps/drivemedia/provider-engine');
@@ -119,6 +120,52 @@ test('HTTPS provider transport rejects HTTP, credentials and unapproved hosts', 
     try { networkHttp.parseHttpsUrl('https://evil.example/data', ['api.vk.com']); } catch (error) { rejected = error.code === 'HTTPS_HOST_NOT_ALLOWED'; }
     equal(rejected, true);
     equal(networkHttp.parseHttpsUrl('https://api.vk.com/method', ['api.vk.com']).hostname, 'api.vk.com');
+});
+
+test('HTTPS JSON transport follows bounded redirects only inside the allowlist', function () {
+    var calls = [];
+    var fakeHttps = { request: function (options, callback) {
+        var req = new EventEmitter();
+        req.setTimeout = function () {};
+        req.write = function () {};
+        req.end = function () {
+            process.nextTick(function () {
+                calls.push(options.hostname + options.path);
+                var response = new EventEmitter();
+                if (options.path === '/start') {
+                    response.statusCode = 302;
+                    response.headers = { location: 'https://api.example/final' };
+                    callback(response); response.emit('end');
+                } else {
+                    response.statusCode = 200; response.headers = {};
+                    callback(response); response.emit('data', Buffer.from('{\"ok\":true}')); response.emit('end');
+                }
+            });
+        };
+        return req;
+    } };
+    var http = networkHttp.createHttpTransport({ https: fakeHttps, allowedHosts: ['api.example'] });
+    return http.getJson('https://api.example/start').then(function (result) {
+        equal(result.ok, true); equal(calls.length, 2);
+        equal(calls[0], 'api.example/start'); equal(calls[1], 'api.example/final');
+    });
+});
+
+test('HTTPS JSON transport rejects redirects to hosts outside the allowlist', function () {
+    var fakeHttps = { request: function (options, callback) {
+        var req = new EventEmitter(); req.setTimeout = function () {}; req.write = function () {};
+        req.end = function () {
+            process.nextTick(function () {
+                var response = new EventEmitter(); response.statusCode = 302;
+                response.headers = { location: 'https://evil.example/steal' };
+                callback(response); response.emit('end');
+            });
+        }; return req;
+    } };
+    var http = networkHttp.createHttpTransport({ https: fakeHttps, allowedHosts: ['api.example'] });
+    return http.getJson('https://api.example/start').then(function () {
+        throw new Error('Expected cross-host redirect rejection');
+    }, function (error) { equal(error.code, 'HTTPS_HOST_NOT_ALLOWED'); });
 });
 
 test('encrypted credential vault stores ciphertext and rejects tampering', function () {
