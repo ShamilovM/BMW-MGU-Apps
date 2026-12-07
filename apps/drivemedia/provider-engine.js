@@ -317,6 +317,18 @@ function createProviderEngine(adapters, options) {
             return invoke(providerId, 'authenticate', args);
         },
 
+        pollAuthentication: function (providerId) {
+            return invoke(providerId, 'pollAuthentication', {});
+        },
+
+        completeAuthentication: function (providerId, payload) {
+            return invoke(providerId, 'completeAuthentication', payload || {});
+        },
+
+        refreshAuthentication: function (providerId) {
+            return invoke(providerId, 'refreshAuthentication', {});
+        },
+
         authenticationStatus: function (providerId) {
             return invoke(providerId, 'authenticationStatus', {});
         },
