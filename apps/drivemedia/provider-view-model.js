@@ -168,16 +168,16 @@ function createProviderViewModel(providerId, engine, options) {
             args = args || {};
             var section = state.sections.filter(function (item) { return item.id === sectionId; })[0];
             if (section && section.kind === 'search') {
+                pushBreadcrumb(section.title, 'sections', sectionId);
                 state.screen = 'search';
                 state.phase = 'ready';
                 state.page = null;
                 state.searchQuery = '';
-                pushBreadcrumb(section.title, 'sections', sectionId);
                 emit('search');
                 return Promise.resolve(snapshot());
             }
-            var token = begin('catalogue', { type: 'catalogue', sectionId: sectionId, args: args });
             pushBreadcrumb(section && section.title || sectionId, 'sections', sectionId);
+            var token = begin('catalogue', { type: 'catalogue', sectionId: sectionId, args: args });
             var operation;
             if (sectionId === 'home' || sectionId === 'popular' || section && section.kind === 'feed' && (sectionId === 'home' || sectionId === 'popular')) {
                 operation = Promise.resolve(engine.home(providerId, Object.assign({}, args, { sectionId: sectionId }))).then(function (response) {
@@ -256,8 +256,8 @@ function createProviderViewModel(providerId, engine, options) {
             if (['channel', 'playlist', 'album', 'collection', 'series'].indexOf(type) < 0) {
                 return Promise.resolve(fail(requestToken, viewError('NOT_A_COLLECTION', 'Выбранный материал не является коллекцией.')));
             }
+            pushBreadcrumb(item.title, state.screen, item.id);
             var token = begin('collection', { type: 'collection', id: item.id, collectionType: type, args: args || {} });
-            pushBreadcrumb(item.title, 'catalogue', item.id);
             return Promise.resolve(engine.collection(providerId, item.id, type, args || {})).then(function (response) {
                 return applyPage(token, response.page, response, 'collection');
             }).catch(function (error) { return fail(token, error); });
@@ -265,8 +265,8 @@ function createProviderViewModel(providerId, engine, options) {
 
         openDetails: function (item) {
             if (!item || !item.id) return Promise.resolve(fail(requestToken, viewError('INVALID_ITEM', 'Не выбран материал.')));
-            var token = begin('details', { type: 'details', id: item.id });
             pushBreadcrumb(item.title, state.screen, item.id);
+            var token = begin('details', { type: 'details', id: item.id });
             return Promise.resolve(engine.details(providerId, item.id)).then(function (details) {
                 if (token !== requestToken) return snapshot();
                 state.selectedItem = details;
@@ -278,8 +278,8 @@ function createProviderViewModel(providerId, engine, options) {
         },
 
         loadAccount: function (area, args) {
+            pushBreadcrumb(area, state.screen, area);
             var token = begin('account', { type: 'account', area: area, args: args || {} });
-            pushBreadcrumb(area, 'sections', area);
             return Promise.resolve(engine.accountPage(providerId, area, args || {})).then(function (response) {
                 return applyPage(token, response.page, response, 'account');
             }).catch(function (error) { return fail(token, error); });
