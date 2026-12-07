@@ -129,7 +129,8 @@ function createProviderViewModel(providerId, engine, options) {
                 searchQuery: state.searchQuery,
                 nextPage: state.nextPage,
                 hasMore: state.hasMore,
-                error: state.error
+                error: state.error,
+                lastOperation: lastOperation
             }
         });
         if (state.breadcrumbs.length > 12) state.breadcrumbs.shift();
@@ -357,6 +358,7 @@ function createProviderViewModel(providerId, engine, options) {
             state.nextPage = previous.nextPage || '';
             state.hasMore = !!previous.hasMore;
             state.error = previous.error || null;
+            lastOperation = previous.lastOperation || null;
             emit('back');
             return Promise.resolve(snapshot());
         },
