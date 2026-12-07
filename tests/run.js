@@ -522,6 +522,7 @@ test('provider player surface accepts only official embed URLs and blocks arbitr
 test('provider player surface opens inside DriveMedia without browser controls or external navigation', function () {
     var calls = [];
     var surface = providerPlayerSurfaceModule.createProviderPlayerSurface({
+        getViewport: function () { return { width: 800, height: 450 }; },
         open: function (config) { calls.push(['open', config]); return Promise.resolve({ ready: true }); },
         pause: function () { calls.push(['pause']); return Promise.resolve(); },
         resume: function () { calls.push(['resume']); return Promise.resolve(); },
