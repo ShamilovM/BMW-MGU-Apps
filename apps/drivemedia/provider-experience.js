@@ -27,7 +27,7 @@ var EXPERIENCES = {
     vkvideo: {
         providerId: 'vkvideo',
         auth: { mode: 'vk-id-oauth', status: 'provider-oauth', passwordOnDevice: false },
-        catalogue: ['video-library', 'albums', 'community-videos', 'user-videos', 'clips', 'search', 'comments'],
+        catalogue: ['my-videos', 'albums', 'comments'],
         contentTypes: ['video', 'clip', 'live', 'channel', 'album', 'playlist'],
         playback: { mode: 'provider-authorized-player', customDecoder: 'unverified', embed: 'provider-specific' },
         accountFeatures: ['video-library', 'albums', 'comments', 'likes'],
