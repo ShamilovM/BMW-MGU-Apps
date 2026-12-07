@@ -309,6 +309,27 @@ test('content model rejects unsafe artwork and incomplete content records', func
     equal(item.artwork.landscape, ''); equal(contentModel.normalizeItem({ id: 'no-title' }, 'youtube'), null);
 });
 
+test('native HMI QR renderer accepts HTTPS authorization URLs and rejects unsafe payloads', function () {
+    var rendered = [];
+    var ui = { image: function (name, image) { rendered.push({ name: name, image: image }); return Promise.resolve(); } };
+    var hmi = require('../apps/drivemedia/native-hmi').createNativeHmi({
+        ui: ui,
+        qrRenderer: function (payload, size) {
+            rendered.push({ payload: payload, width: size.width, height: size.height });
+            return Promise.resolve({ qrMatrix: true });
+        }
+    });
+    return hmi.renderQr('AUTH', 'https://accounts.example/device?user=abc').then(function (ok) {
+        equal(ok, true);
+        equal(rendered[0].payload, 'https://accounts.example/device?user=abc');
+        equal(rendered[1].name, 'AUTH_GFX');
+        return hmi.renderQr('AUTH', 'javascript:alert(1)');
+    }).then(function (unsafe) {
+        equal(unsafe, false);
+        equal(rendered.length, 2);
+    });
+});
+
 test('account manager completes device-code login without exposing credentials', function () {
     var vault = accountManagerModule.createMemoryVault(); var pollCount = 0;
     var manager = accountManagerModule.createAccountManager({ youtube: {
