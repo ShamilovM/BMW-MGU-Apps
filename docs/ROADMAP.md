@@ -1,19 +1,19 @@
 # DriveMedia — Native Multi-Provider Development Roadmap
 
 **Product direction:** native RideTube-style multi-provider client and common media player  
-**Target:** BMW G20 330i xDrive 2022 USA / MGU ID7
+**Target:** all BMW head units that expose a supported MGU Store / OAP application runtime; compatibility selected by HMI profile
 
-## Phase 0 — Confirm the target platform
+## Phase 0 — Build the HMI compatibility matrix
 - [x] Review the community OAP/RHMI runtime, Node.js 8-era app packaging and MGU Store workflow.
 - [x] Inspect RideTube native app/service architecture, dependency list and license.
-- [ ] Record exact target MGU hardware/software identifiers and firmware.
+- [ ] Define and qualify each supported HMI family/resource profile (ID7 first; ID8 only after its own RHMI resources pass validation).
 - [ ] Record installed MGU Store/deploy/App Kit, Node runtime, architecture and storage.
-- [ ] Verify mgu-render version and video-layer interface on the G20.
-- [ ] Verify BMW MediaPlayer/CommandControl service and audio route on the G20.
+- [ ] Verify renderer/video-layer interfaces separately for every enabled HMI profile.
+- [ ] Verify BMW MediaPlayer/CommandControl service and audio route for each runtime profile.
 - [ ] Check decoder capabilities, media libraries, ABI and memory limits.
-- [ ] Validate vehicle speed/gear signal encodings and freshness on the actual car.
+- [ ] Validate the availability and meaning of speed/gear signals through the platform adapter; never assume a particular vehicle model exposes them.
 
-**Exit gate:** device-specific runtime/audio/video/vehicle compatibility report.
+**Exit gate:** a capability matrix by HMI/runtime family, with per-device qualification records and unsupported features clearly separated.
 
 ## Phase 1 — Native DriveMedia foundation (started)
 - [x] Native OAP manifest, home/status screens and settings model.
@@ -25,7 +25,7 @@
 - [x] Separate read-only USB Mass Storage and USB Phone MTP/PTP source contracts.
 - [x] Read-only vehicle-state adapter and fail-closed parked-only gate.
 - [x] Tests for provider registry, engine, player descriptor validation, MSX JSON actions, USB source isolation and vehicle safety.
-- [ ] Build/test with the target car's local donor SDK and validate RHMI screens on-car.
+- [ ] Build with a compatible local donor SDK and validate the RHMI resource set on a representative device from each declared HMI family.
 
 ## Phase 2 — Shared native media service and player
 - [x] Define a bounded, versioned JSONL IPC envelope and chunk-safe frame decoder (`ipc-protocol.js`).
@@ -35,7 +35,7 @@
 - [x] Add hardware-agnostic controller for load/pause/resume/seek/stop and default-deny video authorization (`media-controller.js`).
 - [ ] Connect playback state transitions to the native MGU player adapter and real media events.
 - [x] Build the hardware-agnostic common player controller contract.
-- [ ] Connect a verified MGU native player adapter and build the native Player HMI.
+- [ ] Connect verified native player adapters and build the native Player HMI for each enabled HMI profile.
 - [ ] Verify authorized BMW MediaPlayer audio route and focus acquire/release.
 - [ ] Verify MGU renderer video-layer input and decoder requirements.
 - [ ] Probe actual decoder/codec capabilities and implement format selection.
@@ -50,7 +50,7 @@
 - [ ] Media Station X: expand the initial parser into native MSX menus, nested content pages, supported actions and Start Parameter management; implement resolver requests only where permitted.
 - [ ] ZONA: establish a provider-authorized native catalogue and playable-media interface; otherwise keep it explicitly unsupported rather than scraping hidden APIs.
 - [ ] Add provider-specific error mapping, health checks and capability reporting.
-- [ ] Validate each provider on the exact G20 MGU; no provider marked working from PC tests alone.
+- [ ] Validate each provider/profile combination on real target hardware; no provider marked working from PC tests alone.
 
 ## Phase 4 — Native HMI and personalization
 - [ ] Main screen with five icons and names, clear MGU focus states and iDrive rotary navigation.
