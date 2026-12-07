@@ -16,6 +16,21 @@ function clean(value, maxLength) {
         .replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, maxLength || 160);
 }
 
+function sanitizeProfile(profile) {
+    if (!profile || typeof profile !== 'object') return null;
+    function safeHttps(value) {
+        var text = clean(value, 2048);
+        return text.indexOf('https://') === 0 ? text : '';
+    }
+    return {
+        userId: clean(profile.userId || profile.id, 120),
+        displayName: clean(profile.displayName || profile.name, 120),
+        username: clean(profile.username, 80),
+        email: clean(profile.email, 160),
+        avatarUrl: safeHttps(profile.avatarUrl || profile.avatar)
+    };
+}
+
 function createMemoryVault() {
     var records = {};
     return {
@@ -80,7 +95,7 @@ function createAccountManager(adapters, vault, options) {
                 if (!record) return { providerId: providerId, state: 'signed-out', profile: null };
                 return Promise.resolve(typeof adapter.profile === 'function' ? adapter.profile(record) : null)
                     .then(function (profile) {
-                        return { providerId: providerId, state: 'signed-in', profile: profile || null };
+                        return { providerId: providerId, state: 'signed-in', profile: sanitizeProfile(profile) };
                     });
             });
         },
@@ -98,7 +113,7 @@ function createAccountManager(adapters, vault, options) {
                 return adapter.startAuth(args || {});
             }).then(function (challenge) {
                 var safe = publicChallenge(providerId, challenge);
-                pending[providerId] = { flowId: safe.flowId, expiresAt: safe.expiresAt, intervalSeconds: safe.intervalSeconds };
+                pending[providerId] = { flowId: safe.flowId, expiresAt: safe.expiresAt, intervalSeconds: safe.intervalSeconds, state: clean(challenge.state, 180) };
                 return safe;
             });
         },
@@ -130,7 +145,53 @@ function createAccountManager(adapters, vault, options) {
                 }
                 return vault.set(providerId, result.credentials).then(function () {
                     delete pending[providerId];
-                    return { providerId: providerId, state: 'authorized', profile: result.profile || null };
+                    return { providerId: providerId, state: 'authorized', profile: sanitizeProfile(result.profile) };
+                });
+            });
+        },
+
+        complete: function (providerId, payload) {
+            var adapter = adapters[providerId];
+            var flow = pending[providerId];
+            if (!adapter || !flow || typeof adapter.completeAuth !== 'function') {
+                return Promise.reject(authError('AUTH_COMPLETION_UNAVAILABLE', 'Этот сценарий входа нельзя завершить в текущей конфигурации.'));
+            }
+            if (now() >= flow.expiresAt) {
+                delete pending[providerId];
+                return Promise.resolve({ providerId: providerId, state: 'expired' });
+            }
+            payload = payload || {};
+            if (flow.state && clean(payload.state, 180) !== flow.state) {
+                return Promise.reject(authError('AUTH_STATE_MISMATCH', 'Проверка state не пройдена.'));
+            }
+            return Promise.resolve().then(function () {
+                return adapter.completeAuth({ flowId: flow.flowId, code: clean(payload.code, 2048), state: clean(payload.state, 180) });
+            }).then(function (result) {
+                if (!result || result.state !== 'authorized' || !result.credentials || typeof result.credentials !== 'object') {
+                    throw authError('INVALID_AUTH_RESPONSE', 'Провайдер вернул некорректный результат авторизации.');
+                }
+                return vault.set(providerId, result.credentials).then(function () {
+                    delete pending[providerId];
+                    return { providerId: providerId, state: 'authorized', profile: sanitizeProfile(result.profile) };
+                });
+            });
+        },
+
+        refresh: function (providerId) {
+            var adapter = adapters[providerId];
+            try { vaultReady(); } catch (error) { return Promise.reject(error); }
+            if (!adapter || typeof adapter.refresh !== 'function') {
+                return Promise.reject(authError('TOKEN_REFRESH_UNAVAILABLE', 'Обновление авторизации для этого сервиса не настроено.'));
+            }
+            return vault.get(providerId).then(function (record) {
+                if (!record) throw authError('NOT_SIGNED_IN', 'Сначала войдите в аккаунт сервиса.');
+                return adapter.refresh(record);
+            }).then(function (result) {
+                if (!result || !result.credentials || typeof result.credentials !== 'object') {
+                    throw authError('INVALID_REFRESH_RESPONSE', 'Провайдер вернул некорректные данные обновления токена.');
+                }
+                return vault.set(providerId, result.credentials).then(function () {
+                    return { providerId: providerId, state: 'refreshed', profile: sanitizeProfile(result.profile) };
                 });
             });
         },
@@ -155,5 +216,6 @@ function createAccountManager(adapters, vault, options) {
 module.exports = {
     createAccountManager: createAccountManager,
     createMemoryVault: createMemoryVault,
+    sanitizeProfile: sanitizeProfile,
     authError: authError
 };
