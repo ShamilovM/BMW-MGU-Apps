@@ -176,7 +176,7 @@ test('MSX runtime accepts only explicitly allowed subdomains and follows inline 
     var runtime = msxRuntimeModule.createMsxRuntime({
         allowedHosts: ['.zona.ms'],
         http: { getJson: function (url) {
-            if (url === 'https://m.zona.ms') return Promise.resolve(root);
+            if (url === 'https://m.zona.ms' || url === 'https://m.zona.ms/') return Promise.resolve(root);
             if (url === 'https://api.zona.ms/page.json') return Promise.resolve({ headline: 'Zona page', pages: [{ title: 'List', items: [] }] });
             return Promise.reject(new Error('Unexpected URL ' + url));
         } }
