@@ -137,6 +137,9 @@ function createVkIdAuth(options) {
             };
             return post('/oauth2/auth', query, { code: clean(args.code, 2048) }).then(function (response) {
                 if (response && response.error) throw authError('VK_OAUTH_EXCHANGE_FAILED', clean(response.error_description || response.error, 240));
+                if (!response || response.state !== flow.state) {
+                    throw authError('VK_OAUTH_STATE_MISMATCH', 'VK ID token response state does not match the authorization session.');
+                }
                 var credentials = tokenRecord(response, null, deviceId);
                 delete flows[args.flowId];
                 return {
@@ -166,7 +169,7 @@ function createVkIdAuth(options) {
             };
             return post('/oauth2/auth', query, { refresh_token: record.refreshToken }).then(function (response) {
                 if (response && response.error) throw authError('VK_OAUTH_REFRESH_FAILED', clean(response.error_description || response.error, 240));
-                if (response.state && response.state !== state) throw authError('VK_OAUTH_STATE_MISMATCH', 'VK ID refresh state does not match.');
+                if (!response.state || response.state !== state) throw authError('VK_OAUTH_STATE_MISMATCH', 'VK ID refresh state does not match.');
                 return {
                     credentials: tokenRecord(response, record, record.deviceId),
                     profile: null
