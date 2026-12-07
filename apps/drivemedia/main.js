@@ -349,7 +349,7 @@ mgu.run({
                     await renderKeyboard();
                     return;
                 }
-                    catalogVisibleOffset = 0;
+                catalogVisibleOffset = 0;
                 var result = await activeModel.search(keyboardValue.trim());
                 await renderCatalog(result);
                 return;
@@ -379,6 +379,7 @@ mgu.run({
             var state = activeModel.snapshot();
             var section = state.sections && state.sections[index];
             if (!section) return;
+            catalogVisibleOffset = 0;
             var result = await activeModel.openSection(section.id);
             if (result.screen === 'search') {
                 await openKeyboard('search');
