@@ -169,12 +169,55 @@ function createProviderViewModel(providerId, engine, options) {
             var token = begin('catalogue', { type: 'catalogue', sectionId: sectionId, args: args });
             pushBreadcrumb(section && section.title || sectionId, 'sections', sectionId);
             var operation;
-            if (sectionId === 'home' || section && section.kind === 'feed' && sectionId === 'home') {
-                operation = Promise.resolve(engine.home(providerId, args)).then(function (response) {
+            if (sectionId === 'home' || sectionId === 'popular' || section && section.kind === 'feed' && (sectionId === 'home' || sectionId === 'popular')) {
+                operation = Promise.resolve(engine.home(providerId, Object.assign({}, args, { sectionId: sectionId }))).then(function (response) {
                     return { response: response, page: listToPage(response, provider.name + ' · Главная', 'home') };
                 });
+            } else if (providerId === 'rutube' && section && Array.isArray(section.resources) && section.resources.length) {
+                var resources = section.resources.slice(0, 8);
+                operation = Promise.all(resources.map(function (resource) {
+                    return engine.catalogue(providerId, sectionId, Object.assign({}, args, {
+                        resourceId: resource.id || resource.objectId,
+                        resourceUrl: resource.url,
+                        title: section.title
+                    }));
+                })).then(function (responses) {
+                    var shelves = responses.map(function (result, index) {
+                        return {
+                            id: resources[index].id || resources[index].objectId || 'resource-' + index,
+                            title: resources[index].type || section.title,
+                            kind: 'rutube-resource',
+                            items: result.page ? result.page.items : [],
+                            nextPage: result.page ? result.page.nextPage : '',
+                            hasMore: result.page ? result.page.hasMore : false
+                        };
+                    });
+                    var first = responses[0] || {};
+                    return {
+                        response: {
+                            page: {
+                                id: section.id,
+                                title: section.title,
+                                layout: 'pages',
+                                shelves: shelves,
+                                items: [],
+                                nextPage: first.page && first.page.nextPage || '',
+                                hasMore: shelves.some(function (shelf) { return shelf.hasMore; })
+                            }
+                        },
+                        page: null
+                    };
+                }).then(function (result) {
+                    result.page = contentModel.normalizePage(result.response.page, providerId);
+                    return result;
+                });
             } else {
-                operation = Promise.resolve(engine.catalogue(providerId, sectionId, args)).then(function (response) {
+                var catalogueArgs = Object.assign({}, args);
+                if (providerId === 'vkvideo') {
+                    catalogueArgs.collectionType = sectionId === 'albums' ? 'albums' : 'videos';
+                    catalogueArgs.ownerId = catalogueArgs.ownerId === undefined ? 0 : catalogueArgs.ownerId;
+                }
+                operation = Promise.resolve(engine.catalogue(providerId, sectionId, catalogueArgs)).then(function (response) {
                     return { response: response, page: response.page };
                 });
             }
