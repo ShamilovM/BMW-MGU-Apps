@@ -120,7 +120,17 @@ function createProviderViewModel(providerId, engine, options) {
         state.breadcrumbs.push({
             title: clean(label, 100),
             screen: clean(screen, 40),
-            id: clean(id, 180)
+            id: clean(id, 180),
+            previous: {
+                screen: state.screen,
+                phase: state.phase,
+                page: state.page,
+                selectedItem: state.selectedItem,
+                searchQuery: state.searchQuery,
+                nextPage: state.nextPage,
+                hasMore: state.hasMore,
+                error: state.error
+            }
         });
         if (state.breadcrumbs.length > 12) state.breadcrumbs.shift();
     }
@@ -332,12 +342,21 @@ function createProviderViewModel(providerId, engine, options) {
                 state.page = null;
                 state.selectedItem = null;
                 state.phase = 'ready';
+                state.nextPage = '';
+                state.hasMore = false;
+                state.error = null;
                 emit('back-home');
                 return Promise.resolve(snapshot());
             }
-            state.screen = crumb.screen;
-            state.phase = 'ready';
-            state.error = null;
+            var previous = crumb.previous || {};
+            state.screen = previous.screen || crumb.screen || 'sections';
+            state.phase = previous.phase === 'loading' ? 'ready' : (previous.phase || 'ready');
+            state.page = previous.page || null;
+            state.selectedItem = previous.selectedItem || null;
+            state.searchQuery = previous.searchQuery || '';
+            state.nextPage = previous.nextPage || '';
+            state.hasMore = !!previous.hasMore;
+            state.error = previous.error || null;
             emit('back');
             return Promise.resolve(snapshot());
         },
