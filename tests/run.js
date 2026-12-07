@@ -17,6 +17,13 @@ var youtubeData = require('../apps/drivemedia/youtube-data');
 var youtubeAuthModule = require('../apps/drivemedia/youtube-auth');
 var vkVideo = require('../apps/drivemedia/vk-video');
 var providerViewModelModule = require('../apps/drivemedia/provider-view-model');
+var msxRuntimeModule = require('../apps/drivemedia/msx-runtime');
+var msxProviderModule = require('../apps/drivemedia/msx-provider');
+var networkHttp = require('../apps/drivemedia/network-http');
+var secureVaultModule = require('../apps/drivemedia/secure-vault');
+var runtimeConfigModule = require('../apps/drivemedia/runtime-config');
+var providerRuntimeModule = require('../apps/drivemedia/provider-runtime');
+var vkAuthModule = require('../apps/drivemedia/vk-auth');
 var settings = require('../apps/drivemedia/settings');
 var safety = require('../apps/drivemedia/park-gate');
 var vehicleStateModule = require('../apps/drivemedia/vehicle-state');
@@ -56,6 +63,116 @@ function equal(actual, expected, message) {
 function truthy(value, message) {
     if (!value) throw new Error(message || 'Expected a truthy value');
 }
+
+test('runtime config allows only non-secret provider configuration', function () {
+    var value = runtimeConfigModule.normalize({ youtubeApiKey: 'key', youtubeOAuthClientSecret: 'must-not-persist', accessToken: 'secret', youtubeRegionCode: 'nl', vkIdClientId: '123' });
+    equal(value.youtubeApiKey, 'key'); equal(value.youtubeRegionCode, 'NL'); equal(value.vkIdClientId, '123');
+    equal(value.youtubeOAuthClientSecret, undefined); equal(value.accessToken, undefined);
+});
+
+test('HTTPS provider transport rejects HTTP, credentials and unapproved hosts', function () {
+    var rejected = false;
+    try { networkHttp.parseHttpsUrl('http://api.vk.com/method'); } catch (error) { rejected = error.code === 'HTTPS_URL_REJECTED'; }
+    equal(rejected, true); rejected = false;
+    try { networkHttp.parseHttpsUrl('https://user:pass@api.vk.com/method'); } catch (error) { rejected = error.code === 'HTTPS_URL_REJECTED'; }
+    equal(rejected, true); rejected = false;
+    try { networkHttp.parseHttpsUrl('https://evil.example/data', ['api.vk.com']); } catch (error) { rejected = error.code === 'HTTPS_HOST_NOT_ALLOWED'; }
+    equal(rejected, true);
+    equal(networkHttp.parseHttpsUrl('https://api.vk.com/method', ['api.vk.com']).hostname, 'api.vk.com');
+});
+
+test('encrypted credential vault stores ciphertext and rejects tampering', function () {
+    var records = {}; var key = Buffer.alloc(32, 7);
+    var vault = secureVaultModule.createEncryptedVault({
+        keyProvider: { getKey: function () { return Promise.resolve(key); } },
+        storage: { read: function (id) { return records[id] || null; }, write: function (id, value) { records[id] = value; }, remove: function (id) { delete records[id]; } }
+    });
+    return vault.set('youtube', { accessToken: 'sensitive-access-token', refreshToken: 'sensitive-refresh-token' }).then(function () {
+        truthy(records.youtube);
+        equal(JSON.stringify(records.youtube).indexOf('sensitive-access-token'), -1);
+        return vault.get('youtube');
+    }).then(function (record) {
+        equal(record.accessToken, 'sensitive-access-token');
+        records.youtube.ciphertext = Buffer.from('tampered').toString('base64');
+        return vault.get('youtube').then(function () { throw new Error('Expected authenticated decryption failure'); }, function (error) { equal(error.code, 'VAULT_DECRYPT_FAILED'); });
+    });
+});
+
+test('encrypted credential vault fails closed without a platform key provider', function () {
+    var vault = secureVaultModule.createEncryptedVault({ storage: { read: function () {}, write: function () {}, remove: function () {} } });
+    return vault.get('youtube').then(function () { throw new Error('Expected secure keystore requirement'); }, function (error) { equal(error.code, 'SECURE_KEYSTORE_UNAVAILABLE'); });
+});
+
+test('MSX native runtime loads portal JSON and follows nested content without browser', function () {
+    var calls = [];
+    var http = { getJson: function (url) {
+        calls.push(url);
+        if (url === 'https://portal.example/start.json') return Promise.resolve({ menu: [{ id: 'movies', title: 'Фильмы', action: 'content:https://portal.example/movies.json' }] });
+        if (url === 'https://portal.example/movies.json') return Promise.resolve({ headline: 'Фильмы', pages: [{ title: 'Каталог', items: [{ id: 'film-1', title: 'Фильм один', action: 'video:https://cdn.example/film.mp4' }] }] });
+        return Promise.reject(new Error('Unexpected portal URL'));
+    } };
+    var adapter = msxProviderModule.createMsxProviderAdapter({
+        providerId: 'msx', startParameter: 'https://portal.example/start.json',
+        runtimeOptions: { http: http, allowedHosts: ['portal.example', 'cdn.example'] }
+    });
+    return adapter.sections().then(function (result) {
+        equal(result.sections.length, 1); equal(result.sections[0].title, 'Фильмы');
+        return adapter.catalogue({ sectionId: 'movies' });
+    }).then(function (result) {
+        equal(result.page.items.length, 1); equal(result.page.items[0].title, 'Фильм один');
+        return adapter.details({ id: 'film-1' });
+    }).then(function (details) {
+        equal(details.playable, true);
+        return adapter.resolve({ id: 'film-1' });
+    }).then(function (descriptor) {
+        equal(descriptor.playable, true); equal(descriptor.providerId, 'msx');
+        equal(descriptor.url, 'https://cdn.example/film.mp4');
+        equal(calls.length, 2);
+    });
+});
+
+test('MSX runtime refuses arbitrary plugin execution without a native bridge', function () {
+    var runtime = msxRuntimeModule.createMsxRuntime({});
+    var item = { id: 'plug', title: 'Plugin', data: null, action: { type: 'player-plugin', supported: false, pluginUrl: 'https://portal.example/plugin.js' } };
+    return runtime.navigate(item).then(function () { throw new Error('Expected unavailable plugin bridge'); }, function (error) { equal(error.code, 'MSX_PLUGIN_UNAVAILABLE'); });
+});
+
+test('provider runtime composes service adapters but never fabricates authentication or playback', function () {
+    var runtime = providerRuntimeModule.createProviderRuntime({
+        http: { getJson: function () { return Promise.resolve({ items: [] }); }, postForm: function () { return Promise.resolve({}); } },
+        regionCode: '', language: 'ru'
+    });
+    equal(Object.keys(runtime.adapters).length, 5);
+    return runtime.engine.playback('youtube', 'abc').then(function (result) {
+        equal(result.mode, 'unavailable');
+        return runtime.engine.authenticate('youtube', {});
+    }).then(function () {
+        throw new Error('Expected account manager to require secure storage');
+    }, function (error) { equal(error.code, 'SECURE_STORAGE_UNAVAILABLE'); });
+});
+
+test('VK ID OAuth authorization checks state and PKCE before exchanging tokens', function () {
+    var requests = []; var auth = vkAuthModule.createVkIdAuth({
+        clientId: 'vk-client', redirectUri: 'https://auth.example/vk',
+        http: { postForm: function (url, body) {
+            requests.push({ url: url, body: body });
+            return Promise.resolve({ access_token: 'vk-access-secret', refresh_token: 'vk-refresh-secret', user_id: 12345, expires_in: 3600, first_name: 'Test' });
+        } }
+    });
+    return auth.startAuth().then(function (challenge) {
+        equal(challenge.mode, 'authorization-code');
+        truthy(challenge.privateData.codeVerifier);
+        return auth.completeAuth({ flowId: challenge.flowId, code: 'auth-code', state: 'wrong', deviceId: 'device-id', privateData: challenge.privateData })
+            .then(function () { throw new Error('Expected state validation'); }, function (error) { equal(error.code, 'VK_OAUTH_STATE_MISMATCH'); })
+            .then(function () { return auth.completeAuth({ flowId: challenge.flowId, code: 'auth-code', state: challenge.state, deviceId: 'device-id', privateData: challenge.privateData }); });
+    }).then(function (result) {
+        equal(result.state, 'authorized'); equal(result.credentials.userId, '12345');
+        truthy(requests[0].url.indexOf('/oauth2/auth') >= 0);
+        truthy(requests[0].body.indexOf('code_verifier=') >= 0);
+        equal(requests[0].body.indexOf('vk-access-secret'), -1);
+    });
+});
+
 
 test('platform compatibility is selected by HMI family rather than vehicle model', function () {
     var id7 = platformProfile.detectPlatform({ hmiId: 'ID7', capabilities: { nativeHmi: true, network: true, audioOutput: true, videoSurface: true, videoDecoder: true } });
