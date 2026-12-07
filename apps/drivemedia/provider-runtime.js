@@ -39,6 +39,7 @@ function createProviderRuntime(options) {
             'rutube.ru',
             '.rutube.ru',
             'api.vk.com',
+            'm.zona.ms',
             'msx.zona.ms',
             '.zona.ms',
             'msx.benzac.de'
@@ -157,7 +158,7 @@ function createProviderRuntime(options) {
             portalBootstrap: options.zonaPortalBootstrap || options.msxPortalBootstrap,
             pluginBridges: options.zonaPluginBridges || options.msxPluginBridges,
             resolvers: options.zonaResolvers || options.msxResolvers,
-            allowedHosts: options.zonaAllowedHosts || options.msxAllowedHosts
+            allowedHosts: options.zonaAllowedHosts || options.msxAllowedHosts || ['m.zona.ms', 'msx.zona.ms', '.zona.ms']
         }
     });
 
