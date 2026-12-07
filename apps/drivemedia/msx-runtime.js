@@ -87,8 +87,9 @@ function createMsxRuntime(options) {
 
     function setRootHost(address) {
         var parsed = new (require('url').URL)(address);
-        rootHost = parsed.hostname.toLowerCase();
-        if (allowedHosts.indexOf(rootHost) < 0) allowedHosts.push(rootHost);
+        var host = parsed.hostname.toLowerCase();
+        if (!rootHost) rootHost = host;
+        if (allowedHosts.indexOf(host) < 0) allowedHosts.push(host);
     }
 
     function resolveStartParameter(parameter, redirects) {
@@ -110,10 +111,13 @@ function createMsxRuntime(options) {
         if (value.indexOf('menu:') === 0 || value.indexOf('content:') === 0) {
             var targetUrl = msxJson.safeHttpsUrl(value.slice(value.indexOf(':') + 1));
             if (!targetUrl) return Promise.reject(runtimeError('MSX_START_URL_INVALID', 'MSX Start Parameter URL must use HTTPS.'));
+            setRootHost(targetUrl);
             return openUrl(targetUrl, false);
         }
         if (value.indexOf('https://') === 0) {
-            var startUrl = trustedUrl(value);
+            var startUrl = msxJson.safeHttpsUrl(value);
+            if (!startUrl) return Promise.reject(runtimeError('MSX_START_URL_INVALID', 'MSX Start Parameter URL must use HTTPS.'));
+            setRootHost(startUrl);
             return fetchJson(startUrl).then(function (root) {
                 if (root && typeof root.parameter === 'string') {
                     return resolveStartParameter(root.parameter, redirects + 1);
