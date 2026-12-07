@@ -60,6 +60,24 @@ function mapVideo(item) {
     };
 }
 
+function extractEmbedUrl(html) {
+    var source = clean(html, 12000).replace(/&amp;/g, '&').replace(/&#x2F;/gi, '/').replace(/\\\\\\\//g, '/');
+    var match = /<iframe[^>]+src=[\"']([^\"']+)[\"']/i.exec(source);
+    if (!match) throw vkError('VK_OEMBED_INVALID', 'VK oEmbed response contains no iframe player source.');
+    var value = match[1];
+    try {
+        var parsed = new (require('url').URL)(value);
+        var host = parsed.hostname.toLowerCase();
+        if (parsed.protocol !== 'https:' || ['vk.com', 'vkvideo.ru'].indexOf(host) < 0 || parsed.pathname !== '/video_ext.php') {
+            throw new Error('unapproved player URL');
+        }
+        if (!parsed.searchParams.get('oid') || !parsed.searchParams.get('id')) throw new Error('missing video identity');
+        return parsed.toString();
+    } catch (error) {
+        throw vkError('VK_OEMBED_PLAYER_REJECTED', 'VK returned an unapproved or malformed player URL.');
+    }
+}
+
 function createVkVideoAdapter(options) {
     options = options || {};
     var http = options.http;
@@ -276,12 +294,29 @@ function createVkVideoAdapter(options) {
             });
         },
 
-        playback: function () {
-            return Promise.resolve({
-                mode: 'unavailable',
-                authorized: false,
-                reason: 'VK_PROVIDER_PLAYER_NOT_CONNECTED',
-                message: 'VK catalogues are available only with an authorized API route; native playback integration remains a separate provider qualification.'
+        playback: function (args) {
+            args = args || {};
+            var id = clean(args.id, 180);
+            var match = /^(-?\\d+)_([0-9]+)$/.exec(id);
+            if (!match) return Promise.reject(vkError('VK_VIDEO_ID_INVALID', 'VK video identity is invalid.'));
+            var videoUrl = 'https://vk.com/video' + match[1] + '_' + match[2];
+            return call('video.getOembed', {
+                url: videoUrl,
+                maxwidth: 1280,
+                maxheight: 720
+            }, true).then(function (response) {
+                var html = response && response.html;
+                if (!html) throw vkError('VK_OEMBED_EMPTY', 'VK did not return an embedded player for this video.');
+                return {
+                    mode: 'provider-owned-player',
+                    providerId: 'vkvideo',
+                    authorized: true,
+                    playerUrl: extractEmbedUrl(html),
+                    requiresProviderPlayer: true,
+                    preserveProviderAdvertising: true,
+                    integration: 'vk-video-getOembed',
+                    title: clean(response.title, 180)
+                };
             });
         }
     };
@@ -290,5 +325,6 @@ function createVkVideoAdapter(options) {
 module.exports = {
     createVkVideoAdapter: createVkVideoAdapter,
     mapVideo: mapVideo,
-    mapPhoto: mapPhoto
+    mapPhoto: mapPhoto,
+    extractEmbedUrl: extractEmbedUrl
 };
