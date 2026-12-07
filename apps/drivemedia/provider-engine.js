@@ -258,6 +258,49 @@ function createProviderEngine(adapters, options) {
             });
         },
 
+        playback: function (providerId, itemId, preferences) {
+            var id = cleanString(itemId, 180);
+            if (!id) return Promise.reject(providerError('INVALID_ITEM_ID', 'Не указан идентификатор материала.'));
+            return invoke(providerId, 'playback', {
+                id: id,
+                preferences: preferences || {},
+                noPersist: true
+            }).then(function (result) {
+                if (!result || typeof result !== 'object') {
+                    throw providerError('INVALID_PLAYBACK_RESPONSE', 'Провайдер вернул некорректный режим воспроизведения.');
+                }
+                var mode = cleanString(result.mode, 48);
+                if (mode === 'provider-owned-player') {
+                    var playerUrl = normalizeHttpsUrl(result.playerUrl);
+                    if (!playerUrl) throw providerError('INVALID_PLAYER_URL', 'Официальный адрес плеера не прошёл проверку HTTPS.');
+                    return {
+                        mode: mode,
+                        providerId: providerId,
+                        playerUrl: playerUrl,
+                        requiresProviderPlayer: true,
+                        preserveProviderAdvertising: result.preserveProviderAdvertising === true,
+                        authorized: result.authorized === true
+                    };
+                }
+                if (mode === 'unavailable') {
+                    return {
+                        mode: mode,
+                        providerId: providerId,
+                        authorized: false,
+                        reason: cleanString(result.reason, 100),
+                        message: cleanString(result.message, 240)
+                    };
+                }
+                if (result.playable === true) {
+                    return {
+                        mode: 'shared-media-pipeline',
+                        descriptor: normalizePlayable(result, providerId)
+                    };
+                }
+                throw providerError('UNSUPPORTED_PLAYBACK_MODE', 'Провайдер вернул неподдерживаемый режим плеера.');
+            });
+        },
+
         resolve: function (providerId, itemId, preferences) {
             var id = cleanString(itemId, 180);
             if (!id) return Promise.reject(providerError('INVALID_ITEM_ID', 'Не указан идентификатор материала.'));
