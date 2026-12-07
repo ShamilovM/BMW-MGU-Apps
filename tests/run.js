@@ -549,6 +549,16 @@ test('provider player surface opens inside DriveMedia without browser controls o
         });
 });
 
+test('provider player surface blocks YouTube when native viewport is too small or unknown', function () {
+    var small = providerPlayerSurfaceModule.createProviderPlayerSurface({
+        getViewport: function () { return { width: 180, height: 180 }; },
+        open: function () { throw new Error('Must not open a too-small YouTube surface.'); }
+    });
+    return small.open('youtube', 'https://www.youtube.com/embed/dQw4w9WgXcQ', {}).then(function () {
+        throw new Error('Expected player viewport validation failure');
+    }, function (error) { equal(error.code, 'YOUTUBE_PLAYER_VIEWPORT_TOO_SMALL'); });
+});
+
 test('VK Video extracts only the official oEmbed iframe returned by video.getOembed', function () {
     var valid = '<iframe src="https://vkvideo.ru/video_ext.php?oid=-5&amp;id=8&amp;hash=abc123" width="640"></iframe>' ;
     var url = vkVideo.extractEmbedUrl(valid);
