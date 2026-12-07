@@ -8,6 +8,7 @@
  */
 
 var providers = require('./providers');
+var contentModel = require('./content-model');
 var Url = require('url').URL;
 
 function providerError(code, message) {
@@ -138,6 +139,45 @@ function createProviderEngine(adapters, options) {
         });
     }
 
+    function page(providerId, operation, args) {
+        return invoke(providerId, operation, args).then(function (response) {
+            var raw = response && response.page ? response.page : response;
+            var normalized = contentModel.normalizePage(raw, providerId);
+            if (!normalized) {
+                throw providerError('INVALID_PROVIDER_RESPONSE', 'Провайдер вернул некорректную страницу каталога.');
+            }
+            return {
+                providerId: providerId,
+                page: normalized,
+                account: response && response.account ? response.account : null,
+                fetchedAt: Date.now()
+            };
+        });
+    }
+
+    function sectionList(providerId, operation, args) {
+        return invoke(providerId, operation, args).then(function (response) {
+            var sections = Array.isArray(response) ? response : (response && response.sections);
+            if (!Array.isArray(sections)) {
+                throw providerError('INVALID_PROVIDER_RESPONSE', 'Провайдер вернул некорректную структуру разделов.');
+            }
+            return {
+                providerId: providerId,
+                sections: sections.map(function (section, index) {
+                    return {
+                        id: cleanString(section && section.id || 'section-' + index, 120),
+                        title: cleanString(section && (section.title || section.name), 180),
+                        kind: cleanString(section && section.kind || 'catalogue', 40),
+                        badge: cleanString(section && section.badge, 32),
+                        requiresSignIn: !!(section && section.requiresSignIn),
+                        childrenAvailable: !!(section && section.childrenAvailable)
+                    };
+                }).filter(function (section) { return !!section.title; }),
+                fetchedAt: Date.now()
+            };
+        });
+    }
+
     return {
         providers: providers.listProviders(),
 
@@ -159,6 +199,29 @@ function createProviderEngine(adapters, options) {
 
         home: function (providerId, args) {
             return listItems(providerId, 'home', args);
+        },
+
+        sections: function (providerId, args) {
+            return sectionList(providerId, 'sections', args);
+        },
+
+        catalogue: function (providerId, sectionId, args) {
+            return page(providerId, 'catalogue', Object.assign({}, args || {}, { sectionId: cleanString(sectionId, 120) }));
+        },
+
+        collection: function (providerId, collectionId, collectionType, args) {
+            return page(providerId, 'collection', Object.assign({}, args || {}, {
+                collectionId: cleanString(collectionId, 180),
+                collectionType: cleanString(collectionType, 40)
+            }));
+        },
+
+        accountPage: function (providerId, area, args) {
+            return page(providerId, 'accountPage', Object.assign({}, args || {}, { area: cleanString(area, 80) }));
+        },
+
+        related: function (providerId, itemId, args) {
+            return page(providerId, 'related', Object.assign({}, args || {}, { itemId: cleanString(itemId, 180) }));
         },
 
         search: function (providerId, query, args) {
