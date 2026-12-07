@@ -152,7 +152,7 @@ function createYouTubeDataAdapter(options) {
         sections: function () {
             return Promise.resolve(accessToken()).then(function (token) {
                 var sections = [
-                    { id: 'home', title: 'Главная', kind: 'feed' },
+                    { id: 'home', title: 'Популярное', kind: 'feed' },
                     { id: 'popular', title: 'В тренде', kind: 'feed' },
                     { id: 'search', title: 'Поиск', kind: 'search' }
                 ];
@@ -252,7 +252,7 @@ function createYouTubeDataAdapter(options) {
 
         accountPage: function (args) {
             var area = clean(args && args.area, 40);
-            if (area === 'subscriptions') {
+            if (area === 'subscriptions' || area === 'channels') {
                 return request('subscriptions', {
                     mine: true, order: 'alphabetical', part: 'snippet,contentDetails',
                     pageToken: clean(args && args.pageToken, 300) || undefined
