@@ -191,6 +191,26 @@ function createVkVideoAdapter(options) {
             });
         },
 
+        collection: function (args) {
+            args = args || {};
+            var type = clean(args.collectionType, 32);
+            var id = clean(args.collectionId, 120);
+            if (type !== 'album') {
+                return Promise.reject(vkError('VK_COLLECTION_UNSUPPORTED', 'Only VK video albums are currently exposed as collections.'));
+            }
+            var match = /^(-?\\d+):([0-9]+)$/.exec(id);
+            if (!match) {
+                return Promise.reject(vkError('VK_ALBUM_ID_INVALID', 'VK album identity is invalid.'));
+            }
+            return this.catalogue({
+                collectionType: 'videos',
+                ownerId: Number(match[1]),
+                albumId: Number(match[2]),
+                pageToken: args.pageToken,
+                title: 'Видео альбома'
+            });
+        },
+
         details: function (args) {
             args = args || {};
             var ownerId = Number(args.ownerId);
