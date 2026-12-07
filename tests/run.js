@@ -92,7 +92,7 @@ test('every literal UI component referenced by DriveMedia exists in the HMI mani
         screen.items.forEach(function (item) { components[item[1]] = true; });
     });
     var missing = [];
-    var pattern = /ui\\.(?:onClick|text|visible|enabled|cells)\\('([^']+)'/g;
+    var pattern = /ui\.(?:onClick|text|visible|enabled|cells)\('([^']+)'/g;
     var match;
     while ((match = pattern.exec(source)) !== null) {
         var name = match[1];
