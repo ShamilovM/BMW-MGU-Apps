@@ -269,7 +269,7 @@
         [
           "text3",
           "AUTH_TITLE",
-          "Авторизация"
+          "Authorization"
         ],
         [
           "text3",
@@ -277,24 +277,36 @@
           ""
         ],
         [
+          "tworow",
+          "AUTH_CODE_INPUT",
+          "Enter authorization code",
+          ""
+        ],
+        [
+          "tworow",
+          "AUTH_DEVICE_INPUT",
+          "Enter device id (VK ID)",
+          ""
+        ],
+        [
           "button",
           "AUTH_OPEN",
-          "Открыть ссылку / продолжить"
+          "Show / open authorization link"
         ],
         [
           "button",
           "AUTH_CHECK",
-          "Проверить авторизацию"
+          "Check / complete sign-in"
         ],
         [
           "button",
           "AUTH_SIGNOUT",
-          "Выйти"
+          "Sign out"
         ],
         [
           "button",
           "AUTH_BACK",
-          "Назад"
+          "Back"
         ]
       ]
     },
@@ -306,22 +318,124 @@
         [
           "text3",
           "SEARCH_TITLE",
-          "Поиск"
+          "Search"
         ],
         [
           "text3",
           "SEARCH_BODY",
-          "Введите запрос с помощью клавиатуры совместимого HMI."
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_1",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_2",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_3",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_4",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_5",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_6",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_7",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_8",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_9",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_10",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_11",
+          "",
+          ""
+        ],
+        [
+          "tworow",
+          "SEARCH_KEY_12",
+          "",
+          ""
+        ],
+        [
+          "button",
+          "SEARCH_PREV",
+          "Previous keys"
+        ],
+        [
+          "button",
+          "SEARCH_NEXT",
+          "Next keys"
+        ],
+        [
+          "button",
+          "SEARCH_LANG",
+          "RU / EN"
+        ],
+        [
+          "button",
+          "SEARCH_SPACE",
+          "Space"
+        ],
+        [
+          "button",
+          "SEARCH_BACKSPACE",
+          "Backspace"
+        ],
+        [
+          "button",
+          "SEARCH_CLEAR",
+          "Clear"
         ],
         [
           "button",
           "SEARCH_RUN",
-          "Найти"
+          "Search / complete"
         ],
         [
           "button",
           "SEARCH_BACK",
-          "Назад"
+          "Back"
         ]
       ]
     },
