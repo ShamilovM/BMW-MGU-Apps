@@ -685,7 +685,6 @@ mgu.run({
         });
 
         ui.onClick('BTN_SETTINGS', function () { return ui.open('SETTINGS'); });
-        ui.onClick('BTN_BACK', function () { return ui.open('MAIN'); });
 
         if (ctx.app && typeof ctx.app.on === 'function') {
             ctx.app.on('shutdown', function () {
