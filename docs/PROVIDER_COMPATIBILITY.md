@@ -9,9 +9,9 @@
 
 DriveMedia is not a featureless five-link launcher. Each tile opens a service-specific experience with that service's real catalogue concepts, account state, navigation, metadata, playback behavior and supported controls.
 
-The platform is vehicle-model agnostic. At runtime it selects an HMI resource profile and probes available capabilities: native HMI/input, internet, audio route, video surface/decoder, vehicle state, secure storage and USB protocols. The 2022 G20 is one test bench only. The first target profile is ID7 because RideTube documents an ID7/MGU app deployment; ID8 is recognized by the profile model but DriveMedia's own ID8 HMI resource set is not yet qualified. Never mark an HMI as supported solely because MGU Store can install some other app on it.
+The platform is vehicle-model agnostic: no vehicle model, VIN, market or firmware version is hard-coded into provider logic. At runtime it resolves an HMI/resource profile and probes native HMI/input, internet, audio route, video surface/decoder, vehicle-state signals, secure storage and USB protocols. ID7 is the reference profile because RideTube documents an ID7/MGU deployment. ID8 and other HMI families can use the same domain/provider core when a matching RHMI resource profile is supplied and qualified. An installable app runtime alone does not prove that a particular renderer, audio route or decoder is compatible.
 
-## 2. Service capability overview
+## 2. Service capability overview\n\nProvider capability is reported from the actual adapter operations available at runtime. A loaded adapter does not mean that login, catalogue access, playback or target-HMI output has been verified. Unsupported controls are hidden rather than simulated.
 
 | Service | Native DriveMedia experience | Account model | Content discovery | Playback route | Current boundary |
 |---|---|---|---|---|---|
