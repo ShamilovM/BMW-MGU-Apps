@@ -66,6 +66,9 @@ function createProviderPlayerSurface(adapter) {
             var url = validatePlayerUrl(providerId, playerUrl);
             var open = requireAdapter('open');
             var stop = adapter && typeof adapter.stop === 'function' ? adapter.stop.bind(adapter) : null;
+            var viewportPromise = providerId === 'youtube'
+                ? Promise.resolve().then(function () { return requireAdapter('getViewport')(); })
+                : Promise.resolve(null);
             var config = {
                 providerId: providerId,
                 playerUrl: url,
@@ -82,7 +85,17 @@ function createProviderPlayerSurface(adapter) {
                 recommendedViewport: { width: 480, height: 270 }
             };
             var close = stop ? Promise.resolve().then(function () { return stop(); }) : Promise.resolve();
-            return close.then(function () { return open(config); }).then(function (result) {
+            return close.then(function () { return viewportPromise; }).then(function (viewport) {
+                if (providerId === 'youtube') {
+                    var width = viewport && Number(viewport.width);
+                    var height = viewport && Number(viewport.height);
+                    if (!Number.isFinite(width) || !Number.isFinite(height) || width < 200 || height < 200) {
+                        throw playerError('YOUTUBE_PLAYER_VIEWPORT_TOO_SMALL', 'The native YouTube player surface must be at least 200 × 200 CSS pixels.');
+                    }
+                    config.viewport = { width: width, height: height };
+                }
+                return open(config);
+            }).then(function (result) {
                 current = { providerId: providerId, playerUrl: url, metadata: config };
                 paused = false;
                 return Object.assign({ active: true, providerId: providerId }, result || {});
