@@ -23,9 +23,10 @@ function clean(value, maxLength) {
 
 function msxItemToProvider(item) {
     var action = item && item.action || {};
-    var type = action.type === 'audio' || action.type === 'audio-resolve' ? 'audio' :
-        (action.type === 'video' || action.type === 'video-resolve' || action.type === 'player-plugin' ? 'video' :
-            (action.type.indexOf('content') === 0 || action.type.indexOf('menu') === 0 ? 'collection' : 'unknown'));
+    var actionType = clean(action.type, 40);
+    var type = actionType === 'audio' || actionType === 'audio-resolve' ? 'audio' :
+        (actionType === 'video' || actionType === 'video-resolve' || actionType === 'player-plugin' ? 'video' :
+            (actionType.indexOf('content') === 0 || actionType.indexOf('menu') === 0 ? 'collection' : 'unknown'));
     return {
         id: clean(item && item.id, 180),
         type: type,
@@ -33,8 +34,8 @@ function msxItemToProvider(item) {
         subtitle: clean(item && item.description, 160),
         summary: clean(item && item.description, 1200),
         thumbnail: clean(item && item.thumbnail, 2048),
-        playable: action.type === 'video' || action.type === 'audio' || action.type === 'video-resolve' || action.type === 'audio-resolve',
-        childrenAvailable: action.type === 'content' || action.type === 'menu' || action.type === 'content-data' || action.type === 'menu-data',
+        playable: actionType === 'video' || actionType === 'audio' || actionType === 'video-resolve' || actionType === 'audio-resolve',
+        childrenAvailable: actionType === 'content' || actionType === 'menu' || actionType === 'content-data' || actionType === 'menu-data',
         serviceData: { msxItem: item }
     };
 }
