@@ -26,25 +26,35 @@ function cleanString(value, maxLength) {
 }
 
 function normalizeItem(item, providerId) {
-    if (!item || typeof item !== 'object') return null;
-    var id = cleanString(item.id, 180);
-    var title = cleanString(item.title, 180);
-    if (!id || !title) return null;
+    var normalized = contentModel.normalizeItem(item, providerId);
+    if (!normalized) return null;
     return {
-        id: id,
+        id: normalized.id,
         providerId: providerId,
-        title: title,
-        subtitle: cleanString(item.subtitle || item.channel || item.author, 120),
-        description: cleanString(item.description, 600),
-        thumbnail: normalizeHttpsUrl(item.thumbnail || item.thumbnailUrl),
-        durationSeconds: Number.isFinite(item.durationSeconds) && item.durationSeconds >= 0
-            ? item.durationSeconds : null,
-        publishedAt: cleanString(item.publishedAt, 40),
-        kind: item.kind === 'playlist' || item.kind === 'channel' || item.kind === 'folder'
-            ? item.kind : 'video',
-        progressSeconds: Number.isFinite(item.progressSeconds) && item.progressSeconds >= 0
-            ? item.progressSeconds : 0,
-        raw: item.raw && typeof item.raw === 'object' ? item.raw : null
+        type: normalized.type,
+        title: normalized.title,
+        subtitle: normalized.subtitle,
+        description: normalized.summary,
+        summary: normalized.summary,
+        thumbnail: normalized.artwork.landscape || normalized.artwork.poster,
+        artwork: normalized.artwork,
+        durationSeconds: normalized.durationSeconds,
+        publishedAt: normalized.publishedAt,
+        kind: normalized.type,
+        progressSeconds: normalized.progressSeconds === null ? 0 : normalized.progressSeconds,
+        ageRating: normalized.ageRating,
+        genres: normalized.genres,
+        badges: normalized.badges,
+        year: normalized.year,
+        seasonNumber: normalized.seasonNumber,
+        episodeNumber: normalized.episodeNumber,
+        views: normalized.views,
+        isLive: normalized.isLive,
+        isExplicit: normalized.isExplicit,
+        requiresSignIn: normalized.requiresSignIn,
+        playable: normalized.playable,
+        childrenAvailable: normalized.childrenAvailable,
+        serviceData: normalized.serviceData
     };
 }
 
