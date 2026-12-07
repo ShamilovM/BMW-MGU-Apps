@@ -2,9 +2,11 @@
 var providers = require('../../apps/drivemedia/providers');
 var experiences = require('../../apps/drivemedia/provider-experience');
 var platform = require('../../apps/drivemedia/platform-profile');
+var runtime = require('./model-runtime');
 function createPreviewConfig() {
   return {
     source: 'native-drive-media-models',
+    mode: runtime.getMode(),
     providers: providers.listProviders().map(function (provider) {
       var experience = experiences.getExperience(provider.id);
       return {
