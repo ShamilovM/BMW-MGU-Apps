@@ -1,8 +1,8 @@
 # DriveMedia — Native Multi-Provider Media Client
 
-**Specification revision:** 3.0 — 2026-12-07  
-**Target vehicle:** BMW G20 330i xDrive, model year 2022, USA  
-**Head unit:** BMW MGU / iDrive 7  
+**Specification revision:** 4.0 — 2026-12-07  
+**Product target:** BMW vehicles with a head unit that supports the MGU Store / OAP application runtime  
+**Initial HMI profile:** MGU ID7; additional HMI families are selected by platform capability profiles, not by vehicle model/year/VIN  
 **Product reference:** RideTube native YouTube client, extended to five provider modules
 
 ## 1. Product decision
@@ -17,18 +17,18 @@ The user opens DriveMedia and sees five native service tiles:
 4. Media Station X
 5. ZONA
 
-Selecting a tile opens that provider's native DriveMedia section: its home/catalogue, search, categories, collections, content details and account features where the provider allows them. Content is shown in DriveMedia's own UI and played by one common media pipeline.
+Selecting a tile opens a service-specific DriveMedia experience: its actual home/catalogue, search, categories, collections, content details, profile and account shelves. The common shell and playback session unify the experience; the playback backend is selected per provider and may use a provider-owned player surface when its integration terms require it.
 
 DriveMedia supplies:
 - native OAP/RHMI/canvas UI styled for MGU and controlled by iDrive;
 - provider adapters for catalogue/search/details/account/resolution;
 - a common catalogue-item model and common playback controls;
-- one playback service/daemon with a shared player pipeline;
+- one playback service/daemon with a shared playback session/controller and provider-qualified playback backends;
 - a local media library, including USB sources when authorized access exists;
 - history, favorites, continue watching and preferences;
 - a fail-closed parked-only display-safety gate.
 
-No provider is opened as a full website, and there is no address bar, browser tab strip, generic webview or separate browser application.
+DriveMedia never becomes a generic browser: no address bar, tabs or provider website as the navigation shell. A dedicated provider-owned playback component is allowed only where required by that provider's official integration model; it remains inside the DriveMedia player screen.
 
 ## 2. RideTube reference architecture
 
@@ -43,7 +43,7 @@ Its current public README and source show:
 - a small, normalized app/service protocol for search, thumbnails, playback state, pause/resume/seek, quality and service health;
 - a car-side fetch/cache lifecycle with bounded buffering and playback progress.
 
-RideTube is documented as tested on one BMW X5 G05 MGU / ID7 firmware configuration, not the target G20. Its dependencies and integration details are therefore a **technical reference**, not proof of G20 compatibility.
+RideTube is documented as tested on one BMW X5 G05 MGU / ID7 firmware configuration. This supports an ID7 reference profile, not a blanket claim for every BMW model or every HMI family. Vehicle compatibility follows the installed app runtime, HMI resource set and probed playback capabilities.
 
 The RideTube repository is GPL-3.0-or-later. If DriveMedia copies or adapts its code, the derivative must comply with GPL-3.0-or-later and preserve the required source/notices. The current DriveMedia work uses the architectural pattern as a reference and does not copy RideTube source files. A separate license decision and code-level review are required before porting any code.
 
