@@ -1,27 +1,47 @@
-# DriveMedia Browser & Native Preview
+# DriveMedia Browser Preview
 
-This is a development-only browser harness. It is not part of the native MGU/OAP application bundle and does not embed a browser in the vehicle.
+Development-only browser harness. It is not part of the native MGU/OAP bundle and does not embed a browser in the vehicle.
 
 ## Run on Windows
 
-From the repository root:
-
 ```powershell
-npm run preview
+npm.cmd run preview:check
+npm.cmd run preview
 ```
 
-Open http://localhost:4173
+Open http://localhost:4173. Keep the terminal open while testing.
 
 Node.js 18+ is required. No third-party npm dependencies are used.
 
-## Modes
+## UI
 
-- **Browser Preview** — responsive desktop/mobile layout for rapid UI iteration.
-- **Native Preview** — MGU-style dark screen simulation. ID7 uses a 16:9 viewport; ID8 uses a wider simulated viewport. These are design profiles, not firmware or RHMI emulators.
-- **Vehicle state** — parked, moving, or unavailable. The demo player is only enabled for the parked state and is stopped when the state changes to moving/unknown.
+The launcher opens directly on the five service tiles: YouTube, Rutube, VK Видео, Media Station X and ZONA. Select a service to enter its own sections, catalogue and search view. Use arrow keys, Enter and Escape, or click/tap.
 
-## Explicit limitations
+The browser harness is a UI and provider-model test surface, not an RHMI emulator or in-car compatibility test.
 
-The preview reads provider integration, authentication, catalogue and playback capability metadata directly from the native DriveMedia provider registry and experience models through its local `/api/config` endpoint. The browser harness runs the real `provider-view-model.js` and `provider-engine.js` against isolated mock provider adapters. The visible catalogue cards remain clearly labelled demo data; the model endpoint exercises sections, catalogue pages, search, details, collections, account pages, pagination and back navigation without network access. No provider API, login, OAuth callback, network media stream, codec, BMW audio route, RHMI resource, vehicle signal or native decoder is connected. The preview does not qualify compatibility with any car. Native DriveMedia remains a separate OAP/RHMI application.
+## Demo mode (default)
 
-The preview is intentionally dependency-free and does not load external scripts, fonts, images or media.
+Without environment configuration, the preview uses isolated mock adapters and DEMO catalogue data. It does not contact provider services, authenticate users or play media.
+
+## Live catalogue mode (opt-in)
+
+The preview can use the native provider runtime instead of mock adapters. Set environment variables in the same PowerShell window before starting the server:
+
+```powershell
+$env:DRIVEMEDIA_LIVE_PREVIEW = "1"
+$env:DRIVEMEDIA_YOUTUBE_API_KEY = "YOUR_RESTRICTED_YOUTUBE_DATA_API_KEY"
+$env:DRIVEMEDIA_RUTUBE_SHOWCASE_SLUG = "YOUR_PARTNER_APPROVED_SHOWCASE_SLUG"
+$env:DRIVEMEDIA_REGION_CODE = "RU"
+npm.cmd run preview
+```
+
+Only set a YouTube API key restricted to the YouTube Data API v3 and to the appropriate development environment. Never commit keys, tokens, client secrets or .env files. Do not paste credentials into chat.
+
+Live-mode coverage and prerequisites:
+
+- YouTube: public catalogue and search use the official YouTube Data API v3 and require a Google Cloud API key with the API enabled. Private account data needs the official TV/limited-input OAuth client and the production secure-vault/callback integration. The Data API does not provide raw media streams; playback is not enabled by this catalogue connection.
+- RUTUBE: live showcase tabs and cards require a valid partner-approved Showcase slug. This does not grant consumer login or a native playback entitlement; those require a provider-approved player/partner integration.
+- VK Видео: the catalogue adapter requires an authorized VK user token and owner identity. The browser preview does not provide the production encrypted vault or registered VK ID callback bridge, so authenticated VK library access is not available merely by enabling live mode.
+- Media Station X / ZONA: the native MSX JSON runtime can load HTTPS Start Objects. ZONA uses the documented m.zona.ms portal start parameter. Portal-specific authentication, actions and media playback remain defined by the portal and are not guaranteed by loading its JSON catalogue.
+
+Live mode is not proof of playback, provider approval, or BMW compatibility. It must not be used to bypass DRM, provider restrictions or the parked-only video safety policy. A real BMW player/audio/video route and secure credential vault still require separate native integration and hardware qualification.
