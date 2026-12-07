@@ -1,5 +1,7 @@
 'use strict';
 
+var fs = require('fs');
+var path = require('path');
 var providers = require('../apps/drivemedia/providers');
 var providerEngineModule = require('../apps/drivemedia/provider-engine');
 var msxJson = require('../apps/drivemedia/msx-json');
@@ -63,6 +65,42 @@ function equal(actual, expected, message) {
 function truthy(value, message) {
     if (!value) throw new Error(message || 'Expected a truthy value');
 }
+
+test('provider view model restores the parent catalogue when navigating back from a collection', function () {
+    var engine = {
+        sections: function () { return Promise.resolve({ sections: [{ id: 'home', title: 'Главная', kind: 'feed' }] }); },
+        home: function () { return Promise.resolve({ items: [{ id: 'pl1', title: 'Playlist', type: 'playlist' }] }); },
+        collection: function () { return Promise.resolve({ page: { id: 'pl1', title: 'Playlist', items: [{ id: 'v1', title: 'Episode', type: 'video' }] } }); }
+    };
+    var model = providerViewModelModule.createProviderViewModel('youtube', engine);
+    return model.loadSections().then(function () { return model.openSection('home'); })
+        .then(function () { return model.openCollection({ id: 'pl1', type: 'playlist', title: 'Playlist' }); })
+        .then(function (collection) {
+            equal(collection.page.items[0].title, 'Episode');
+            return model.back();
+        }).then(function (restored) {
+            equal(restored.screen, 'catalogue');
+            equal(restored.page.items[0].title, 'Playlist');
+        });
+});
+
+test('every literal UI component referenced by DriveMedia exists in the HMI manifest', function () {
+    var source = fs.readFileSync(path.join(__dirname, '../apps/drivemedia/main.js'), 'utf8');
+    var components = {};
+    appManifest.screens.forEach(function (screen) {
+        screen.items.forEach(function (item) { components[item[1]] = true; });
+    });
+    var missing = [];
+    var pattern = /ui\\.(?:onClick|text|visible|enabled|cells)\\('([^']+)'/g;
+    var match;
+    while ((match = pattern.exec(source)) !== null) {
+        var name = match[1];
+        if (name === 'BTN_' || name === 'PROV_SEC_' || name === 'CAT_ITEM_' || name === 'SEARCH_KEY_') continue;
+        if (!components[name]) missing.push(name);
+    }
+    equal(missing.length, 0, 'Unknown HMI components: ' + missing.join(', '));
+});
+
 
 test('runtime config allows only non-secret provider configuration', function () {
     var value = runtimeConfigModule.normalize({ youtubeApiKey: 'key', youtubeOAuthClientSecret: 'must-not-persist', accessToken: 'secret', youtubeRegionCode: 'nl', vkIdClientId: '123' });
