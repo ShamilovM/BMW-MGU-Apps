@@ -98,7 +98,7 @@ function createVkVideoAdapter(options) {
                 id: id || 'vk-page',
                 title: title || 'VK Видео',
                 layout: 'grid',
-                items: (items || []).map(mapVideo).filter(Boolean),
+                items: (items || []).map(function (item) { return item && item.owner_id !== undefined ? mapVideo(item) : item; }).filter(Boolean),
                 nextPage: hasMore ? String(next) : '',
                 hasMore: hasMore
             }
