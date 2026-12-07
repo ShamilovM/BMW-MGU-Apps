@@ -173,6 +173,10 @@ function createProviderViewModel(providerId, engine, options) {
                 operation = Promise.resolve(engine.home(providerId, Object.assign({}, args, { sectionId: sectionId }))).then(function (response) {
                     return { response: response, page: listToPage(response, provider.name + ' · Главная', 'home') };
                 });
+            } else if (section && section.kind === 'account') {
+                operation = Promise.resolve(engine.accountPage(providerId, sectionId, args)).then(function (response) {
+                    return { response: response, page: response.page };
+                });
             } else if (providerId === 'rutube' && section && Array.isArray(section.resources) && section.resources.length) {
                 var resources = section.resources.slice(0, 8);
                 operation = Promise.all(resources.map(function (resource) {
