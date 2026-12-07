@@ -123,7 +123,10 @@ function createMsxProviderAdapter(options) {
                 if (current && current.pages) {
                     var page = current.pages.filter(function (candidate) { return candidate.id === args.sectionId; })[0];
                     if (page) {
-                        var mapped = (page.items || []).map(msxItemToProvider);
+                        var mapped = (page.items || []).map(function (portalItem) {
+                            items[portalItem.id] = portalItem;
+                            return msxItemToProvider(portalItem);
+                        });
                         return Promise.resolve({ page: {
                             id: page.id,
                             title: page.title || currentTitle,
@@ -134,6 +137,16 @@ function createMsxProviderAdapter(options) {
                     }
                 }
                 return Promise.reject(msxError('MSX_MENU_ITEM_NOT_FOUND', 'MSX menu item was not found.'));
+            }
+            var actionType = item.action && item.action.type;
+            if (actionType === 'video' || actionType === 'audio' || actionType === 'video-resolve' || actionType === 'audio-resolve' || actionType === 'player-plugin') {
+                return Promise.resolve({ page: {
+                    id: 'msx-item-' + item.id,
+                    title: item.title,
+                    layout: 'list',
+                    items: [msxItemToProvider(item)],
+                    shelves: []
+                } });
             }
             return runtime.navigate(item).then(function (result) {
                 if (result && result.type === 'playback') {
@@ -157,10 +170,21 @@ function createMsxProviderAdapter(options) {
             });
         },
 
+        collection: function (args) {
+            args = args || {};
+            var id = clean(args.collectionId, 180);
+            var item = items[id];
+            if (!item) return Promise.reject(msxError('MSX_COLLECTION_NOT_FOUND', 'MSX collection is no longer available.'));
+            return runtime.navigate(item).then(function () {
+                return getCurrentPage(item.title);
+            });
+        },
+
         details: function (args) {
             var id = clean(args && args.id, 180);
             var item = items[id];
             if (!item) return Promise.reject(msxError('MSX_ITEM_NOT_FOUND', 'MSX item is no longer available.'));
+            if (item.providerData && item.providerData.serviceData) return Promise.resolve(item.providerData);
             return Promise.resolve(msxItemToProvider(item));
         },
 
