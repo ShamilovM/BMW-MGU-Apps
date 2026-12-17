@@ -140,3 +140,13 @@ test("demo seed is explicitly marked as simulated data", async () => {
   assert.equal(response.json().quality, "simulated");
   assert.equal(response.json().source, "demo");
 });
+
+test("Vehicle DNA endpoint exposes the initial unverified catalog without claiming equipment", async () => {
+  const response = await app.inject({ method: "GET", url: `/api/v1/vehicles/${vehicleId}/features` });
+  assert.equal(response.statusCode, 200);
+  const body = response.json();
+  assert.equal(body.vehicleId, vehicleId);
+  assert.ok(body.features.length >= 5);
+  assert.ok(body.features.every((feature: { status: string }) => feature.status === "unknown"));
+  assert.match(body.note, /не активирует и не кодирует/i);
+});
