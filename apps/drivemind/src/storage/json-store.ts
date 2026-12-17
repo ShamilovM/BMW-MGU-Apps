@@ -139,6 +139,18 @@ export class JsonStore {
     });
   }
 
+  async clearLearningData(vehicleId: string): Promise<void> {
+    await this.enqueueWrite(async () => {
+      this.snapshot.preferenceSignals = this.snapshot.preferenceSignals.filter((item) => item.vehicleId !== vehicleId);
+      const profile = this.snapshot.driverProfiles.find((item) => item.vehicleId === vehicleId);
+      if (profile) {
+        profile.preferences = profile.preferences.filter((item) => item.source === "manual");
+        profile.updatedAt = new Date().toISOString();
+      }
+      await this.persist();
+    });
+  }
+
   private async enqueueWrite(operation: () => Promise<void>): Promise<void> {
     const next = this.writeQueue.then(operation);
     this.writeQueue = next.catch(() => undefined);
