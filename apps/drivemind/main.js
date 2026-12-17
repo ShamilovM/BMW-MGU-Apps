@@ -195,7 +195,12 @@ function renderVehicleDna(ctx) {
         card(cv, p, 64 + col * 502, 318 + row * 80, 468, 66, item[0], item[1], '', p.dim);
     });
     return ctx.ui.image('VEHICLE_DNA_GFX', cv);
-}function renderVehicleCare(ctx) {
+}var cbsState = {
+    enabled: false, available: false, loading: false, error: null,
+    receivedAt: null, serviceItems: [], nextService: null, subscription: null
+};
+
+function renderVehicleCare(ctx) {
     if (cbsState.subscription) cbsState.available = !!cbsState.subscription.available;
     var view = base(ctx, '10 / 11', 'Обслуживание · Vehicle Care', 'Сервисная история и подтверждённые данные BMW CBS.');
     var cv = view.cv, p = view.p;
