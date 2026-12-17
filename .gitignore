@@ -1,0 +1,4 @@
+# Local-only BMW SDK and build outputs
+/oap-sdk/
+/dist/
+/scripts/__pycache__/
