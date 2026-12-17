@@ -8,11 +8,11 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "start": "node dist/server.js",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "tsx --test src/domain/insights.test.ts src/domain/automation.test.ts src/domain/platform-compatibility.test.ts src/storage/json-store.test.ts src/domain/preference-learning.test.ts src/domain/scenario-engine.test.ts"
+    "test": "tsx --test src/domain/insights.test.ts src/domain/automation.test.ts src/domain/platform-compatibility.test.ts src/storage/json-store.test.ts src/domain/preference-learning.test.ts src/domain/scenario-engine.test.ts src/server.integration.test.ts"
   },
   "dependencies": {
     "fastify": "^5.2.1",
