@@ -150,3 +150,33 @@ test("Vehicle DNA endpoint exposes the initial unverified catalog without claimi
   assert.ok(body.features.every((feature: { status: string }) => feature.status === "unknown"));
   assert.match(body.note, /не активирует и не кодирует/i);
 });
+
+test("Comfort DNA templates are available and activation changes preference profile only", async () => {
+  const initial = await app.inject({ method: "GET", url: `/api/v1/vehicles/${vehicleId}/comfort-profiles` });
+  assert.equal(initial.statusCode, 200);
+  assert.equal(initial.json().profiles.length, 6);
+  assert.equal(initial.json().profiles.find((profile: { active: boolean }) => profile.active)?.id, "morning");
+
+  const activated = await app.inject({
+    method: "POST",
+    url: `/api/v1/vehicles/${vehicleId}/comfort-profiles/commute/activate`,
+  });
+  assert.equal(activated.statusCode, 200);
+  assert.equal(activated.json().activeProfileId, "commute");
+  assert.equal(activated.json().executionEnabled, false);
+  assert.match(activated.json().note, /Команды автомобилю не отправлялись/);
+});
+
+test("Comfort DNA rejects client claims of verified vehicle controls", async () => {
+  const profiles = store.listComfortProfiles(vehicleId);
+  profiles[0]!.settings = [{
+    key: "climate.temperature", category: "climate", value: 21, availability: "vehicle_verified",
+  }];
+  const response = await app.inject({
+    method: "PUT",
+    url: `/api/v1/vehicles/${vehicleId}/comfort-profiles`,
+    payload: { profiles },
+  });
+  assert.equal(response.statusCode, 409);
+  assert.equal(response.json().error, "vehicle_capability_unverified");
+});
