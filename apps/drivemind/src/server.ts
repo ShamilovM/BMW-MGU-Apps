@@ -1,17 +1,27 @@
 import Fastify from "fastify";
+import { evaluateVehicleInsights } from "./domain/insights.js";
 import { ObservationBatchSchema } from "./domain/observation.js";
+import { createDemoObservations } from "./demo/generator.js";
 import { defaultVehicle, VehicleSchema } from "./domain/vehicle.js";
+import { JsonStore } from "./storage/json-store.js";
 
 const app = Fastify({ logger: true });
-const observations: unknown[] = [];
+const store = new JsonStore();
 
 app.get("/health", async () => ({
   status: "ok",
   service: "drivemind-api",
-  version: "0.1.0",
+  version: "0.2.0",
 }));
 
-app.get("/api/v1/vehicles", async () => [defaultVehicle]);
+app.get("/api/v1/vehicles", async () => store.listVehicles());
+
+app.get("/api/v1/vehicles/:vehicleId", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  const vehicle = store.getVehicle(vehicleId);
+  if (!vehicle) return reply.code(404).send({ error: "vehicle_not_found" });
+  return vehicle;
+});
 
 app.post("/api/v1/vehicles/validate", async (request, reply) => {
   const parsed = VehicleSchema.safeParse(request.body);
@@ -27,27 +37,70 @@ app.post("/api/v1/observations", async (request, reply) => {
     return reply.code(400).send({ error: "invalid_observations", details: parsed.error.flatten() });
   }
 
-  observations.push(...parsed.data.observations);
+  for (const observation of parsed.data.observations) {
+    if (!store.getVehicle(observation.vehicleId)) {
+      return reply.code(404).send({
+        error: "vehicle_not_found",
+        vehicleId: observation.vehicleId,
+      });
+    }
+  }
+
+  await store.addObservations(parsed.data.observations);
   return reply.code(202).send({
     accepted: parsed.data.observations.length,
-    storage: "volatile-development-store",
-    note: "Development scaffold: observations are held in memory and will be lost on restart.",
+    storage: "local-json",
   });
 });
 
 app.get("/api/v1/vehicles/:vehicleId/observations", async (request, reply) => {
-  const params = request.params as { vehicleId: string };
-  const vehicleObservations = observations.filter(
-    (item) => typeof item === "object" && item !== null &&
-      "vehicleId" in item && item.vehicleId === params.vehicleId,
-  );
-  return reply.send({ vehicleId: params.vehicleId, observations: vehicleObservations });
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) {
+    return reply.code(404).send({ error: "vehicle_not_found" });
+  }
+  return {
+    vehicleId,
+    observations: store.listObservations(vehicleId),
+  };
+});
+
+app.get("/api/v1/vehicles/:vehicleId/insights", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) {
+    return reply.code(404).send({ error: "vehicle_not_found" });
+  }
+  const observations = store.listObservations(vehicleId);
+  return {
+    vehicleId,
+    generatedAt: new Date().toISOString(),
+    insights: evaluateVehicleInsights(observations),
+  };
+});
+
+app.post("/api/v1/demo/seed/:vehicleId", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) {
+    return reply.code(404).send({ error: "vehicle_not_found" });
+  }
+  const demoObservations = createDemoObservations(vehicleId);
+  await store.replaceDemoObservations(vehicleId, demoObservations);
+  return {
+    vehicleId,
+    seeded: demoObservations.length,
+    source: "demo",
+    quality: "simulated",
+    message: "Это синтетические данные для демонстрации, они не получены от автомобиля.",
+  };
 });
 
 const port = Number(process.env.PORT ?? 3100);
 const host = process.env.HOST ?? "127.0.0.1";
 
 try {
+  await store.init();
+  if (!store.getVehicle(defaultVehicle.id)) {
+    app.log.warn("Default BMW profile is not present in the local data file.");
+  }
   await app.listen({ port, host });
 } catch (error) {
   app.log.error(error);
