@@ -70,6 +70,28 @@ test("Vehicle Care stores owner-entered service history without claiming live he
     },
   });
   assert.equal(invalid.statusCode, 400);
+
+  const update = await app.inject({
+    method: "PUT",
+    url: `/api/v1/vehicles/${vehicleId}/care/records/${saved.json().record.id}`,
+    payload: {
+      category: "scheduled_service",
+      title: "Замена масла и фильтра",
+      performedAt: "2026-12-01T10:00:00.000Z",
+      odometerKm: 60000,
+      provider: "Сервис",
+    },
+  });
+  assert.equal(update.statusCode, 200);
+  assert.equal(update.json().record.title, "Замена масла и фильтра");
+  assert.equal(update.json().record.createdAt, saved.json().record.createdAt);
+
+  const removed = await app.inject({
+    method: "DELETE",
+    url: `/api/v1/vehicles/${vehicleId}/care/records/${saved.json().record.id}`,
+  });
+  assert.equal(removed.statusCode, 200);
+  assert.equal(removed.json().deleted, true);
 });
 
 test("Driving Experience exposes an honest empty state until verified trip data exists", async () => {
