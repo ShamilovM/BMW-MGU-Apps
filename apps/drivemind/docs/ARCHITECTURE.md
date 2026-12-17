@@ -1,46 +1,68 @@
 # DriveMind architecture
 
-## Components
+## Product objective
+
+DriveMind is a personalized driver assistant for BMW MGU. It learns stable, non-sensitive preferences from repeated user choices and prepares contextual scenarios. The selected autonomy level is maximum automation, bounded by verified adapter capabilities and safety policy.
+
+## Runtime components
 
 | Component | Responsibility |
 |---|---|
-| Source adapters | Read from demo generator, approved OBD adapter, or manual entry |
-| Ingestion API | Validate and normalize incoming observations |
-| Observation store | Persist timestamped measurements and provenance |
-| Insight engine | Apply deterministic, explainable rules |
-| Query API | Return vehicle status, trends and events |
-| Companion UI | Display information and collect owner preferences |
-| MGU client (future) | Present a compact read-only view on the head unit |
+| Native MGU application | Compact driver-facing UI; separate install from DriveMedia |
+| DriveMind Core API | Profile, preferences, scenario and event endpoints |
+| Driver Profile | Explicit owner settings and inferred preferences |
+| Context Engine | Evaluates time windows, trip context and verified vehicle state |
+| Learning Engine | Converts repeated consistent signals into explainable preferences |
+| Scenario Engine | Selects actions and decides execute / suggest / block |
+| Capability Registry | Records adapter-confirmed operations and their safety constraints |
+| Vehicle Data Adapter | Reads only documented and permissioned signals |
+| Action Adapter | Executes only allowlisted, confirmed comfort/media/navigation operations |
+| Audit Log | Records trigger, evidence, decision, action result and failure |
 
-## Boundaries
+## Decision pipeline
 
-The service does not assume that the MGU application sandbox can read arbitrary CAN signals, access hidden BMW services, or run third-party code with elevated privileges. Every source adapter must document its transport, permissions, supported signals and failure modes.
+1. Receive context and source observations.
+2. Validate source identity, timestamp, freshness, quality and permission.
+3. Match an enabled scenario to the current context.
+4. Resolve scenario values against owner preferences; manual preferences override inferred ones.
+5. Check every action against the capability registry and the automation policy.
+6. Execute only if all required gates pass; otherwise return a suggestion or block reason.
+7. Record the decision and adapter result. Never report success before the adapter confirms it.
 
-Vehicle control and coding are outside MVP scope. Any future write-capable integration requires a separate threat model, safety review and explicit feature design.
+## Preference learning
 
-## Observation lifecycle
+- A single action is not a habit.
+- The initial inference threshold is at least three consistent observations in a rolling seven-day window.
+- Confidence is the proportion of matching observations in that window; the initial minimum is 0.60.
+- Explicit owner preferences always override inferred preferences.
+- The owner can disable learning, edit a preference, or remove learned data.
+- The initial learner uses deterministic rules, not an opaque model.
 
-1. An adapter receives or creates a reading.
-2. The ingestion layer validates metric, unit, timestamp and source.
-3. The service records provenance and quality.
-4. The insight engine evaluates only observations that meet each rule's freshness and quality requirements.
-5. API responses include evidence and a human-readable explanation.
-6. The UI distinguishes live, delayed, estimated, simulated and unavailable values.
+## Automation boundary
 
-## First domain entities
+Maximum automation is not unrestricted vehicle control. The engine requires all of the following before an action can execute:
 
-- Vehicle: owner-defined vehicle profile.
-- Observation: immutable timestamped measurement.
-- VehicleEvent: notable event or user note.
-- ServiceRecord: maintenance item and date/mileage.
-- Insight: derived advisory with evidence and rule version.
-- DriverPreference: explicit user-controlled preference.
+- owner automation setting enabled;
+- scenario enabled and trigger matched;
+- capability explicitly verified by the active adapter;
+- adapter permission for automatic execution;
+- valid and sufficiently fresh context;
+- known motion state where the action requires it;
+- action belongs to the supported comfort/media/navigation allowlist.
 
-## Reliability
+Unknown motion state fails closed for stationary-only actions. Critical vehicle-control and ECU programming operations are out of scope. See [AUTOMATION_POLICY.md](AUTOMATION_POLICY.md).
 
-- Reject malformed payloads.
-- Use UTC ISO 8601 timestamps.
-- Store units explicitly; normalize only through documented conversions.
-- Avoid inferring missing values.
-- Keep ingestion idempotency in mind for adapters that retry.
-- Expose service health separately from vehicle health.
+## Data provenance
+
+Every observation carries source, observed time, unit, quality and adapter identity. Every inferred preference records sample count, confidence and update time. Every automation decision records evidence and a reason. Simulated data never authorizes real-world action.
+
+## Persistence and privacy
+
+Profile and learning data should be stored locally by default, with explicit export and delete controls. Precise route traces are not required for initial habit learning; use coarse labels and time windows where possible. Retention and sync must be owner-configurable.
+
+## Known integration gaps
+
+- No verified live Vehicle Data Adapter is connected to the target G20.
+- No MGU-to-Core transport is verified.
+- No climate, media, navigation or comfort write capability is confirmed.
+- The new preference learner and scenario evaluator are domain foundations; API persistence and action adapters remain future work.
