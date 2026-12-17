@@ -9,6 +9,8 @@ DriveMind is a personalized driver assistant for BMW MGU. It learns stable, non-
 | Component | Responsibility |
 |---|---|
 | Native MGU application | Compact driver-facing UI; separate install from DriveMedia |
+| Vehicle Care | Owner-entered service history and future trusted read-only health signals |
+| Driving Experience | Verified trip summaries and conservative derived metrics |
 | DriveMind Core API | Profile, preferences, scenario and event endpoints |
 | Driver Profile | Explicit owner settings and inferred preferences |
 | Context Engine | Evaluates time windows, trip context and verified vehicle state |
@@ -57,11 +59,11 @@ The current scenario preview endpoint deliberately supplies an empty capability 
 
 ## Persistence and API
 
-JsonStore format v2 persists vehicle observations, driver profiles, preference signals and scenario definitions. Existing v1 data is migrated on startup without discarding vehicle observations.
+JsonStore format v6 persists vehicle observations, driver profiles, preference signals, scenarios, Vehicle DNA, Comfort DNA, owner-entered Vehicle Care records and trip summaries. Existing v1-v5 data is migrated on startup without discarding supported data.
 
 Implemented endpoints include profile read/write, preference-signal ingestion, learned-data deletion, scenario read/write and scenario preview. See [API.md](API.md).
 
-The Core API currently has no authentication and binds to loopback by default. It is for local development only and must not be exposed to a LAN or public network until authenticated pairing, authorization and transport security are implemented.
+The Core API binds to loopback by default and supports an optional bearer token on every /api/* route. Non-loopback binding is rejected unless a token of at least 32 characters is configured. This is service-level authentication, not per-user authorization. The native MGU app is not connected yet because secure token storage, TLS permissions and runtime network lifecycle are not verified with the genuine BMW SDK.
 
 ## Data provenance and privacy
 
@@ -72,6 +74,8 @@ Precise route traces are not required for initial habit learning; use coarse lab
 ## Known integration gaps
 
 - No verified live Vehicle Data Adapter is connected to the target G20.
+- Vehicle Care owner-history CRUD is available through Core API; its native MGU transport/editor is not connected.
+- Driving Experience trip storage and verified-only aggregation exist; no real trip source is connected.
 - No MGU-to-Core transport is verified.
 - No climate, media, navigation or comfort write capability is confirmed.
 - No capability registry is populated by a trusted adapter.
