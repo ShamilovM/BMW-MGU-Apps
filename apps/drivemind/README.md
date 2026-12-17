@@ -68,7 +68,7 @@ python scripts/extract_mgu_sdk.py "C:\path\to\your-own-mgu-app.js"
 python scripts/build_mgu_app.py drivemind
 ```
 
-SDK остаётся локальным, исключённым из Git. Устанавливаемый пакет, подпись, публикация в MGU Store и проверка на реальном MGU пока не подтверждены.
+SDK остаётся локальным, исключённым из Git. После сборки `package_mgu_install.py` формирует `dist/mgu-install-kit`: пакет DriveMind и минимальный установщик из закреплённой версии App Kit. В комплект намеренно не входят GPU renderer и input gate. На автомобиле сначала выполняется только `sh deploy-car.sh check` — проверка совместимости и dry-run без установки. Команда `sh deploy-car.sh install` изменяет реестр OAP и включает постоянный bind-mount hook MainApp, поэтому её запускаем только после успешной проверки и подтверждённой резервной копии. Откат: `sh deploy-car.sh restore`. Подпись, публикация в MGU Store и проверка на реальном MGU пока не подтверждены.
 
 ## Разработка Core
 
