@@ -44,6 +44,18 @@ def copy_tree_from_archive(archive_bytes, destination):
                 shutil.copyfileobj(source, output)
 
 
+def enable_commonjs_helpers(build_tool):
+    """Patch the pinned App Kit builder to package explicit CommonJS helper files."""
+    with open(build_tool, "r", encoding="utf-8") as handle:
+        source = handle.read()
+    old = "if f.endswith('.js'):"
+    new = "if f.endswith(('.js', '.cjs')):"
+    if source.count(old) != 1:
+        raise RuntimeError("Pinned App Kit source-copy rule changed; refusing an unreviewed patch")
+    with open(build_tool, "w", encoding="utf-8", newline="\\n") as handle:
+        handle.write(source.replace(old, new, 1))
+
+
 def make_store_package(source_tgz, destination, needs_internet):
     """Remove BMW's proprietary SDK from the OAP package and set Store metadata."""
     removed_sdk_files = 0
@@ -110,6 +122,7 @@ def main():
         build_tool = os.path.join(toolkit, "tools", "build.py")
         if not os.path.isfile(build_tool):
             raise RuntimeError("Pinned toolkit archive does not contain kit/tools/build.py")
+        enable_commonjs_helpers(build_tool)
 
         temp_root = os.path.join(work, "project")
         temp_app_id = app_id
