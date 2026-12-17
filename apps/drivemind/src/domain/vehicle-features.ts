@@ -17,11 +17,11 @@ export const VehicleFeatureSchema = z.object({
   safetyNotes: z.string().trim().max(1000).optional(),
   updatedAt: z.string().datetime({ offset: true }),
 }).strict().superRefine((feature, ctx) => {
-  if (["detected_equipment", "read_verified", "write_verified"].includes(feature.status) && (!feature.source || !feature.evidence)) {
-    ctx.addIssue({ code: "custom", path: ["evidence"], message: "Confirmed feature status requires evidence and a source." });
+  if (["detected_equipment", "read_verified", "write_verified", "unsupported", "requires_hardware"].includes(feature.status) && (!feature.source || !feature.evidence)) {
+    ctx.addIssue({ code: "custom", path: ["evidence"], message: "A non-unknown capability status requires evidence and a source." });
   }
-  if (feature.status === "write_verified" && feature.source !== "verified_adapter") {
-    ctx.addIssue({ code: "custom", path: ["source"], message: "Write verification requires a verified adapter source." });
+  if (["read_verified", "write_verified"].includes(feature.status) && feature.source !== "verified_adapter") {
+    ctx.addIssue({ code: "custom", path: ["source"], message: "Read/write verification requires a verified adapter source." });
   }
 });
 
