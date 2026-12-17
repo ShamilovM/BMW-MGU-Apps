@@ -102,10 +102,11 @@ async function load(){
       fetch("/api/v1/vehicles/"+vehicleId),
       fetch("/api/v1/vehicles/"+vehicleId+"/observations"),
       fetch("/api/v1/vehicles/"+vehicleId+"/insights"),
-      fetch("/api/v1/vehicles/"+vehicleId+"/driver-profile")
+      fetch("/api/v1/vehicles/"+vehicleId+"/driver-profile"),
+      fetch("/api/v1/vehicles/"+vehicleId+"/scenarios")
     ]);
     if(!responses.every(r=>r.ok))throw new Error("Не удалось получить данные DriveMind Core");
-    const [vehicle,observationData,insightData,profileData]=await Promise.all(responses.map(r=>r.json()));
+    const [vehicle,observationData,insightData,profileData,scenarioData]=await Promise.all(responses.map(r=>r.json()));
     const observations=observationData.observations||[];
     $("hero-message").textContent="Профиль "+(vehicle.displayName||"автомобиля")+" готов к персонализации. Реальные действия доступны только после проверки интерфейсов.";
     $("connection").textContent="Core подключён";
@@ -126,12 +127,13 @@ async function load(){
       card.append(el("div","hint",data?(data.quality==="simulated"?"Демонстрационные данные · не для автоматизации":"Источник: "+(data.source||"не указан")):item.fallback));
       metrics.append(card);
     }
-    const signals=profileData.signals||profileData.preferenceSignals||[];
-    const count=Array.isArray(signals)?signals.length:0;
-    $("learning-count").textContent=count+" наблюдений";
+    const preferences=profileData.preferences||[];
+    const count=Array.isArray(preferences)?preferences.length:0;
+    $("learning-count").textContent=count+" предпочтений в профиле";
     $("learning-progress").style.width=Math.min(100,count/3*100)+"%";
     $("learning-status").textContent=count>=3?"Есть данные":"Ожидает данных";
-    $("scenario-message").textContent=(profileData.scenarios&&profileData.scenarios.length)?"Сценарии сохранены. Действия будут доступны после проверки возможностей.":"Пока нет настроенных сценариев. DriveMind начнёт с ваших предпочтений.";
+    const scenarios=scenarioData.scenarios||[];
+    $("scenario-message").textContent=scenarios.length?("Настроено сценариев: "+scenarios.length+". Действия доступны только после проверки возможностей."):"Пока нет настроенных сценариев. DriveMind начнёт с ваших предпочтений.";
     const insights=$("insights");insights.replaceChildren();
     const items=insightData.insights||[];
     if(!items.length)insights.append(el("article","insight","Рекомендации появятся после получения достоверных данных."));
