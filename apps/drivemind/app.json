@@ -369,6 +369,18 @@
           "No preference"
         ]
       ]
+    },
+    {
+      "key": "vehicleCareCbsProbe",
+      "label": "Experimental BMW CBS read-only data",
+      "type": "bool",
+      "default": false
     }
-  ]
+  ],
+  "signals": {
+    "de.bmw.infotainment.KombiInterface_2": {
+      "cbsDataServiceList": "rs",
+      "cbsDataSBA": "rs"
+    }
+  }
 }
