@@ -117,4 +117,4 @@ function formatNumber(value, locale, options) {
 function formatDate(value, locale, options) {
   return new Intl.DateTimeFormat(resolveLocale(locale), options || { dateStyle: 'medium' }).format(new Date(value));
 }
-module.exports = { SUPPORTED_LOCALES, resolveLocale, translate, formatNumber, formatDate };
+module.exports = { SUPPORTED_LOCALES, EN, resolveLocale, translate, formatNumber, formatDate };
