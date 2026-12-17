@@ -38,15 +38,15 @@ jobs:
           if (m.id !== 'drivemind' || !m.version || !names.length || new Set(names).size !== names.length) {
             throw new Error('Invalid DriveMind MGU manifest');
           }
-          if (!names.includes('MAIN') || !names.includes('OVERVIEW') || !names.includes('METRICS')) {
-            throw new Error('Required native MGU screens are missing');
+          if (!['MAIN', 'PROFILE', 'SCENARIOS', 'LEARNING', 'AUTOMATION'].every(name => names.includes(name))) {
+            throw new Error('Required DriveMind assistant screens are missing');
           }
           console.log('MGU manifest OK:', m.id, m.version, names.length, 'screens');
           NODE
       - name: Syntax check native MGU entry point
         run: |
           node --check main.js
-          if grep -R -n "apps/drivemedia\|require(.*drivemedia" main.js; then
+          if grep -R -n "apps/drivemedia\\|require(.*drivemedia" main.js; then
             echo "DriveMind must not depend on DriveMedia"
             exit 1
           fi
