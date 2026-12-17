@@ -24,7 +24,7 @@ class StoreBuildDependencyTests(unittest.TestCase):
             BUILDER.enable_commonjs_helpers(build_tool)
             with open(build_tool, "r", encoding="utf-8") as handle:
                 patched = handle.read()
-            self.assertIn("if f.endswith(('.js', '.cjs')):", patched)
+            self.assertIn("if f.endswith(('.js', '.cjs')) and not f.endswith('.test.cjs'):", patched)
 
     def test_refuses_unrecognized_pinned_builder_copy_rule(self):
         with tempfile.TemporaryDirectory() as directory:
