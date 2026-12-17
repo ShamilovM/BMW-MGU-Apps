@@ -76,7 +76,7 @@ ID7 and ID8 are declared Store targets. Neither platform is marked vehicle-valid
 
 New catalog entries start as `unknown`. Confirmed statuses require explicit evidence and provenance in the domain schema. The API does not expose a client-controlled capability registration endpoint: an app client cannot self-assert that an equipment item or vehicle command is verified. This catalogue is informational and does not perform coding or activate vehicle functions.
 
-The local JsonStore format is v3. Existing v1 and v2 data is migrated on startup; vehicle observations, profiles, preference signals and scenarios are preserved. A starter Vehicle DNA catalogue is created for the default G20 profile with every feature marked `unknown`.
+The local JsonStore format is v4. Existing v1, v2 and v3 data is migrated on startup; vehicle observations, driver profiles, preference signals, scenarios and existing Vehicle DNA entries are preserved. New vehicles receive the appropriate starter catalogues.
 
 ## Comfort DNA profiles
 
