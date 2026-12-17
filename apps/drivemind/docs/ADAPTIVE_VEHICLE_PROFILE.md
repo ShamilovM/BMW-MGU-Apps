@@ -33,8 +33,9 @@ DriveMind is one application with a per-vehicle presentation profile. The interf
 
 ## Current implementation status
 
-- Native MGU screens use the host theme and the app's per-installation language and unit settings.
+- Native MGU screens use the host theme and the app's per-installation language setting. The manifest exposes a unit preference, but unit-aware rendering is not implemented yet.
 - Native language selection resolves `ru`, `en`, and `system`.
+- Unit preference is present in the settings manifest but is not yet applied to measurements; this remains an implementation gate.
 - Web dashboard now supports per-vehicle language persistence and a vehicle ID selected by URL or remembered locally.
 - Web dashboard language translation is an initial RU/EN coverage layer. Unmapped content remains in its source language; it is not yet a complete professional translation catalogue.
 - Real vehicle-specific layouts and capabilities still depend on verified SDK context and adapter data. The concept mockup is not a claim that every shown tile is already supported on every BMW.
