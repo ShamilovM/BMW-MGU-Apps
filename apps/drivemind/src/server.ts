@@ -1,5 +1,5 @@
 import Fastify from "fastify";
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { dashboardHtml } from "./web/dashboard.js";
 import { evaluateVehicleInsights } from "./domain/insights.js";
 import { ObservationBatchSchema } from "./domain/observation.js";
@@ -11,6 +11,8 @@ import { evaluateScenario, ScenarioBatchSchema, ScenarioPreviewSchema } from "./
 import { JsonStore } from "./storage/json-store.js";
 import { resolvePlatformCompatibility, PLATFORM_PROFILES } from "./domain/platform-compatibility.js";
 import { ComfortProfileBatchSchema } from "./domain/comfort-profiles.js";
+import { VehicleCareRecordInputSchema } from "./domain/vehicle-care.js";
+import { buildDrivingExperienceOverview } from "./domain/driving-experience.js";
 
 export function buildApp(store: JsonStore = new JsonStore(), options: { logger?: boolean; apiToken?: string } = {}) {
 const app = Fastify({ logger: options.logger ?? true });
@@ -131,6 +133,48 @@ app.post("/api/v1/observations", async (request, reply) => {
   }
   await store.addObservations(parsed.data.observations);
   return reply.code(202).send({ accepted: parsed.data.observations.length, storage: "local-json" });
+});
+
+app.get("/api/v1/vehicles/:vehicleId/care", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  return {
+    vehicleId,
+    records: store.listVehicleCareRecords(vehicleId),
+    liveHealthAvailable: false,
+    note: "История обслуживания содержит только записи владельца. Текущие показатели состояния автомобиля не подключены и не диагностируются DriveMind.",
+  };
+});
+
+app.post("/api/v1/vehicles/:vehicleId/care/records", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  const parsed = VehicleCareRecordInputSchema.safeParse(request.body);
+  if (!parsed.success) {
+    return reply.code(400).send({ error: "invalid_vehicle_care_record", details: parsed.error.flatten() });
+  }
+  const record = {
+    ...parsed.data,
+    id: randomUUID(),
+    vehicleId,
+    source: "owner_entry" as const,
+    createdAt: new Date().toISOString(),
+  };
+  await store.addVehicleCareRecord(record);
+  return reply.code(201).send({ vehicleId, record, note: "Сохранена запись владельца. Она не является подтверждением текущего состояния автомобиля." });
+});
+
+app.get("/api/v1/vehicles/:vehicleId/driving-experience", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  const trips = store.listTripSummaries(vehicleId);
+  return {
+    vehicleId,
+    trips,
+    overview: buildDrivingExperienceOverview(trips),
+    tripSourceAvailable: false,
+    note: "Сводка рассчитывается только по поездкам с quality=valid от verified_vehicle_adapter. Источник поездок для этого автомобиля пока не подключён.",
+  };
 });
 
 app.get("/api/v1/vehicles/:vehicleId/observations", async (request, reply) => {
