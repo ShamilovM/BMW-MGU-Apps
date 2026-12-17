@@ -110,23 +110,7 @@ async function load(){
     const observations=observationData.observations||[];
     $("hero-message").textContent="Профиль "+(vehicle.displayName||"автомобиля")+" готов к персонализации. Реальные действия доступны только после проверки интерфейсов.";
     $("connection").textContent="Core подключён";
-    const latest=new Map();
-    for(const item of observations){const old=latest.get(item.metric);if(!old||Date.parse(item.observedAt)>Date.parse(old.observedAt))latest.set(item.metric,item);}
-    const metrics=$("metrics");metrics.replaceChildren();
-    const cards=[
-      {label:"Состояние автомобиля",key:"vehicle_speed",fallback:"Нет подтверждённых показаний"},
-      {label:"Температура двигателя",key:"coolant_temperature",fallback:"Источник не подключён"},
-      {label:"Аккумулятор",key:"battery_voltage",fallback:"Источник не подключён"}
-    ];
-    for(const item of cards){
-      const data=latest.get(item.key),card=el("article","card"),top=el("div","card-top");
-      top.append(el("span","",item.label));card.append(top);
-      const value=el("div","value",data?String(data.value):"—");
-      if(data)value.append(el("span","unit",data.unit||""));
-      card.append(value);
-      card.append(el("div","hint",data?(data.quality==="simulated"?"Демонстрационные данные · не для автоматизации":"Источник: "+(data.source||"не указан")):item.fallback));
-      metrics.append(card);
-    }
+    // Climate, media and navigation cards remain neutral until their real adapters are verified.
     const preferences=profileData.preferences||[];
     const count=Array.isArray(preferences)?preferences.length:0;
     $("learning-count").textContent=count+" предпочтений в профиле";
