@@ -6,8 +6,8 @@
       "kind": "app",
       "path": "apps/drivemind",
       "title": "DriveMind",
-      "description": "Персональный помощник водителя для BMW iDrive 7.",
-      "mguHmi": ["ID7"],
+      "description": "Персональный помощник водителя для BMW MGU с iDrive 7 и iDrive 8.",
+      "mguHmi": ["ID7", "ID8"],
       "build": {
         "python": "scripts/build_mgu_app.py",
         "args": ["{id}"],
