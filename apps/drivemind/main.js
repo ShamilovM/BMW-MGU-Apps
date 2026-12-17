@@ -66,7 +66,7 @@ function base(ctx, screen, title, subtitle) {
 }
 
 function renderMain(ctx) {
-    var view = base(ctx, '01 / 08', 'Ваш персональный помощник', 'Спокойный интерфейс. Только подтверждённые данные.');
+    var view = base(ctx, '01 / 11', 'Ваш персональный помощник', 'Спокойный интерфейс. Только подтверждённые данные.');
     var cv = view.cv, p = view.p;
     cv.fillRect(64, 174, 1472, 116, p.panelAlt);
     cv.fillRect(64, 174, 4, 116, p.accent);
@@ -80,7 +80,7 @@ function renderMain(ctx) {
 }
 
 function renderProfile(ctx) {
-    var view = base(ctx, '02 / 08', 'Профиль водителя', 'Настройки владельца и устойчивые привычки.');
+    var view = base(ctx, '02 / 11', 'Профиль водителя', 'Настройки владельца и устойчивые привычки.');
     var cv = view.cv, p = view.p;
     var learning = setting(ctx, 'learningEnabled', true);
     var automation = setting(ctx, 'automaticExecutionEnabled', true);
@@ -107,7 +107,7 @@ function renderProfileMore(ctx) {
 }
 
 function renderScenarios(ctx) {
-    var view = base(ctx, '03 / 08', 'Персональные сценарии', 'Сценарии будут адаптироваться к вашим привычкам.');
+    var view = base(ctx, '04 / 11', 'Персональные сценарии', 'Сценарии будут адаптироваться к вашим привычкам.');
     var cv = view.cv, p = view.p;
     card(cv, p, 64, 178, 700, 132, 'УТРЕННИЙ ВЫЕЗД', 'Не настроен', 'Ожидает предпочтений и проверенного контекста.');
     card(cv, p, 792, 178, 744, 132, 'ПОВСЕДНЕВНАЯ ПОЕЗДКА', 'Не настроена', 'Автоматическое выполнение пока недоступно.');
@@ -118,7 +118,7 @@ function renderScenarios(ctx) {
 }
 
 function renderLearning(ctx) {
-    var view = base(ctx, '04 / 08', 'Изучение привычек', 'DriveMind формирует профиль постепенно и объяснимо.');
+    var view = base(ctx, '05 / 11', 'Изучение привычек', 'DriveMind формирует профиль постепенно и объяснимо.');
     var cv = view.cv, p = view.p;
     var enabled = setting(ctx, 'learningEnabled', true);
     card(cv, p, 64, 178, 700, 132, 'СОСТОЯНИЕ ОБУЧЕНИЯ', enabled ? 'Активно' : 'Приостановлено',
@@ -132,7 +132,7 @@ function renderLearning(ctx) {
 }
 
 function renderAutomation(ctx) {
-    var view = base(ctx, '05 / 08', 'Автоматизация', 'Максимальный режим включается только в пределах проверенных возможностей.');
+    var view = base(ctx, '06 / 11', 'Автоматизация', 'Максимальный режим включается только в пределах проверенных возможностей.');
     var cv = view.cv, p = view.p;
     var enabled = setting(ctx, 'automaticExecutionEnabled', true);
     card(cv, p, 64, 178, 700, 132, 'РАЗРЕШЕНИЕ ВЛАДЕЛЬЦА', enabled ? 'Включено' : 'Отключено',
@@ -146,7 +146,7 @@ function renderAutomation(ctx) {
 }
 
 function renderHistory(ctx) {
-    var view = base(ctx, '06 / 08', 'История действий', 'Прозрачный журнал решений и результатов.');
+    var view = base(ctx, '07 / 11', 'История действий', 'Прозрачный журнал решений и результатов.');
     var cv = view.cv, p = view.p;
     cv.fillRect(64, 178, 1472, 190, p.panel);
     text(cv, 'ПОКА НЕТ ЗАПИСЕЙ', 96, 232, 15, p.dim, 'bold');
@@ -158,7 +158,7 @@ function renderHistory(ctx) {
 }
 
 function renderVehicleDna(ctx) {
-    var view = base(ctx, '07 / 08', 'Vehicle DNA · возможности BMW', 'Каталог комплектации и функций. Пока нет подтверждённых данных автомобиля.');
+    var view = base(ctx, '08 / 11', 'Vehicle DNA · возможности BMW', 'Каталог комплектации и функций. Пока нет подтверждённых данных автомобиля.');
     var cv = view.cv, p = view.p;
     var items = [
         ['КОМПЛЕКТАЦИЯ', 'Не подтверждена'],
@@ -179,7 +179,7 @@ function renderVehicleDna(ctx) {
 
 
 function renderVehicleCare(ctx) {
-    var view = base(ctx, '09 / 10', 'Vehicle Care · забота об автомобиле', 'История владельца и состояние автомобиля — это разные источники данных.');
+    var view = base(ctx, '10 / 11', 'Vehicle Care · забота об автомобиле', 'История владельца и состояние автомобиля — это разные источники данных.');
     var cv = view.cv, p = view.p;
     card(cv, p, 64, 178, 468, 150, 'ЖУРНАЛ ОБСЛУЖИВАНИЯ', 'Личные записи', 'Синхронизация журнала с Core ещё не подключена.', p.accent);
     card(cv, p, 566, 178, 468, 150, 'СОСТОЯНИЕ BMW', 'Не подключено', 'Нет подтверждённого источника данных автомобиля.', p.warn);
@@ -191,7 +191,7 @@ function renderVehicleCare(ctx) {
 }
 
 function renderDrivingExperience(ctx) {
-    var view = base(ctx, '10 / 10', 'Driving Experience · ощущение автомобиля', 'История поездок и динамика — только по проверенным данным.');
+    var view = base(ctx, '11 / 11', 'Driving Experience · ощущение автомобиля', 'История поездок и динамика — только по проверенным данным.');
     var cv = view.cv, p = view.p;
     card(cv, p, 64, 178, 468, 142, 'ПОЕЗДКИ', 'Нет данных', 'Источник поездок не подключён.', p.warn);
     card(cv, p, 566, 178, 468, 142, 'ОБЩАЯ ДИСТАНЦИЯ', '—', 'Будет рассчитана по подтверждённым поездкам.', p.dim);
@@ -214,7 +214,7 @@ function renderComfortDna(ctx) {
     var climateNames = { balanced: 'Сбалансированный', warm: 'Теплее', cool: 'Прохладнее', manual: 'Без предпочтения' };
     var mediaNames = { last_source: 'Последний источник', radio: 'Радио', streaming: 'Стриминг', silent: 'Без мультимедиа' };
     var navigationNames = { fastest: 'Быстрый маршрут', balanced: 'Сбалансированный', avoid_tolls: 'Без платных дорог', no_preference: 'Без предпочтения' };
-    var view = base(ctx, '08 / 08', 'Comfort DNA · ваши профили', 'Выберите предпочтения в настройках приложения MGU. Это не команды автомобилю.');
+    var view = base(ctx, '09 / 11', 'Comfort DNA · ваши профили', 'Выберите предпочтения в настройках приложения MGU. Это не команды автомобилю.');
     var cv = view.cv, p = view.p;
     card(cv, p, 64, 174, 1472, 112, 'ВЫБРАННЫЙ ПРОФИЛЬ', profileNames[profile] || 'Неизвестный профиль',
         'Локальная настройка приложения · без активации систем BMW', p.green);
