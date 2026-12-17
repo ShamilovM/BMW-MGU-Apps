@@ -137,6 +137,9 @@ class Recorder {
             self.assertIn("const CYRILLIC = require('./cyrillic-bitmap.json')", patched_record)
             self.assertIn("function textAdvance", patched_record)
             self.assertIn("this.fillRect(pen + column * bitmapScale", patched_record)
+            self.assertIn("bitmapScale = size / 16", patched_record)
+            self.assertIn("row < 20", patched_record)
+            self.assertIn("c = rgba(c)", patched_record)
 
     def test_build_script_has_no_runtime_font_install_or_external_font_fetch(self):
         with open(SCRIPT, "r", encoding="utf-8") as handle:
