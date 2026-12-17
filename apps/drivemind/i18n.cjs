@@ -228,6 +228,7 @@ const EN = {
   'Баланс':'Balanced',
   'Без платных':'Avoid tolls',
   'Не задано':'Not set',
+  'ФУНКЦИИ ПОКАЗЫВАЮТСЯ ПОСЛЕ ПРОВЕРКИ СОВМЕСТИМОСТИ':'Features appear after compatibility is verified.',
 };
 
 const SUPPORTED_LOCALES = ['ru', 'en'];
