@@ -33,7 +33,9 @@ DriveMind is one application with a per-vehicle presentation profile. The interf
 
 ## Current implementation status
 
+- Native MGU dashboard now follows the reference visual direction: restrained BMW-style dark panels, vehicle header, four primary feature tiles, and matching Vehicle DNA, Comfort DNA, Vehicle Care, and Driving Experience screens.
 - Native MGU screens use the host theme and the app's per-installation language setting. The manifest exposes a unit preference, but unit-aware rendering is not implemented yet.
+- The current native home-screen vehicle label is the G20 330i xDrive reference profile; automatic replacement of this label from a verified per-vehicle identity source remains pending.
 - Native language selection resolves `ru`, `en`, and `system`.
 - Web dashboard supports per-vehicle metric/imperial display for odometer, trip distance, and average speed; odometer writes are normalized to km for the Core API.
 - The native MGU app's manifest exposes a unit preference, but native MGU measurement rendering does not consume it yet.
