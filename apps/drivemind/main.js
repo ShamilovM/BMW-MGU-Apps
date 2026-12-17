@@ -264,7 +264,23 @@ function renderVehicleCare(ctx) {
     card(cv, p, 1068, 310, 468, 126, 'МУЛЬТИМЕДИА / НАВИГАЦИЯ', (mediaNames[media] || '—') + ' · ' + (navigationNames[navigation] || '—'), 'Без отправки команд автомобилю.', p.accent);
     text(cv, 'Выбор профиля сохраняется в настройках приложения MGU.', 66, 478, 13, p.dim);
     return ctx.ui.image('COMFORT_DNA_GFX', cv);
-}mgu.run({
+}function renderSettings(ctx) {
+    var view = base(ctx, '12 / 12', 'Настройки DriveMind', 'Язык, единицы измерения и персональные функции.');
+    var cv = view.cv, p = view.p;
+    var language = setting(ctx, 'language', 'ru');
+    var units = setting(ctx, 'units', 'metric');
+    var learning = setting(ctx, 'learningEnabled', true);
+    var automation = setting(ctx, 'automaticExecutionEnabled', true);
+    var languageLabel = language === 'en' ? 'English' : language === 'system' ? 'Автоматически' : 'Русский';
+    var unitsLabel = units === 'imperial' ? 'mi · mph · °F' : 'км · км/ч · °C';
+    card(cv, p, 64, 174, 700, 126, 'ЯЗЫК / LANGUAGE', languageLabel, 'Изменяется в настройках приложения MGU.', p.accent);
+    card(cv, p, 792, 174, 744, 126, 'ЕДИНИЦЫ ИЗМЕРЕНИЯ', unitsLabel, 'Настройка MGU; нативные показатели пока отображаются в метрической системе.', p.accent);
+    card(cv, p, 64, 318, 700, 126, 'ИЗУЧЕНИЕ ПРИВЫЧЕК', learning ? 'Включено' : 'Отключено', 'Учитываются только повторяющиеся наблюдения.', learning ? p.green : p.dim);
+    card(cv, p, 792, 318, 744, 126, 'АВТОМАТИЗАЦИЯ', automation ? 'Разрешена настройкой' : 'Отключена', 'Разрешение не подтверждает доступность команд автомобиля.', automation ? p.warn : p.dim);
+    return ctx.ui.image('SETTINGS_GFX', cv);
+}
+
+mgu.run({
     async start(ctx) {
         var ui = ctx.ui;
         var cbsGeneration = 0;
@@ -343,7 +359,8 @@ function renderVehicleCare(ctx) {
             VEHICLE_DNA: renderVehicleDna,
             COMFORT_DNA: renderComfortDna,
             VEHICLE_CARE: renderVehicleCare,
-            DRIVING_EXPERIENCE: renderDrivingExperience
+            DRIVING_EXPERIENCE: renderDrivingExperience,
+            SETTINGS: renderSettings
         };
 
         Object.keys(renderers).forEach(function (screen) {
@@ -359,6 +376,8 @@ function renderVehicleCare(ctx) {
         navigate('BTN_PROFILE', 'PROFILE');
         navigate('BTN_SCENARIOS', 'SCENARIOS');
         navigate('BTN_LEARNING', 'LEARNING');
+        navigate('BTN_SETTINGS', 'SETTINGS');
+        navigate('SETTINGS_HOME', 'MAIN');
 
         navigate('PROFILE_COMFORT_DNA', 'COMFORT_DNA');
         navigate('COMFORT_DNA_PROFILE', 'PROFILE');
