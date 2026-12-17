@@ -1,6 +1,6 @@
-# DriveMind — интерфейс MGU / iDrive 7
+# DriveMind — интерфейс MGU / iDrive 7 и iDrive 8
 
-**Статус:** проектная карта возможностей, не акт аппаратной сертификации. Целевой профиль — BMW MGU / iDrive 7 (ID7).
+**Статус:** проектная карта возможностей, не акт аппаратной сертификации. Целевые профили Store — BMW MGU / iDrive 7 (ID7) и iDrive 8 (ID8). Аппаратная проверка на реальных ID7/ID8 пока не выполнена.
 
 DriveMind — самостоятельное нативное приложение с отдельным application ID и независимым циклом сборки. Оно не зависит от DriveMedia.
 
@@ -56,3 +56,7 @@ UI показывает «Нет данных», если сигнал отсу�
 7. Только после этого включать конкретные read capabilities.
 
 Не выполняем запись в ECU, кодирование/программирование и критические функции управления автомобилем. Никаких действий на ходу, основанных на неизвестном или устаревшем состоянии.
+
+## 6. Мультиплатформенная совместимость
+
+Store manifest declares both ID7 and ID8. Core can classify a configured head-unit label, but this is not runtime attestation. Do not infer model-specific features from the generation alone. Until a trusted adapter is verified for a vehicle model and software version, the capability registry remains empty and all actions remain suggestions or blocked.
