@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const cbs = require('./vehicle-care-cbs.js');
+const cbs = require('./vehicle-care-cbs.cjs');
 
 test('parses BMW CBS service records using the documented service app field names', () => {
     const records = cbs.parseServiceList({
