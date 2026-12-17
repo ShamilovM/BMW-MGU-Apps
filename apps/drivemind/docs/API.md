@@ -10,6 +10,12 @@ The MGU runtime's secure secret storage, TLS/network permissions and lifecycle b
 
 Open `http://127.0.0.1:3100` in a browser while Core is running. The dashboard reads the same local API and exposes overview, vehicle compatibility and feature catalogue, Comfort DNA profile activation and manual preference editing, Vehicle Care record CRUD, Driving Experience overview, scenarios and learning data. If `DRIVEMIND_API_TOKEN` is configured, enter it in the dashboard token field. It is held in page memory only and is not persisted in browser storage. The dashboard does not send vehicle commands.
 
+## Owner data export
+
+- `GET /api/v1/vehicles/:vehicleId/export` — downloads a JSON snapshot for the selected vehicle.
+
+The export includes the vehicle profile, driver profile, preference signals, observations, scenarios, Vehicle DNA catalogue, Comfort DNA profiles and revision, owner-entered Vehicle Care records, and stored trip summaries. It includes an export timestamp and schema version. The response sets `Cache-Control: no-store` and an attachment filename. Treat the downloaded file as personal data: store it securely and delete it when no longer needed. Export is read-only and does not change or delete Core data. If a bearer token is configured, this route requires it like every other `/api/*` route.
+
 ## Driver profile
 
 - `GET /api/v1/vehicles/:vehicleId/driver-profile` — read profile.
