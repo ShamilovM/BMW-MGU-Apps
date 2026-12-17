@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Build a standalone BMW MGU package with a pinned community MGU App Kit.
+"""Build DriveMind for BMW MGU and MGU Store's Repo tree source.
 
-BMW's OAP SDK is proprietary. It must be extracted from the owner's own
-head unit and remains local-only; it is never downloaded or committed here.
+The Store supplies a donor-derived local oap-sdk in ./oap-sdk. The SDK is
+used only to generate the OAP package and is stripped from the published
+artifact; the head unit's deploy tool links the app against its own donor.
 """
 from __future__ import print_function
 
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -15,8 +17,9 @@ import tarfile
 import tempfile
 import urllib.request
 
-DEFAULT_APP_ID = "drivemind"
-SUPPORTED_APP_IDS = {"drivemind"}
+DEFAULT_APP_ID = "shamilov_drivemind"
+SUPPORTED_APP_IDS = {"shamilov_drivemind"}
+SOURCE_APP_DIR = "drivemind"
 TOOLKIT_REPO = "DSOGH/apps"
 TOOLKIT_COMMIT = "5e7ea82ed14a84c12ac3d8a0c6af7ffc577b4f50"
 ARCHIVE_URL = "https://codeload.github.com/{0}/tar.gz/{1}".format(TOOLKIT_REPO, TOOLKIT_COMMIT)
@@ -25,9 +28,8 @@ ARCHIVE_URL = "https://codeload.github.com/{0}/tar.gz/{1}".format(TOOLKIT_REPO, 
 def copy_tree_from_archive(archive_bytes, destination):
     os.makedirs(destination)
     with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
-        members = archive.getmembers()
-        kit_members = [m for m in members if "/kit/" in m.name and m.isfile()]
-        for member in kit_members:
+        members = [m for m in archive.getmembers() if "/kit/" in m.name and m.isfile()]
+        for member in members:
             relative = member.name.split("/kit/", 1)[1]
             if not relative or relative.startswith("/") or ".." in relative.split("/"):
                 raise RuntimeError("Unsafe path in pinned toolkit archive: " + member.name)
@@ -42,6 +44,47 @@ def copy_tree_from_archive(archive_bytes, destination):
                 shutil.copyfileobj(source, output)
 
 
+def make_store_package(source_tgz, destination, needs_internet):
+    """Remove BMW's proprietary SDK from the OAP package and set Store metadata."""
+    removed_sdk_files = 0
+    with tarfile.open(source_tgz, "r:gz") as source, tarfile.open(destination, "w:gz") as output:
+        for member in source.getmembers():
+            parts = member.name.replace("\\", "/").split("/")
+            if len(parts) >= 3 and parts[0] == "package" and parts[1] == "node_modules" and parts[2] == "oap-sdk":
+                removed_sdk_files += 1
+                continue
+            if member.name == "package/package.json":
+                stream = source.extractfile(member)
+                package = json.load(stream)
+                if needs_internet:
+                    package["mguInternet"] = True
+                payload = (json.dumps(package, ensure_ascii=False, indent=2) + "\\n").encode("utf-8")
+                info = tarfile.TarInfo(member.name)
+                info.size = len(payload)
+                info.mode = member.mode
+                info.mtime = member.mtime
+                output.addfile(info, io.BytesIO(payload))
+                continue
+            if member.isfile():
+                stream = source.extractfile(member)
+                if stream is None:
+                    raise RuntimeError("Cannot read package member: " + member.name)
+                output.addfile(member, stream)
+            else:
+                output.addfile(member)
+    if removed_sdk_files == 0:
+        raise RuntimeError("Expected the generated BMW SDK folder in the build archive; refusing to publish an unverified package")
+    with tarfile.open(destination, "r:gz") as check:
+        names = [m.name.replace("\\", "/") for m in check.getmembers()]
+        if any("/node_modules/oap-sdk/" in ("/" + name) for name in names):
+            raise RuntimeError("BMW SDK files remain in the Store package")
+        package_member = check.extractfile("package/package.json")
+        package = json.load(package_member)
+        if package.get("mguInternet") is not needs_internet:
+            raise RuntimeError("mguInternet metadata was not written correctly")
+    return removed_sdk_files
+
+
 def main():
     app_id = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_APP_ID
     if app_id not in SUPPORTED_APP_IDS:
@@ -51,8 +94,8 @@ def main():
     sdk = os.path.join(root, "oap-sdk")
     if not os.path.isfile(os.path.join(sdk, "index.js")) or not os.path.isfile(os.path.join(sdk, "package.json")):
         raise SystemExit(
-            "Missing local oap-sdk. Extract it from your own BMW MGU head unit first. "
-            "Do not download or commit BMW's SDK."
+            "Missing Store-provided oap-sdk. Add sdk: \"oap-sdk\" to mgu-repo.json; "
+            "never download or commit BMW's SDK."
         )
 
     print("Downloading pinned MGU App Kit commit " + TOOLKIT_COMMIT)
@@ -69,41 +112,50 @@ def main():
             raise RuntimeError("Pinned toolkit archive does not contain kit/tools/build.py")
 
         temp_root = os.path.join(work, "project")
-        os.makedirs(os.path.join(temp_root, "apps"))
-        shutil.copytree(os.path.join(root, "apps", app_id), os.path.join(temp_root, "apps", app_id))
+        temp_app_id = app_id
+        app_source = os.path.join(root, "apps", SOURCE_APP_DIR)
+        app_target = os.path.join(temp_root, "apps", temp_app_id)
+        os.makedirs(os.path.dirname(app_target))
+        shutil.copytree(app_source, app_target)
+        spec_path = os.path.join(app_target, "app.json")
+        with open(spec_path, "r", encoding="utf-8") as handle:
+            spec = json.load(handle)
+        spec["id"] = app_id
+        with open(spec_path, "w", encoding="utf-8", newline="\\n") as handle:
+            json.dump(spec, handle, ensure_ascii=False, indent=2)
+            handle.write("\\n")
+
         shutil.copytree(sdk, os.path.join(temp_root, "oap-sdk"))
         shutil.copytree(toolkit, os.path.join(temp_root, "kit"))
-
         subprocess.check_call(
-            [sys.executable, os.path.join(temp_root, "kit", "tools", "build.py"), app_id],
+            [sys.executable, os.path.join(temp_root, "kit", "tools", "build.py"), temp_app_id],
             cwd=temp_root
         )
 
         source_dist = os.path.join(temp_root, "dist")
+        generated_tgz = os.path.join(source_dist, app_id + "@" + spec["version"] + ".tgz")
+        generated_mgu = os.path.join(source_dist, app_id + "@" + spec["version"] + ".mgu")
+        if not os.path.isfile(generated_tgz) or not os.path.isfile(generated_mgu):
+            raise RuntimeError("Pinned toolkit did not produce both expected .tgz and .mgu artifacts")
+
         target_dist = os.path.join(root, "dist")
         os.makedirs(target_dist, exist_ok=True)
-        generated = [
-            filename for filename in os.listdir(source_dist)
-            if filename.startswith(app_id + "@") and filename.endswith(".mgu")
-        ]
-        if len(generated) != 1:
-            raise RuntimeError(
-                "Expected exactly one installable .mgu package for " + app_id + ", found: " + repr(generated)
-            )
-        artifact = os.path.join(target_dist, generated[0])
-        shutil.copy2(os.path.join(source_dist, generated[0]), artifact)
+        store_artifact = os.path.join(target_dist, app_id + "@" + spec["version"] + ".tgz")
+        sdk_files_removed = make_store_package(generated_tgz, store_artifact, bool(spec.get("internet")))
 
-        # Keep the generated app source tree and the matching pinned preview
-        # runner so the owner can inspect screens before installing on the car.
+        # Keep the conventional .mgu and preview outputs for local engineering.
+        local_mgu = os.path.join(target_dist, app_id + "@" + spec["version"] + ".mgu")
+        shutil.copy2(generated_mgu, local_mgu)
         preview_project = os.path.join(target_dist, app_id + "-preview")
         shutil.rmtree(preview_project, ignore_errors=True)
         shutil.copytree(os.path.join(source_dist, app_id), preview_project)
         preview_runner = os.path.join(target_dist, "mgu-preview.js")
-        shutil.copy2(os.path.join(temp_root, "kit", "tools", "preview.js"), preview_runner)
+        shutil.copy2(os.path.join(toolkit, "tools", "preview.js"), preview_runner)
 
-        print(app_id + " package created: " + artifact)
+        print("MGU Store package: " + store_artifact)
+        print("BMW SDK files excluded from Store package: " + str(sdk_files_removed))
+        print("Local .mgu package: " + local_mgu)
         print("Preview project: " + preview_project)
-        print("Preview command: node dist/mgu-preview.js dist/" + app_id + "-preview dist/preview-output render")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
