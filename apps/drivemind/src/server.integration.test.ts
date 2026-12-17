@@ -105,7 +105,8 @@ test("Driving Experience exposes an honest empty state until verified trip data 
   assert.equal(response.json().overview.available, false);
   assert.equal(response.json().overview.totalDistanceKm, null);
   assert.equal(response.json().overview.averageSpeedKmh, null);
-  assert.match(response.json().note, /verified_vehicle_adapter/);
+  assert.match(response.json().note, /не подключён/);
+  assert.match(response.json().note, /не участвуют в расчётах/);
 });
 
 test("invalid observations are rejected and valid observations persist", async () => {
