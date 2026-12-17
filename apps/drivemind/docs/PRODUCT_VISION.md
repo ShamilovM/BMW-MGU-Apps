@@ -110,7 +110,8 @@ DriveMind must not clear faults, reset service counters, write ECU data or repla
 | Vehicle DNA | Vehicle-specific options/capability explorer | Not implemented |
 | Comfort profiles | Cabin/media/seasonal profiles | Schema foundation exists; real interfaces unverified |
 | Vehicle data | Trusted read-only telemetry | No live G20 adapter |
-| Vehicle care | Service/health insight | Not implemented as a connected feature |
+| Vehicle Care | Service history and verified read-only health insight | Owner-entry record schema/API and MGU overview exist; live health is not connected |
+| Driving Experience | Verified trip summaries and owner-selected mode preferences | Trip model/storage/summary logic and MGU empty state exist; live trip source is not connected |
 | Automation | Confirmed low-risk actions | Deliberately disabled pending adapter verification |
 | Vehicle compatibility | Per-vehicle feature matrix | Basic ID7/ID8 classification only; no vehicle validation |
 | Export/privacy | Owner export, retention, delete | Partial deletion; export and full privacy controls pending |
@@ -155,10 +156,10 @@ No simulated, stale, invalid or unverified signal can authorize an action.
 ## 6. Release strategy
 
 ### Release A — dependable companion
-Polished MGU UI, profile, manual comfort presets, learning controls, explainable insights, local history, privacy/export and reliable offline behavior. No vehicle writes.
+Polished MGU UI, profile, manual comfort presets, learning controls, explainable insights, local history, and first-release Vehicle Care and Driving Experience modules. Vehicle Care includes owner-entered service history; both modules show clear unavailable states until reliable vehicle sources are connected. Privacy/export and reliable offline behavior are release requirements. No vehicle writes.
 
 ### Release B — verified vehicle awareness
-Vehicle-specific compatibility profile and read-only G20 data adapter. Every displayed live value has a verified source and freshness indicator.
+Vehicle-specific compatibility profile and read-only G20 data adapter. Vehicle Care receives only supported service/health signals; Driving Experience receives only verified trip metrics. Every displayed live value has a verified source and freshness indicator.
 
 ### Release C — Vehicle DNA
 Factory equipment and hidden-feature explorer, dependencies, market/version compatibility and safe owner-facing guides. No automatic coding.
