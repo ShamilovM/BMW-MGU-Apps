@@ -21,7 +21,7 @@ DriveMind is one application with a per-vehicle presentation profile. The interf
 | Vehicle ID | Core requests are scoped to the selected vehicle ID. |
 | Verified MGU / vehicle profile | Feature cards and actions are gated by the compatibility registry; unknown capabilities stay hidden or read-only. |
 | Display geometry | Native rendering follows the App Kit canvas contract; web layout reflows for narrow screens. |
-| Units | Web dashboard has a per-vehicle metric/imperial selector and converts odometer input to the Core API's km unit. Native MGU unit-aware rendering remains pending. |
+| Units | Web dashboard has a per-vehicle metric/imperial selector and converts odometer input to the Core API's km unit. Native MGU now has tested canonical-unit formatters for distance, speed, temperature and US fuel economy; the no-data Driving Experience state reflects the selected units. Live native values remain unavailable until verified vehicle signals are connected. |
 
 ## Safety and fallback
 
@@ -34,11 +34,11 @@ DriveMind is one application with a per-vehicle presentation profile. The interf
 ## Current implementation status
 
 - Native MGU dashboard now follows the reference visual direction: restrained BMW-style dark panels, vehicle header, four primary feature tiles, and matching Vehicle DNA, Comfort DNA, Vehicle Care, and Driving Experience screens.
-- Native MGU screens use the host theme and the app's per-installation language setting. The manifest exposes a unit preference, but unit-aware rendering is not implemented yet.
+- Native MGU screens use the host theme and the app's per-installation language setting. The selected unit system is consumed by tested canonical-unit formatters; no-data placeholders use the selected unit labels.
 - The current native home-screen vehicle label is the G20 330i xDrive reference profile; automatic replacement of this label from a verified per-vehicle identity source remains pending.
 - Native language selection resolves `ru`, `en`, and `system`.
 - Web dashboard supports per-vehicle metric/imperial display for odometer, trip distance, and average speed; odometer writes are normalized to km for the Core API.
-- The native MGU app's manifest exposes a unit preference, but native MGU measurement rendering does not consume it yet.
+- Native MGU formatters accept canonical km, km/h, Celsius and L/100 km values, and convert only at display time. Imperial fuel economy uses US mpg, matching the first target vehicle's US market. Do not pass an unverified CBS raw distance or temperature into these helpers until its source units are confirmed.
 - Web dashboard now supports per-vehicle language persistence and a vehicle ID selected by URL or remembered locally.
 - Web dashboard language translation is an initial RU/EN coverage layer. Unmapped content remains in its source language; it is not yet a complete professional translation catalogue.
 - Real vehicle-specific layouts and capabilities still depend on verified SDK context and adapter data. The concept mockup is not a claim that every shown tile is already supported on every BMW.
