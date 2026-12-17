@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { defaultVehicle } from "./domain/vehicle.js";
+import { JsonStore } from "./storage/json-store.js";
+
+async function withStore(run: (directory: string, file: string) => Promise<void>): Promise<void> {
+  const directory = await mkdtemp(join(tmpdir(), "drivemind-store-test-"));
+  const file = join(directory, "drivemind.json");
+  try { await run(directory, file); } finally { await rm(directory, { recursive: true, force: true }); }
+}
+
+test("creates a valid v2 store and persists observations across restart", async () => {
+  await withStore(async (_directory, file) => {
+    const store = new JsonStore(file);
+    await store.init();
+    await store.addObservations([{
+      vehicleId: defaultVehicle.id, metric: "battery_voltage", value: 12.4, unit: "V",
+      observedAt: "2026-12-17T10:00:00.000Z", source: "offline-test", quality: "simulated",
+    }]);
+    const restarted = new JsonStore(file);
+    await restarted.init();
+    assert.equal(restarted.listObservations(defaultVehicle.id).length, 1);
+    assert.equal(restarted.listObservations(defaultVehicle.id)[0]?.quality, "simulated");
+  });
+});
+
+test("migrates v1 data to v2 without dropping vehicle observations", async () => {
+  await withStore(async (_directory, file) => {
+    const observation = {
+      vehicleId: defaultVehicle.id, metric: "battery_voltage", value: 12.2, unit: "V",
+      observedAt: "2026-12-17T09:00:00.000Z", source: "legacy", quality: "valid",
+    };
+    await writeFile(file, JSON.stringify({
+      version: 1, vehicles: [defaultVehicle], observations: [observation],
+    }), "utf8");
+    const store = new JsonStore(file);
+    await store.init();
+    const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
+    assert.equal(persisted.version, 2);
+    assert.deepEqual(store.listObservations(defaultVehicle.id), [observation]);
+    assert.equal(store.getDriverProfile(defaultVehicle.id).vehicleId, defaultVehicle.id);
+  });
+});
+
+test("clears inferred learning data but retains manual preferences", async () => {
+  await withStore(async (_directory, file) => {
+    const store = new JsonStore(file);
+    await store.init();
+    const profile = store.getDriverProfile(defaultVehicle.id);
+    profile.preferences = [
+      { key: "cabin_temperature", category: "climate", value: 20, source: "manual", confidence: 1, sampleCount: 0, updatedAt: "2026-12-17T10:00:00.000Z", enabled: true },
+      { key: "favorite_station", category: "media", value: "FM 1", source: "inferred", confidence: 0.9, sampleCount: 4, updatedAt: "2026-12-17T10:00:00.000Z", enabled: true },
+    ];
+    await store.saveDriverProfile(profile);
+    await store.addPreferenceSignals([{
+      vehicleId: defaultVehicle.id, key: "favorite_station", category: "media", value: "FM 1",
+      observedAt: "2026-12-17T09:00:00.000Z", context: "media_change", explicit: false,
+    }]);
+    await store.clearLearningData(defaultVehicle.id);
+    const updated = store.getDriverProfile(defaultVehicle.id);
+    assert.deepEqual(updated.preferences.map((item) => item.source), ["manual"]);
+    assert.equal(store.listPreferenceSignals(defaultVehicle.id).length, 0);
+  });
+});
+
+test("serializes concurrent writes without losing appended observations", async () => {
+  await withStore(async (_directory, file) => {
+    const store = new JsonStore(file);
+    await store.init();
+    await Promise.all(Array.from({ length: 12 }, (_, index) => store.addObservations([{
+      vehicleId: defaultVehicle.id, metric: "battery_voltage", value: 12 + index / 10, unit: "V",
+      observedAt: new Date(Date.parse("2026-12-17T10:00:00.000Z") + index * 1000).toISOString(),
+      source: "concurrency-test", quality: "simulated",
+    }])));
+    assert.equal(store.listObservations(defaultVehicle.id).length, 12);
+    const persisted = JSON.parse(await readFile(file, "utf8")) as { observations: unknown[] };
+    assert.equal(persisted.observations.length, 12);
+  });
+});
