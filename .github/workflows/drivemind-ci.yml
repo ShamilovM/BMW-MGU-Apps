@@ -124,7 +124,11 @@ jobs:
           node - <<'NODE'
           const fs = require('fs');
           const report = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/drivemind-npm-audit.json', 'utf8'));
-          console.log('Dependency audit summary:', JSON.stringify(report.metadata?.vulnerabilities ?? {}));
+          if (!report.metadata?.vulnerabilities) {
+            throw new Error(report.error?.summary || 'npm audit did not return a valid vulnerability summary');
+          }
+          const summary = report.metadata.vulnerabilities;
+          console.log('Dependency audit summary:', JSON.stringify(summary));
           for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
             const via = (item.via ?? []).map(entry => typeof entry === 'string' ? entry : {
               title: entry.title, url: entry.url, range: entry.range
@@ -133,6 +137,9 @@ jobs:
               name, severity: item.severity, isDirect: item.isDirect,
               range: item.range, via, fixAvailable: item.fixAvailable
             }));
+          }
+          if ((summary.high ?? 0) > 0 || (summary.critical ?? 0) > 0) {
+            throw new Error('npm audit found high or critical vulnerabilities');
           }
           NODE
       - name: Type check
