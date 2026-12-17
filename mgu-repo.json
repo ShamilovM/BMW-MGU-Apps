@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "shamilov_drivemind",
+      "kind": "app",
+      "path": "apps/drivemind",
+      "title": "DriveMind",
+      "description": "Персональный помощник водителя для BMW MGU; первичная целевая конфигурация — iDrive 7.",
+      "mguHmi": [
+        "ID7"
+      ],
+      "build": {
+        "python": "scripts/build_mgu_app.py",
+        "args": [
+          "{id}"
+        ],
+        "sdk": "oap-sdk",
+        "network": true,
+        "output": "dist/{id}@{version}.tgz"
+      }
+    }
+  ]
+}

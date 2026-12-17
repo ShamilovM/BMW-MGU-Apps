@@ -1,0 +1,26 @@
+{
+  "name": "@bmw-mgu-apps/drivemind",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Personalized BMW MGU driver assistant with guarded scenario automation.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test src/web/dashboard.test.ts src/domain/insights.test.ts src/domain/automation.test.ts src/domain/platform-compatibility.test.ts src/storage/json-store.test.ts src/domain/preference-learning.test.ts src/domain/scenario-engine.test.ts src/server.integration.test.ts src/domain/vehicle-features.test.ts src/domain/vehicle-identity.test.ts src/domain/comfort-profiles.test.ts src/domain/vehicle-care.test.ts src/domain/driving-experience.test.ts && node --test vehicle-care-cbs.test.cjs && node --test i18n.test.cjs && node --test measurements.test.cjs"
+  },
+  "dependencies": {
+    "fastify": "^5.2.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}

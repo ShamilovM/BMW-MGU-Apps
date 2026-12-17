@@ -1,0 +1,397 @@
+{
+  "id": "shamilov_drivemind",
+  "title": "DriveMind",
+  "description": "Personalized BMW MGU driver assistant with guarded scenario automation.",
+  "version": "0.6.0",
+  "vendor": "custom",
+  "loggingId": "DM02",
+  "iconGlyph": "DM",
+  "internet": true,
+  "maxDiskUsage": 20971520,
+  "memoryKB": 131072,
+  "cpuLimit": 40,
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "DriveMind",
+      "buttons": [
+        [
+          "BTN_PROFILE",
+          "Profile"
+        ],
+        [
+          "BTN_SCENARIOS",
+          "Scenarios"
+        ],
+        [
+          "BTN_LEARNING",
+          "Learning"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    },
+    {
+      "name": "PROFILE",
+      "kind": "canvas",
+      "title": "Driver Profile",
+      "buttons": [
+        [
+          "PROFILE_COMFORT_DNA",
+          "Comfort DNA"
+        ],
+        [
+          "PROFILE_VEHICLE_DNA",
+          "Vehicle DNA"
+        ],
+        [
+          "PROFILE_VEHICLE_CARE",
+          "Vehicle Care"
+        ],
+        [
+          "PROFILE_MORE",
+          "More"
+        ]
+      ]
+    },
+    {
+      "name": "PROFILE_MORE",
+      "kind": "canvas",
+      "title": "More",
+      "buttons": [
+        [
+          "MORE_AUTOMATION",
+          "Automation"
+        ],
+        [
+          "MORE_HISTORY",
+          "History"
+        ],
+        [
+          "MORE_DRIVING_EXPERIENCE",
+          "Driving Experience"
+        ],
+        [
+          "MORE_PROFILE",
+          "Profile"
+        ]
+      ]
+    },
+    {
+      "name": "SCENARIOS",
+      "kind": "canvas",
+      "title": "Scenarios",
+      "buttons": [
+        [
+          "SCENARIOS_PROFILE",
+          "Profile"
+        ],
+        [
+          "SCENARIOS_LEARNING",
+          "Learning"
+        ],
+        [
+          "SCENARIOS_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "LEARNING",
+      "kind": "canvas",
+      "title": "Learning",
+      "buttons": [
+        [
+          "LEARNING_PROFILE",
+          "Profile"
+        ],
+        [
+          "LEARNING_SCENARIOS",
+          "Scenarios"
+        ],
+        [
+          "LEARNING_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "AUTOMATION",
+      "kind": "canvas",
+      "title": "Automation",
+      "buttons": [
+        [
+          "AUTOMATION_PROFILE",
+          "Profile"
+        ],
+        [
+          "AUTOMATION_HISTORY",
+          "History"
+        ],
+        [
+          "AUTOMATION_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "HISTORY",
+      "kind": "canvas",
+      "title": "History",
+      "buttons": [
+        [
+          "HISTORY_AUTOMATION",
+          "Automation"
+        ],
+        [
+          "HISTORY_PROFILE",
+          "Profile"
+        ],
+        [
+          "HISTORY_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "VEHICLE_DNA",
+      "kind": "canvas",
+      "title": "Vehicle DNA",
+      "buttons": [
+        [
+          "VEHICLE_DNA_PROFILE",
+          "Profile"
+        ],
+        [
+          "VEHICLE_DNA_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "COMFORT_DNA",
+      "kind": "canvas",
+      "title": "Comfort DNA",
+      "buttons": [
+        [
+          "COMFORT_DNA_PROFILE",
+          "Profile"
+        ],
+        [
+          "COMFORT_DNA_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "VEHICLE_CARE",
+      "kind": "canvas",
+      "title": "Vehicle Care",
+      "buttons": [
+        [
+          "VEHICLE_CARE_PROFILE",
+          "Profile"
+        ],
+        [
+          "VEHICLE_CARE_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "DRIVING_EXPERIENCE",
+      "kind": "canvas",
+      "title": "Driving Experience",
+      "buttons": [
+        [
+          "DRIVING_EXPERIENCE_PROFILE",
+          "Profile"
+        ],
+        [
+          "DRIVING_EXPERIENCE_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "SETTINGS",
+      "kind": "canvas",
+      "title": "Settings",
+      "buttons": [
+        [
+          "SETTINGS_HOME",
+          "Home"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "language",
+      "label": "Interface language",
+      "type": "choice",
+      "default": "ru",
+      "options": [
+        [
+          "ru",
+          "Russian"
+        ],
+        [
+          "en",
+          "English"
+        ],
+        [
+          "system",
+          "System"
+        ]
+      ]
+    },
+    {
+      "key": "units",
+      "label": "Units",
+      "type": "choice",
+      "default": "metric",
+      "options": [
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "imperial",
+          "Imperial"
+        ]
+      ]
+    },
+    {
+      "key": "learningEnabled",
+      "label": "Learn driver habits",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "automaticExecutionEnabled",
+      "label": "Maximum automation",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "comfortProfile",
+      "label": "Comfort DNA profile",
+      "type": "choice",
+      "default": "morning",
+      "options": [
+        [
+          "morning",
+          "Morning"
+        ],
+        [
+          "evening",
+          "Evening"
+        ],
+        [
+          "commute",
+          "Daily commute"
+        ],
+        [
+          "long_trip",
+          "Long trip"
+        ],
+        [
+          "seasonal",
+          "Seasonal"
+        ],
+        [
+          "custom",
+          "My profile"
+        ]
+      ]
+    },
+    {
+      "key": "comfortClimate",
+      "label": "Climate preference",
+      "type": "choice",
+      "default": "balanced",
+      "options": [
+        [
+          "balanced",
+          "Balanced"
+        ],
+        [
+          "warm",
+          "Warmer cabin"
+        ],
+        [
+          "cool",
+          "Cooler cabin"
+        ],
+        [
+          "manual",
+          "Manual / no preference"
+        ]
+      ]
+    },
+    {
+      "key": "comfortMedia",
+      "label": "Media preference",
+      "type": "choice",
+      "default": "last_source",
+      "options": [
+        [
+          "last_source",
+          "Last source"
+        ],
+        [
+          "radio",
+          "Radio"
+        ],
+        [
+          "streaming",
+          "Streaming"
+        ],
+        [
+          "silent",
+          "No media"
+        ]
+      ]
+    },
+    {
+      "key": "comfortNavigation",
+      "label": "Navigation preference",
+      "type": "choice",
+      "default": "fastest",
+      "options": [
+        [
+          "fastest",
+          "Fastest route"
+        ],
+        [
+          "balanced",
+          "Balanced route"
+        ],
+        [
+          "avoid_tolls",
+          "Avoid tolls"
+        ],
+        [
+          "no_preference",
+          "No preference"
+        ]
+      ]
+    },
+    {
+      "key": "vehicleCareCbsProbe",
+      "label": "Experimental BMW CBS read-only data",
+      "type": "bool",
+      "default": false
+    }
+  ],
+  "signals": {
+    "de.bmw.infotainment.KombiInterface_2": {
+      "cbsDataServiceList": "rs",
+      "cbsDataSBA": "rs"
+    }
+  }
+}

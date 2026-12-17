@@ -1,0 +1,197 @@
+name: DriveMind CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/drivemind/**"
+      - "scripts/**"
+      - "mgu-repo.json"
+      - ".github/workflows/drivemind-ci.yml"
+  push:
+    branches:
+      - main
+      - feature/drivemind-foundation
+    paths:
+      - "apps/drivemind/**"
+      - "scripts/**"
+      - "mgu-repo.json"
+      - ".github/workflows/drivemind-ci.yml"
+
+concurrency:
+  group: drivemind-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/drivemind
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate native MGU manifest
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const m = require('./app.json');
+          const icon = fs.readFileSync('./icon.png');
+          if (icon.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' || icon.readUInt32BE(16) !== icon.readUInt32BE(20)) {
+            throw new Error('DriveMind icon must be a square PNG');
+          }
+          const names = (m.screens || []).map(s => s.name);
+          if (m.id !== 'shamilov_drivemind' || !m.version || !names.length || new Set(names).size !== names.length) {
+            throw new Error('Invalid DriveMind MGU manifest');
+          }
+          if (!['MAIN', 'PROFILE', 'SCENARIOS', 'LEARNING', 'AUTOMATION', 'HISTORY', 'PROFILE_MORE', 'VEHICLE_DNA', 'COMFORT_DNA', 'VEHICLE_CARE', 'DRIVING_EXPERIENCE', 'SETTINGS'].every(name => names.includes(name))) {
+            throw new Error('Required DriveMind assistant screens are missing');
+          }
+          if ((m.screens || []).some(screen => (screen.buttons || []).length > 4)) {
+            throw new Error('MGU screens must not declare more than four RHMI buttons');
+          }
+          const cbs = m.signals?.['de.bmw.infotainment.KombiInterface_2'];
+          if (!cbs || cbs.cbsDataServiceList !== 'rs' || cbs.cbsDataSBA !== 'rs' || Object.keys(cbs).length !== 2) {
+            throw new Error('Vehicle Care CBS permissions must remain limited to the two read/subscribe fields');
+          }
+          const probe = (m.settings || []).find(item => item.key === 'vehicleCareCbsProbe');
+          if (!probe || probe.type !== 'bool' || probe.default !== false) {
+            throw new Error('BMW CBS probe must be opt-in and disabled by default');
+          }
+          console.log('MGU manifest OK:', m.id, m.version, names.length, 'screens, CBS read-only probe opt-in');
+          NODE
+      - name: Validate release metadata consistency
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const app = require('./app.json');
+          const pkg = require('./package.json');
+          const server = fs.readFileSync('./src/server.ts', 'utf8');
+          if (app.version !== pkg.version) throw new Error('app.json and package.json versions differ');
+          if (!server.includes('version: "' + app.version + '"')) throw new Error('Core health version does not match app version');
+          console.log('Release metadata consistent:', app.id, app.version);
+          NODE
+      - name: Validate native MGU navigation
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const manifest = require('./app.json');
+          const source = fs.readFileSync('./main.js', 'utf8');
+          const routes = [...source.matchAll(/navigate[(]'([^']+)', *'([^']+)'[)]/g)];
+          const handlers = new Map(routes.map(([, button, screen]) => [button, screen]));
+          const screens = new Set((manifest.screens || []).map(item => item.name));
+          for (const screen of screens) {
+            if (!source.includes(screen + ': render')) {
+              throw new Error('No renderer registered for MGU screen: ' + screen);
+            }
+          }
+          for (const screen of manifest.screens || []) {
+            for (const [button] of screen.buttons || []) {
+              if (!handlers.has(button)) throw new Error('MGU button has no navigation handler: ' + button);
+            }
+          }
+          for (const [button, target] of handlers) {
+            if (!screens.has(target)) throw new Error('MGU navigation targets a missing screen: ' + button + ' -> ' + target);
+          }
+          console.log('Native MGU navigation OK:', screens.size, 'screens,', handlers.size, 'routes');
+          NODE
+      - name: Validate MGU Store source
+        working-directory: .
+        run: |
+          node - <<'NODE'
+          const repo = require('./mgu-repo.json');
+          const app = repo.components?.find(x => x.id === 'shamilov_drivemind');
+          if (repo.schema !== 1 || !app || app.kind !== 'app' || app.path !== 'apps/drivemind' ||
+              JSON.stringify(app.mguHmi) !== JSON.stringify(['ID7']) ||
+              app.build?.python !== 'scripts/build_mgu_app.py' ||
+              app.build?.sdk !== 'oap-sdk' ||
+              app.build?.output !== 'dist/{id}@{version}.tgz') {
+            throw new Error('Invalid MGU Store Repo tree definition');
+          }
+          console.log('MGU Store source OK:', app.id, app.mguHmi.join(','));
+          NODE
+      - name: Syntax check native MGU entry point
+        run: |
+          node --check main.js
+          node --check vehicle-care-cbs.cjs
+          node --check vehicle-care-cbs.test.cjs
+          if grep -R -n "apps/drivemedia\\|require(.*drivemedia" main.js; then
+            echo "DriveMind must not depend on DriveMedia"
+            exit 1
+          fi
+      - name: Validate standalone MGU package helpers
+        working-directory: .
+        run: python3 -m py_compile scripts/build_mgu_app.py scripts/extract_mgu_sdk.py scripts/package_mgu_install.py
+      - name: Test MGU Store package sanitization
+        working-directory: .
+        run: python3 scripts/test_build_mgu_app.py
+      - name: Smoke-test MGU Store build with placeholder SDK
+        working-directory: .
+        run: |
+          mkdir -p oap-sdk
+          printf '{"name":"oap-sdk","version":"0.0.0"}\n' > oap-sdk/package.json
+          printf 'module.exports = {};\n' > oap-sdk/index.js
+          python3 scripts/build_mgu_app.py shamilov_drivemind
+          python3 - <<'PY'
+          import json, tarfile
+          app_spec = json.load(open("apps/drivemind/app.json", encoding="utf-8"))
+          package_path = f"dist/{app_spec['id']}@{app_spec['version']}.tgz"
+          with tarfile.open(package_path, "r:gz") as archive:
+              names = archive.getnames()
+              assert "package/package.json" in names
+              assert "package/javascript/app.js" in names
+              assert "package/javascript/vehicle-care-cbs.cjs" in names
+              assert "package/javascript/vehicle-care-cbs.test.cjs" not in names
+              assert "package/rhmiData/variantGroups/Common/images/shamilov_drivemind_icon.png" in names
+              assert not any("/node_modules/oap-sdk/" in ("/" + name) for name in names)
+              package = json.load(archive.extractfile("package/package.json"))
+              assert package.get("name") == app_spec["id"], "Store package id must stay stable"
+              assert package.get("version") == app_spec["version"], "Store package version must match app manifest"
+              assert package.get("mguInternet") is True
+          assert __import__("os").path.isfile(f"dist/{app_spec['id']}@{app_spec['version']}.mgu")
+          print("MGU Store archive and local MGU bundle verified (placeholder SDK only).")
+          PY
+      - name: Offline MGU UI preview smoke test
+        working-directory: .
+        run: python3 scripts/test_mgu_preview.py dist/preview-screenshots
+      - name: Upload offline UI preview screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: drivemind-offline-ui-preview
+          path: dist/preview-screenshots/*.png
+          if-no-files-found: error
+      - name: Install dependencies
+        run: npm install
+      - name: Inspect dependency advisories
+        run: |
+          npm audit --json > "$RUNNER_TEMP/drivemind-npm-audit.json" || true
+          node - <<'NODE'
+          const fs = require('fs');
+          const report = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/drivemind-npm-audit.json', 'utf8'));
+          if (!report.metadata?.vulnerabilities) {
+            throw new Error(report.error?.summary || 'npm audit did not return a valid vulnerability summary');
+          }
+          const summary = report.metadata.vulnerabilities;
+          console.log('Dependency audit summary:', JSON.stringify(summary));
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            const via = (item.via ?? []).map(entry => typeof entry === 'string' ? entry : {
+              title: entry.title, url: entry.url, range: entry.range
+            });
+            console.log('Dependency advisory:', JSON.stringify({
+              name, severity: item.severity, isDirect: item.isDirect,
+              range: item.range, via, fixAvailable: item.fixAvailable
+            }));
+          }
+          if ((summary.high ?? 0) > 0 || (summary.critical ?? 0) > 0) {
+            throw new Error('npm audit found high or critical vulnerabilities');
+          }
+          NODE
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
