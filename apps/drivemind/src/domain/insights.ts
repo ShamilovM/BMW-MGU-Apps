@@ -76,6 +76,23 @@ export function evaluateVehicleInsights(
       continue;
     }
 
+    if (item.quality === "simulated") {
+      continue;
+    }
+
+    if (item.quality === "estimated") {
+      insights.push({
+        id: `estimated-${item.metric}`,
+        severity: "info",
+        title: "Оценочное значение",
+        message: `Показатель «${item.metric}» является расчётным. Учитывайте это при интерпретации данных.`,
+        metric: item.metric,
+        observedAt: item.observedAt,
+        source: item.source,
+      });
+      continue;
+    }
+
     if (item.quality === "invalid") {
       insights.push({
         id: `invalid-reading-${item.metric}`,
