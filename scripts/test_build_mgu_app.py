@@ -34,6 +34,17 @@ class StoreBuildDependencyTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 BUILDER.enable_commonjs_helpers(build_tool)
 
+    def test_patches_builder_using_valid_newline_translation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            build_tool = os.path.join(directory, "build.py")
+            with open(build_tool, "w", encoding="utf-8", newline="") as handle:
+                handle.write("if f.endswith('.js'):\\n    copy(f)\\n")
+            BUILDER.enable_commonjs_helpers(build_tool)
+            with open(build_tool, "r", encoding="utf-8") as handle:
+                patched = handle.read()
+            self.assertIn("if f.endswith(('.js', '.cjs')) and not f.endswith('.test.cjs'):", patched)
+            self.assertNotIn("\\r", patched)
+
     def test_build_script_has_no_runtime_font_install_or_external_font_fetch(self):
         with open(SCRIPT, "r", encoding="utf-8") as handle:
             source = handle.read()
