@@ -59,16 +59,35 @@ DriveMind не предполагает, что MGU sandbox имеет дост�
 - MGU / iDrive 7.
 - Интерфейс на русском языке.
 
-## Сборка отдельного пакета MGU
+## Установка и обновление через MGU Store
 
-Сборка выполняется из корня репозитория после локального извлечения закрытого BMW OAP SDK из собственного приложения, скопированного с головного устройства:
+DriveMind публикуется как приложение Repo tree для iDrive 7. Идентификатор приложения: `shamilov_drivemind`. Репозиторий пока приватный, поэтому Store должен получить доступ к нему через GitHub:
+
+1. В MGU Store открой **Settings → Accounts** и подключи GitHub через **Sign in with GitHub** либо добавь fine-grained token с правом **Contents: Read-only** для `ShamilovM/BMW-MGU-Apps`.
+2. Установи GitHub App **mgu-store** для доступа к приватному репозиторию, если используешь вход через GitHub.
+3. Открой **Sources → Add source**, добавь `ShamilovM/BMW-MGU-Apps`, выбери **Branch** и ветку `feature/drivemind-foundation`.
+4. Найди **DriveMind** в Store, открой страницу приложения и выбери **Install**.
+
+После добавления ветки Store получает исходники и собирает пакет на головном устройстве. Новые коммиты ветки будут доступны как обновления после проверки источника. Установка приложения и обновления выполняются только по команде владельца — автоматически они не устанавливаются.
+
+Сборка для MGU Store использует локальный SDK-донор, который Store извлекает из штатного приложения автомобиля. Скрипт `scripts/build_mgu_app.py` загружает закреплённую версию Community MGU App Kit, формирует OAP-пакет и удаляет из публикуемого архива все файлы `node_modules/oap-sdk`. BMW SDK не хранится в Git и не распространяется в пакете. Требуется доступ к интернету на время сборки.
+
+### Локальная сборка и предпросмотр
+
+Для локального предпросмотра вне MGU Store SDK можно извлечь из собственного приложения, скопированного с головного устройства:
 
 ```powershell
 python scripts/extract_mgu_sdk.py "C:\path\to\your-own-mgu-app.js"
-python scripts/build_mgu_app.py drivemind
+python scripts/build_mgu_app.py shamilov_drivemind
 ```
 
-SDK остаётся локальным, исключённым из Git. После сборки сохраняется `dist/drivemind-preview` и запускается `dist/mgu-preview.js` для компьютерного предпросмотра всех экранов. `package_mgu_install.py` формирует `dist/mgu-install-kit`: пакет DriveMind и минимальный установщик из закреплённой версии App Kit. В комплект намеренно не входят GPU renderer и input gate. На автомобиле сначала выполняется только `sh deploy-car.sh check` — проверка совместимости и dry-run без установки. Команда `sh deploy-car.sh install` изменяет реестр OAP и включает постоянный bind-mount hook MainApp, поэтому её запускаем только после успешной проверки и подтверждённой резервной копии. Откат: `sh deploy-car.sh restore`. Подпись, публикация в MGU Store и проверка на реальном MGU пока не подтверждены.
+SDK остаётся локальным и исключённым из Git. После сборки сохраняются локальный `.mgu` пакет и предпросмотр в `dist/shamilov_drivemind-preview`; предпросмотр запускается командой:
+
+```bash
+node dist/mgu-preview.js dist/shamilov_drivemind-preview dist/preview-output render
+```
+
+**Важно:** конфигурация Store и скрипт сборки добавлены в ветку, но реальная сборка на головном устройстве и установка на автомобиле ещё не проверены. Пока не подключены Vehicle Data Adapter и Capability Registry, DriveMind не отправляет команды автомобилю.
 
 ## Разработка Core
 
