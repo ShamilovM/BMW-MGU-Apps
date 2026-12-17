@@ -85,6 +85,26 @@ def make_store_package(source_tgz, destination, needs_internet):
     return removed_sdk_files
 
 
+def enable_cyrillic_canvas_fonts(toolkit):
+    """Extend the pinned App Kit bitmap font atlas so canvas text supports Russian."""
+    baker = os.path.join(toolkit, "tools", "bake_fonts.py")
+    if not os.path.isfile(baker):
+        raise RuntimeError("Pinned App Kit font baker is missing; cannot build Cyrillic UI fonts")
+    with open(baker, "r", encoding="utf-8") as handle:
+        source = handle.read()
+    old_charset = "TEXT = ''.join(chr(c) for c in range(32, 127)) + '°μ│·–—…×±²³€↑↓→←✓✕'"
+    new_charset = ("TEXT = ''.join(chr(c) for c in range(32, 127))"
+                   " + ''.join(chr(c) for c in range(0x0400, 0x0500))"
+                   " + '°μ│·–—…×±²³€↑↓→←✓✕'")
+    if new_charset not in source:
+        if old_charset not in source:
+            raise RuntimeError("Pinned App Kit font baker changed; refusing to publish without Cyrillic glyphs")
+        source = source.replace(old_charset, new_charset, 1)
+        with open(baker, "w", encoding="utf-8", newline="\\n") as handle:
+            handle.write(source)
+    subprocess.check_call([sys.executable, baker], cwd=toolkit)
+
+
 def main():
     app_id = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_APP_ID
     if app_id not in SUPPORTED_APP_IDS:
@@ -107,6 +127,7 @@ def main():
     try:
         toolkit = os.path.join(work, "kit")
         copy_tree_from_archive(archive_bytes, toolkit)
+        enable_cyrillic_canvas_fonts(toolkit)
         build_tool = os.path.join(toolkit, "tools", "build.py")
         if not os.path.isfile(build_tool):
             raise RuntimeError("Pinned toolkit archive does not contain kit/tools/build.py")
