@@ -24,8 +24,8 @@ export const ComfortProfileSchema = z.object({
   updatedAt: z.string().datetime({ offset: true }),
 }).strict().superRefine((profile, ctx) => {
   const keys = profile.settings.map((setting) => setting.key);
-  if (new Set(keys).size !== keys.length) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["settings"], message: "Setting keys must be unique within a comfort profile." });
-  if (profile.active && !profile.enabled) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["active"], message: "A disabled comfort profile cannot be active." });
+  if (new Set(keys).size !== keys.length) ctx.addIssue({ code: "custom", path: ["settings"], message: "Setting keys must be unique within a comfort profile." });
+  if (profile.active && !profile.enabled) ctx.addIssue({ code: "custom", path: ["active"], message: "A disabled comfort profile cannot be active." });
 });
 
 export type ComfortProfile = z.infer<typeof ComfortProfileSchema>;
@@ -34,8 +34,8 @@ export const ComfortProfileBatchSchema = z.object({
   profiles: z.array(ComfortProfileSchema).min(1).max(30),
 }).strict().superRefine((batch, ctx) => {
   const ids = batch.profiles.map((profile) => profile.id);
-  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["profiles"], message: "Comfort profile IDs must be unique." });
-  if (batch.profiles.filter((profile) => profile.active).length > 1) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["profiles"], message: "Only one comfort profile can be active per vehicle." });
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["profiles"], message: "Comfort profile IDs must be unique." });
+  if (batch.profiles.filter((profile) => profile.active).length > 1) ctx.addIssue({ code: "custom", path: ["profiles"], message: "Only one comfort profile can be active per vehicle." });
 });
 
 const templates: Array<{ id: string; kind: z.infer<typeof ComfortProfileKindSchema>; title: string; description: string }> = [
