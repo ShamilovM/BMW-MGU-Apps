@@ -1,0 +1,50 @@
+# DriveMind adaptive MGU and vehicle profile
+
+## Product rule
+
+DriveMind is one application with a per-vehicle presentation profile. The interface must never assume that two BMWs expose the same MGU generation, screen geometry, signals, optional equipment, or writable functions.
+
+## Sources of truth
+
+1. **MGU host context** — use the App Kit theme and host-provided settings. Native screens read `ctx.theme()` and `ctx.settings`; do not hardcode a global theme over the vehicle's MGU theme.
+2. **Vehicle identity** — bind Core data to the selected vehicle ID. The web dashboard accepts an explicit `?vehicle=<id>` and remembers the last selected ID locally. This is a selector for an existing Core vehicle profile, not VIN-based identity verification.
+3. **Compatibility registry** — show a feature as available only when the compatibility endpoint and a verified adapter provide evidence for that vehicle.
+4. **Owner preferences** — language, units, and comfort preferences are scoped to the vehicle/app installation. They are not proof that the vehicle supports a corresponding control.
+
+## Adaptive presentation contract
+
+| Input | UI behavior |
+|---|---|
+| MGU theme | Native MGU canvas reads the host theme palette. |
+| MGU language setting | Native screens resolve `ru`, `en`, or `system` before rendering. |
+| Web language | The dashboard offers Russian, English, or automatic language and stores the choice under a vehicle-specific key. |
+| Vehicle ID | Core requests are scoped to the selected vehicle ID. |
+| Verified MGU / vehicle profile | Feature cards and actions are gated by the compatibility registry; unknown capabilities stay hidden or read-only. |
+| Display geometry | Native rendering follows the App Kit canvas contract; web layout reflows for narrow screens. |
+| Units | Displayed measurements must use the selected vehicle profile's unit preference; do not infer units from the market alone. |
+
+## Safety and fallback
+
+- Unknown MGU generation, missing vehicle identity, missing adapter, or incomplete capability evidence must result in a conservative read-only UI.
+- Do not infer equipment from model year, market, VIN fragments, or a marketing trim label.
+- Never expose a control merely because a setting exists in the manifest.
+- Never send commands to vehicle ECUs from a visual mockup or from owner preference data.
+- Keep owner-entered service history clearly distinguished from live diagnostic data.
+
+## Current implementation status
+
+- Native MGU screens use the host theme and the app's per-installation language and unit settings.
+- Native language selection resolves `ru`, `en`, and `system`.
+- Web dashboard now supports per-vehicle language persistence and a vehicle ID selected by URL or remembered locally.
+- Web dashboard language translation is an initial RU/EN coverage layer. Unmapped content remains in its source language; it is not yet a complete professional translation catalogue.
+- Real vehicle-specific layouts and capabilities still depend on verified SDK context and adapter data. The concept mockup is not a claim that every shown tile is already supported on every BMW.
+
+## Acceptance checks before a vehicle-specific release
+
+1. Test on each supported MGU generation and screen geometry.
+2. Verify host theme propagation in light and dark MGU modes.
+3. Verify RU/EN/system language on every screen, including dynamic status and error messages.
+4. Verify unit formatting against the vehicle-specific setting.
+5. Verify unsupported features are absent or explicitly read-only.
+6. Verify all vehicle API calls use the selected vehicle ID.
+7. Run preview tests and validate on real hardware with the genuine BMW OAP SDK.
