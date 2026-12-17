@@ -3,15 +3,15 @@ import { dashboardHtml } from "./web/dashboard.js";
 import { evaluateVehicleInsights } from "./domain/insights.js";
 import { ObservationBatchSchema } from "./domain/observation.js";
 import { createDemoObservations } from "./demo/generator.js";
-import { defaultVehicle, VehicleSchema } from "./domain/vehicle.js";
+import { VehicleSchema } from "./domain/vehicle.js";
 import { DriverProfileSchema, PreferenceSignalBatchSchema } from "./domain/driver-profile.js";
 import { inferPreferences } from "./domain/preference-learning.js";
 import { evaluateScenario, ScenarioBatchSchema, ScenarioPreviewSchema } from "./domain/scenario-engine.js";
 import { JsonStore } from "./storage/json-store.js";
 import { resolvePlatformCompatibility, PLATFORM_PROFILES } from "./domain/platform-compatibility.js";
 
-const app = Fastify({ logger: true });
-const store = new JsonStore();
+export function buildApp(store: JsonStore = new JsonStore(), options: { logger?: boolean } = {}) {
+const app = Fastify({ logger: options.logger ?? true });
 
 app.get("/", async (_request, reply) => reply.type("text/html; charset=utf-8").send(dashboardHtml()));
 
@@ -185,16 +185,5 @@ app.post("/api/v1/demo/seed/:vehicleId", async (request, reply) => {
   };
 });
 
-const port = Number(process.env.PORT ?? 3100);
-const host = process.env.HOST ?? "127.0.0.1";
-
-try {
-  await store.init();
-  if (!store.getVehicle(defaultVehicle.id)) {
-    app.log.warn("Default BMW profile is not present in the local data file.");
-  }
-  await app.listen({ port, host });
-} catch (error) {
-  app.log.error(error);
-  process.exitCode = 1;
+return app;
 }
