@@ -63,6 +63,30 @@ jobs:
           }
           console.log('MGU manifest OK:', m.id, m.version, names.length, 'screens, CBS read-only probe opt-in');
           NODE
+      - name: Validate native MGU navigation
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const manifest = require('./app.json');
+          const source = fs.readFileSync('./main.js', 'utf8');
+          const routes = [...source.matchAll(/navigate\\('([^']+)',\\s*'([^']+)'\\)/g)];
+          const handlers = new Map(routes.map(([, button, screen]) => [button, screen]));
+          const screens = new Set((manifest.screens || []).map(item => item.name));
+          for (const screen of screens) {
+            if (!new RegExp('\\\\b' + screen + ':\\\\s*render').test(source)) {
+              throw new Error('No renderer registered for MGU screen: ' + screen);
+            }
+          }
+          for (const screen of manifest.screens || []) {
+            for (const [button] of screen.buttons || []) {
+              if (!handlers.has(button)) throw new Error('MGU button has no navigation handler: ' + button);
+            }
+          }
+          for (const [button, target] of handlers) {
+            if (!screens.has(target)) throw new Error('MGU navigation targets a missing screen: ' + button + ' -> ' + target);
+          }
+          console.log('Native MGU navigation OK:', screens.size, 'screens,', handlers.size, 'routes');
+          NODE
       - name: Validate MGU Store source
         working-directory: .
         run: |
