@@ -72,6 +72,23 @@ test("vehicle identity endpoint distinguishes owner reference data from verified
   assert.equal(missing.statusCode, 404);
 });
 
+test("owner can export a complete per-vehicle data snapshot without cache retention", async () => {
+  const response = await app.inject({ method: "GET", url: `/api/v1/vehicles/${vehicleId}/export` });
+  assert.equal(response.statusCode, 200);
+  assert.match(response.headers["content-type"] ?? "", /application\/json/);
+  assert.match(response.headers["cache-control"] ?? "", /no-store/);
+  assert.match(response.headers["content-disposition"] ?? "", /attachment/);
+  const body = response.json();
+  assert.equal(body.schemaVersion, 1);
+  assert.equal(body.vehicle.id, vehicleId);
+  for (const key of ["driverProfile", "preferenceSignals", "observations", "scenarios", "vehicleFeatures", "comfortProfiles", "vehicleCareRecords", "tripSummaries"]) {
+    assert.ok(Array.isArray(body[key]) || (key === "driverProfile" && typeof body[key] === "object"), "missing export section: " + key);
+  }
+  assert.equal(typeof body.exportedAt, "string");
+  const missing = await app.inject({ method: "GET", url: "/api/v1/vehicles/not-a-vehicle/export" });
+  assert.equal(missing.statusCode, 404);
+});
+
 test("unknown vehicle reads return 404", async () => {
   const response = await app.inject({ method: "GET", url: "/api/v1/vehicles/not-a-vehicle" });
   assert.equal(response.statusCode, 404);
