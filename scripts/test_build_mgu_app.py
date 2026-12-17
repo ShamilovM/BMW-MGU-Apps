@@ -123,7 +123,7 @@ class Recorder {
 
             with open(os.path.join(runtime, "cyrillic-bitmap.json"), "r", encoding="utf-8") as handle:
                 glyphs = json.load(handle)
-            for character in "АаЯяЁё":
+            for character in "АаЯяЁё·—":
                 self.assertIn(str(ord(character)), glyphs)
                 self.assertEqual(len(glyphs[str(ord(character))]["rows"]), 10)
             with open(os.path.join(runtime, "canvas.js"), "r", encoding="utf-8") as handle:
