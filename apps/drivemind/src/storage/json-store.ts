@@ -59,7 +59,7 @@ export class JsonStore {
       const raw = await readFile(this.filePath, "utf8");
       const parsed: unknown = JSON.parse(raw);
       this.snapshot = this.parseSnapshot(parsed);
-      if (typeof parsed === "object" && parsed !== null && "version" in parsed && parsed.version < 4) {
+      if (typeof parsed === "object" && parsed !== null && "version" in parsed && typeof parsed.version === "number" && parsed.version < 4) {
         await this.persist();
       }
     } catch (error) {
