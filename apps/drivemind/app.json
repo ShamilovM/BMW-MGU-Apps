@@ -1,8 +1,8 @@
 {
   "id": "drivemind",
   "title": "DriveMind",
-  "description": "Independent native BMW MGU application for vehicle status, telemetry history, maintenance and explainable insights.",
-  "version": "0.1.0",
+  "description": "Personalized BMW MGU driver assistant with guarded scenario automation.",
+  "version": "0.2.0",
   "vendor": "custom",
   "loggingId": "DM02",
   "iconGlyph": "DM",
@@ -18,28 +18,28 @@
       "items": [
         [
           "tworow",
-          "BTN_OVERVIEW",
-          "Состояние автомобиля"
+          "BTN_PROFILE",
+          "Профиль водителя"
         ],
         [
           "tworow",
-          "BTN_METRICS",
-          "Показатели"
+          "BTN_SCENARIOS",
+          "Мои сценарии"
+        ],
+        [
+          "tworow",
+          "BTN_LEARNING",
+          "Изучение привычек"
+        ],
+        [
+          "tworow",
+          "BTN_AUTOMATION",
+          "Автоматизация"
         ],
         [
           "tworow",
           "BTN_HISTORY",
-          "История наблюдений"
-        ],
-        [
-          "tworow",
-          "BTN_SERVICE",
-          "Обслуживание"
-        ],
-        [
-          "tworow",
-          "BTN_INSIGHTS",
-          "Рекомендации"
+          "История"
         ],
         [
           "tworow",
@@ -49,69 +49,109 @@
       ]
     },
     {
-      "name": "OVERVIEW",
+      "name": "PROFILE",
       "kind": "list",
-      "title": "Состояние автомобиля",
+      "title": "Профиль водителя",
       "items": [
         [
           "text3",
-          "OVERVIEW_STATUS",
-          "Нет подключённого источника данных"
+          "PROFILE_STATUS",
+          "Профиль будет заполнен после настройки предпочтений."
         ],
         [
           "text3",
-          "OVERVIEW_UPDATED",
-          "Последнее обновление: нет данных"
+          "PROFILE_LEARNING",
+          "Обучение привычкам: включено"
+        ],
+        [
+          "text3",
+          "PROFILE_AUTOMATION",
+          "Режим: максимальная автоматизация"
         ],
         [
           "button",
-          "OVERVIEW_REFRESH",
-          "Обновить"
-        ],
-        [
-          "button",
-          "OVERVIEW_BACK",
+          "PROFILE_BACK",
           "Назад"
         ]
       ]
     },
     {
-      "name": "METRICS",
+      "name": "SCENARIOS",
       "kind": "list",
-      "title": "Показатели",
+      "title": "Мои сценарии",
       "items": [
         [
           "text3",
-          "METRICS_INFO",
-          "Показатели появятся после подключения источника."
+          "SCENARIOS_STATUS",
+          "Персональные сценарии ещё не настроены."
         ],
         [
-          "tworow",
-          "METRIC_1",
-          "Нет данных",
-          ""
+          "text3",
+          "SCENARIOS_MORNING",
+          "Утренний выезд — ожидает подтверждённых возможностей."
         ],
         [
-          "tworow",
-          "METRIC_2",
-          "Нет данных",
-          ""
-        ],
-        [
-          "tworow",
-          "METRIC_3",
-          "Нет данных",
-          ""
-        ],
-        [
-          "tworow",
-          "METRIC_4",
-          "Нет данных",
-          ""
+          "text3",
+          "SCENARIOS_TRIP",
+          "Обычная поездка — ожидает контекстных данных."
         ],
         [
           "button",
-          "METRICS_BACK",
+          "SCENARIOS_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "LEARNING",
+      "kind": "list",
+      "title": "Изучение привычек",
+      "items": [
+        [
+          "text3",
+          "LEARNING_STATUS",
+          "DriveMind учитывает только повторяющиеся и согласованные действия."
+        ],
+        [
+          "text3",
+          "LEARNING_THRESHOLD",
+          "Минимум 3 наблюдения за 7 дней."
+        ],
+        [
+          "text3",
+          "LEARNING_PRIVACY",
+          "Ручные настройки имеют приоритет над изученными."
+        ],
+        [
+          "button",
+          "LEARNING_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "AUTOMATION",
+      "kind": "list",
+      "title": "Автоматизация",
+      "items": [
+        [
+          "text3",
+          "AUTOMATION_MODE",
+          "Выбран режим максимальной автоматизации."
+        ],
+        [
+          "text3",
+          "AUTOMATION_STATUS",
+          "Автоматическое выполнение пока недоступно: адаптеры автомобиля не подтверждены."
+        ],
+        [
+          "text3",
+          "AUTOMATION_SAFETY",
+          "Неподтверждённые действия не выполняются."
+        ],
+        [
+          "button",
+          "AUTOMATION_BACK",
           "Назад"
         ]
       ]
@@ -119,50 +159,16 @@
     {
       "name": "HISTORY",
       "kind": "list",
-      "title": "История наблюдений",
+      "title": "История",
       "items": [
         [
           "text3",
           "HISTORY_INFO",
-          "История пока пуста."
+          "История сценариев появится после подключения Core и адаптеров."
         ],
         [
           "button",
           "HISTORY_BACK",
-          "Назад"
-        ]
-      ]
-    },
-    {
-      "name": "SERVICE",
-      "kind": "list",
-      "title": "Обслуживание",
-      "items": [
-        [
-          "text3",
-          "SERVICE_INFO",
-          "Записи об обслуживании пока не добавлены."
-        ],
-        [
-          "button",
-          "SERVICE_BACK",
-          "Назад"
-        ]
-      ]
-    },
-    {
-      "name": "INSIGHTS",
-      "kind": "list",
-      "title": "Рекомендации",
-      "items": [
-        [
-          "text3",
-          "INSIGHTS_INFO",
-          "Нет подтверждённых рекомендаций."
-        ],
-        [
-          "button",
-          "INSIGHTS_BACK",
           "Назад"
         ]
       ]
@@ -175,7 +181,7 @@
         [
           "text3",
           "SETTINGS_INFO",
-          "Настройки приложения"
+          "Управление обучением, автоматизацией и данными профиля."
         ],
         [
           "button",
@@ -223,10 +229,16 @@
       ]
     },
     {
-      "key": "showDemoData",
-      "label": "Показывать демонстрационные данные",
+      "key": "learningEnabled",
+      "label": "Изучать привычки водителя",
       "type": "bool",
-      "default": false
+      "default": true
+    },
+    {
+      "key": "automaticExecutionEnabled",
+      "label": "Максимальная автоматизация",
+      "type": "bool",
+      "default": true
     }
   ]
 }
