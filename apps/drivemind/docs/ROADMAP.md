@@ -23,7 +23,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [x] Add owner learning toggle and delete-learning-data endpoint.
 - [x] Add Fastify app factory and separate production entry point.
 - [x] Add HTTP integration test coverage for health, vehicles, observations, profile, learning, deletion, scenarios and demo-data provenance.
-- [x] Pass CI on 2026-12-17: TypeScript check, production build, all 71 unit/API/integration tests, MGU package smoke build, eleven-screen offline preview and npm audit (0 vulnerabilities with Zod 4.6.7).
+- [x] Pass CI on 2026-12-17: TypeScript check, production build, all 72 unit/API/integration tests, MGU package smoke build, eleven-screen offline preview and npm audit (0 vulnerabilities with Zod 4.6.7).
 - [ ] Add structured decision/action audit log with correlation IDs and idempotency.
 - [x] Add optional bearer authentication for Core API; require a strong token before non-loopback binding.
 - [ ] Verify secure MGU credential storage, TLS permissions and network lifecycle against the genuine BMW SDK before client connection.
@@ -33,7 +33,8 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 ## Phase 2 — Comfort-first MGU experience
 
 - [x] Create core MGU screens and navigation manifest.
-- [ ] Complete every screen's real data binding and empty/loading/error/stale states.
+- [x] Add connected local Core dashboard with navigation, API token input, data states, Vehicle DNA, Comfort DNA, Vehicle Care CRUD and verified-trip overview.
+- [ ] Complete every native MGU screen's real data binding and empty/loading/error/stale states.
 - [ ] Add glanceable home summary: profile, current context, recommendations and data freshness.
 - [x] Add Comfort DNA profile model and six starter templates: morning, evening, commute, long trip, seasonal and custom.
 - [x] Persist Comfort DNA profiles in JsonStore v6 with v1-v5 migrations.
@@ -42,7 +43,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [x] Reject client claims of vehicle-verified controls until a trusted adapter exists.
 - [x] Add native MGU Comfort DNA screen and offline preview coverage.
 - [x] Bind native Comfort DNA display to owner-configurable MGU app settings for profile, climate, media and navigation preferences.
-- [ ] Synchronize MGU settings with Core profile persistence and implement editing/selection UX backed by the profile API.
+- [ ] Synchronize native MGU settings with Core profile persistence and implement editing/selection UX backed by the profile API.
 - [ ] Add per-category preferences: climate, media, navigation, cabin comfort and driving-mode preference.
 - [ ] Add evidence and confidence explanation for learned preferences.
 - [ ] Add one-tap pause, per-scenario disable, manual override and reset.
