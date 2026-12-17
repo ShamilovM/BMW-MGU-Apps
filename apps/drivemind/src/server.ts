@@ -73,11 +73,11 @@ app.get("/api/v1/vehicles/:vehicleId/comfort-profiles", async (request, reply) =
 app.put("/api/v1/vehicles/:vehicleId/comfort-profiles", async (request, reply) => {
   const { vehicleId } = request.params as { vehicleId: string };
   if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
-  const body = request.body as { expectedRevision?: unknown; profiles?: unknown };
+  const body = request.body as { expectedRevision?: unknown; profiles?: unknown } | undefined;
   if (!Number.isSafeInteger(body?.expectedRevision) || (body.expectedRevision as number) < 0) {
     return reply.code(400).send({ error: "invalid_comfort_profiles_revision", message: "expectedRevision must be a non-negative integer." });
   }
-  const parsed = ComfortProfileBatchSchema.safeParse({ profiles: body.profiles });
+  const parsed = ComfortProfileBatchSchema.safeParse({ profiles: body?.profiles });
   if (!parsed.success || parsed.data.profiles.some((profile) => profile.vehicleId !== vehicleId)) {
     return reply.code(400).send({ error: "invalid_comfort_profiles", details: parsed.success ? "vehicleId does not match route" : parsed.error.flatten() });
   }
@@ -105,7 +105,7 @@ app.post("/api/v1/vehicles/:vehicleId/comfort-profiles/:profileId/activate", asy
     active: profile.id === profileId,
     updatedAt: new Date().toISOString(),
   }));
-  const result = await store.replaceComfortProfilesIfRevision(vehicleId, updated, body!.expectedRevision as number);
+  const result = await store.replaceComfortProfilesIfRevision(vehicleId, updated, body?.expectedRevision as number);
   if (!result.saved) return reply.code(409).send({ error: "comfort_profiles_conflict", currentRevision: result.revision, profiles: result.profiles, message: "Профили были изменены другим клиентом. Загрузите актуальную версию и повторите активацию." });
   return { vehicleId, activeProfileId: profileId, revision: result.revision, profiles: store.listComfortProfiles(vehicleId), executionEnabled: false, note: "Активирован только профиль предпочтений. Команды автомобилю не отправлялись." };
 });
