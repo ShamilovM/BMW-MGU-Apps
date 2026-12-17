@@ -23,7 +23,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [x] Add owner learning toggle and delete-learning-data endpoint.
 - [x] Add Fastify app factory and separate production entry point.
 - [x] Add HTTP integration test coverage for health, vehicles, observations, profile, learning, deletion, scenarios and demo-data provenance.
-- [ ] Obtain a successful CI run for the current JsonStore v6, Vehicle Care and Driving Experience changes.
+- [x] Pass CI on 2026-12-17: TypeScript check, production build, all 71 unit/API/integration tests, MGU package smoke build, eleven-screen offline preview and npm audit (0 vulnerabilities with Zod 4.6.7).
 - [ ] Add structured decision/action audit log with correlation IDs and idempotency.
 - [x] Add optional bearer authentication for Core API; require a strong token before non-loopback binding.
 - [ ] Verify secure MGU credential storage, TLS permissions and network lifecycle against the genuine BMW SDK before client connection.
