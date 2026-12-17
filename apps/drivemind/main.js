@@ -11,6 +11,7 @@ var activeLocale = 'ru';
 
 var mgu = require('./kit/mgu');
 var cbsParser = require('./vehicle-care-cbs.cjs');
+var measurements = require('./measurements.cjs');
 
 var WIDTH = 1600;
 var HEIGHT = 520;
@@ -236,7 +237,7 @@ function renderVehicleCare(ctx) {
     var view = base(ctx, '11 / 12', 'Опыт вождения · Driving Experience', 'Поездки, статистика и персональные наблюдения.');
     var cv = view.cv, p = view.p;
     card(cv, p, 64, 174, 700, 132, 'ПОСЛЕДНЯЯ ПОЕЗДКА', 'Нет данных', 'Источник поездок не подключён.', p.warn);
-    card(cv, p, 792, 174, 744, 132, 'СРЕДНИЙ РАСХОД', '— л / 100 км', 'Показатель появится после подключения источника.', p.dim);
+    card(cv, p, 792, 174, 744, 132, 'СРЕДНИЙ РАСХОД', measurements.formatFuelConsumptionLPer100Km(null, activeLocale, setting(ctx, 'units', 'metric')), 'Показатель появится после подключения источника.', p.dim);
     card(cv, p, 64, 326, 700, 118, 'СТАТИСТИКА ПОЕЗДОК', 'Ожидает данных', 'Только verified vehicle adapter.', p.accent);
     card(cv, p, 792, 326, 744, 118, 'ИСТОРИЯ', 'Пока нет записей', 'Поездки не имитируются и не создаются автоматически.', p.dim);
     text(cv, 'Без рейтингов водителя и без сохранения маршрутов по умолчанию.', 66, 478, 13, p.dim);
@@ -281,7 +282,7 @@ function renderVehicleCare(ctx) {
     var languageLabel = language === 'en' ? 'English' : language === 'system' ? 'Автоматически' : 'Русский';
     var unitsLabel = units === 'imperial' ? 'mi · mph · °F' : 'км · км/ч · °C';
     card(cv, p, 64, 174, 700, 126, 'ЯЗЫК / LANGUAGE', languageLabel, 'Изменяется в настройках приложения MGU.', p.accent);
-    card(cv, p, 792, 174, 744, 126, 'ЕДИНИЦЫ ИЗМЕРЕНИЯ', unitsLabel, 'Настройка MGU; нативные показатели пока отображаются в метрической системе.', p.accent);
+    card(cv, p, 792, 174, 744, 126, 'ЕДИНИЦЫ ИЗМЕРЕНИЯ', unitsLabel, 'Форматирование применяется только к показателям с подтверждёнными исходными единицами.', p.accent);
     card(cv, p, 64, 318, 700, 126, 'ИЗУЧЕНИЕ ПРИВЫЧЕК', learning ? 'Включено' : 'Отключено', 'Учитываются только повторяющиеся наблюдения.', learning ? p.green : p.dim);
     card(cv, p, 792, 318, 744, 126, 'АВТОМАТИЗАЦИЯ', automation ? 'Разрешена настройкой' : 'Отключена', 'Разрешение не подтверждает доступность команд автомобиля.', automation ? p.warn : p.dim);
     return ctx.ui.image('SETTINGS_GFX', cv);
