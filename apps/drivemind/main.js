@@ -145,6 +145,26 @@ function renderHistory(ctx) {
     return ctx.ui.image('HISTORY_GFX', cv);
 }
 
+function renderVehicleDna(ctx) {
+    var view = base(ctx, '07 / 07', 'Vehicle DNA · возможности BMW', 'Каталог комплектации и функций. Пока нет подтверждённых данных автомобиля.');
+    var cv = view.cv, p = view.p;
+    var items = [
+        ['КОМПЛЕКТАЦИЯ', 'Не подтверждена'],
+        ['КЛИМАТ И СИДЕНЬЯ', 'Ожидает проверки'],
+        ['МУЛЬТИМЕДИА И НАВИГАЦИЯ', 'Ожидает проверки'],
+        ['ПОДСВЕТКА И КОМФОРТ', 'Ожидает проверки'],
+        ['СОСТОЯНИЕ АВТОМОБИЛЯ', 'Источник не подключён'],
+        ['РЕЖИМЫ ДВИЖЕНИЯ', 'Только справочная информация']
+    ];
+    items.forEach(function (item, index) {
+        var col = index % 3, row = Math.floor(index / 3);
+        card(cv, p, 64 + col * 502, 174 + row * 142, 468, 122, item[0], item[1], 'Статус: не проверено', p.warn);
+    });
+    cv.fillRect(64, 468, 1472, 1, p.line);
+    text(cv, 'DriveMind не активирует скрытые функции и не выполняет кодирование блоков.', 66, 496, 14, p.dim);
+    return ctx.ui.image('VEHICLE_DNA_GFX', cv);
+}
+
 mgu.run({
     async start(ctx) {
         var ui = ctx.ui;
@@ -155,7 +175,8 @@ mgu.run({
             SCENARIOS: renderScenarios,
             LEARNING: renderLearning,
             AUTOMATION: renderAutomation,
-            HISTORY: renderHistory
+            HISTORY: renderHistory,
+            VEHICLE_DNA: renderVehicleDna
         };
 
         Object.keys(renderers).forEach(function (screen) {
@@ -172,6 +193,9 @@ mgu.run({
         navigate('BTN_SCENARIOS', 'SCENARIOS');
         navigate('BTN_LEARNING', 'LEARNING');
 
+        navigate('PROFILE_VEHICLE_DNA', 'VEHICLE_DNA');
+        navigate('VEHICLE_DNA_PROFILE', 'PROFILE');
+        navigate('VEHICLE_DNA_HOME', 'MAIN');
         navigate('PROFILE_AUTOMATION', 'AUTOMATION');
         navigate('PROFILE_HISTORY', 'HISTORY');
         navigate('PROFILE_HOME', 'MAIN');
