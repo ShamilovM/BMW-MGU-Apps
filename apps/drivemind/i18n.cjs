@@ -229,6 +229,7 @@ const EN = {
   'Без платных':'Avoid tolls',
   'Не задано':'Not set',
   'ФУНКЦИИ ПОКАЗЫВАЮТСЯ ПОСЛЕ ПРОВЕРКИ СОВМЕСТИМОСТИ':'Features appear after compatibility is verified.',
+  'Форматирование применяется только к показателям с подтверждёнными исходными единицами.':'Formatting is applied only to measurements with verified source units.',
 };
 
 const SUPPORTED_LOCALES = ['ru', 'en'];
