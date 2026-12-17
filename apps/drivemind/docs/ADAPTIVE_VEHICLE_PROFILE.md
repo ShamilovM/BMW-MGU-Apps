@@ -7,7 +7,7 @@ DriveMind is one application with a per-vehicle presentation profile. The interf
 ## Sources of truth
 
 1. **MGU host context** — use the App Kit theme and host-provided settings. Native screens read `ctx.theme()` and `ctx.settings`; do not hardcode a global theme over the vehicle's MGU theme.
-2. **Vehicle identity** — bind Core data to the selected vehicle ID. The web dashboard accepts an explicit `?vehicle=<id>` and remembers the last selected ID locally. This is a selector for an existing Core vehicle profile, not VIN-based identity verification.
+2. **Vehicle identity** — bind Core data to the selected vehicle ID. The web dashboard accepts an explicit `?vehicle=<id>` and remembers the last selected ID locally. `GET /api/v1/vehicles/:vehicleId/identity` returns a provenance-aware identity: current profile values are marked `reference` / `owner_profile`; missing profiles return `unknown`. No VIN is exposed. A future `verified` identity requires a verified adapter, explicit evidence and observation time.
 3. **Compatibility registry** — show a feature as available only when the compatibility endpoint and a verified adapter provide evidence for that vehicle.
 4. **Owner preferences** — language, units, and comfort preferences are scoped to the vehicle/app installation. They are not proof that the vehicle supports a corresponding control.
 
@@ -23,7 +23,7 @@ DriveMind is one application with a per-vehicle presentation profile. The interf
 | Display geometry | Native rendering follows the App Kit canvas contract; web layout reflows for narrow screens. |
 | Units | Web dashboard has a per-vehicle metric/imperial selector and converts odometer input to the Core API's km unit. Native MGU now has tested canonical-unit formatters for distance, speed, temperature and US fuel economy; the no-data Driving Experience state reflects the selected units. Live native values remain unavailable until verified vehicle signals are connected. |
 
-## Safety and fallback
+## Vehicle identity and capability discovery\n\n- Identity states are `verified`, `reference` and `unknown`. Owner-entered profile values are always `reference`, never `verified`.\n- The current endpoint reports the profile fields, inferred HMI label from that profile, capability-status counts and adapter connection state. It does not claim that a vehicle is connected or recognized.\n- `verified` is reserved for a real, validated vehicle adapter and requires evidence plus an observation timestamp. Conflicting identity fields must not be marked verified.\n- Full VIN is deliberately excluded from the public identity response. Do not add VINs, credentials or tokens to Git or logs.\n- Capability counts are summaries of the existing per-vehicle catalogue; the initial catalogue remains `unknown` until evidence is recorded.\n- No BMW App Kit/OAP identity method is implemented because a documented runtime contract is not present in the repository.\n\n## Safety and fallback
 
 - Unknown MGU generation, missing vehicle identity, missing adapter, or incomplete capability evidence must result in a conservative read-only UI.
 - Do not infer equipment from model year, market, VIN fragments, or a marketing trim label.
@@ -41,7 +41,7 @@ DriveMind is one application with a per-vehicle presentation profile. The interf
 - Native MGU formatters accept canonical km, km/h, Celsius and L/100 km values, and convert only at display time. Imperial fuel economy uses US mpg, matching the first target vehicle's US market. Do not pass an unverified CBS raw distance or temperature into these helpers until its source units are confirmed.
 - Web dashboard now supports per-vehicle language persistence and a vehicle ID selected by URL or remembered locally.
 - Web dashboard language translation is an initial RU/EN coverage layer. Unmapped content remains in its source language; it is not yet a complete professional translation catalogue.
-- Real vehicle-specific layouts and capabilities still depend on verified SDK context and adapter data. The concept mockup is not a claim that every shown tile is already supported on every BMW.
+- Real vehicle-specific layouts and capabilities still depend on verified SDK context and adapter data. The concept mockup is not a claim that every shown tile is already supported on every BMW.\n- Core now exposes a provenance-aware identity endpoint. The current G20 values are returned as `reference` from `owner_profile`; adapter state remains disconnected/unverified, and capabilities remain unconfirmed.
 
 ## Acceptance checks before a vehicle-specific release
 
