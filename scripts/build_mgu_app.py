@@ -92,7 +92,18 @@ def main():
             )
         artifact = os.path.join(target_dist, generated[0])
         shutil.copy2(os.path.join(source_dist, generated[0]), artifact)
+
+        # Keep the generated app source tree and the matching pinned preview
+        # runner so the owner can inspect screens before installing on the car.
+        preview_project = os.path.join(target_dist, app_id + "-preview")
+        shutil.rmtree(preview_project, ignore_errors=True)
+        shutil.copytree(os.path.join(source_dist, app_id), preview_project)
+        preview_runner = os.path.join(target_dist, "mgu-preview.js")
+        shutil.copy2(os.path.join(temp_root, "kit", "tools", "preview.js"), preview_runner)
+
         print(app_id + " package created: " + artifact)
+        print("Preview project: " + preview_project)
+        print("Preview command: node dist/mgu-preview.js dist/" + app_id + "-preview dist/preview-output render")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
