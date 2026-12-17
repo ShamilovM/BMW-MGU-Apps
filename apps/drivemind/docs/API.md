@@ -80,7 +80,7 @@ ID7 and ID8 are declared Store targets. Neither platform is marked vehicle-valid
 
 New catalog entries start as `unknown`. Confirmed statuses require explicit evidence and provenance in the domain schema. The API does not expose a client-controlled capability registration endpoint: an app client cannot self-assert that an equipment item or vehicle command is verified. This catalogue is informational and does not perform coding or activate vehicle functions.
 
-The local JsonStore format is v5. Existing v1-v4 data is migrated on startup; vehicle observations, driver profiles, preference signals, scenarios, Vehicle DNA and Comfort DNA profiles are preserved. New vehicles receive the appropriate starter catalogues.
+The local JsonStore format is v6. Existing v1-v5 data is migrated on startup; vehicle observations, driver profiles, preference signals, scenarios, Vehicle DNA, Comfort DNA, owner-entered Vehicle Care records and trip summaries are preserved. New collections are initialized empty for older stores.
 
 ## Comfort DNA profiles
 
@@ -92,4 +92,29 @@ Both write endpoints require an `expectedRevision` integer in the request body. 
 
 Only one profile may be active per vehicle. Disabled profiles cannot be active. Setting availability is explicit: `manual_only`, `vehicle_verified`, `recommendation_only`, `unavailable` or `unknown`. Until a trusted vehicle adapter is implemented, API writes claiming `vehicle_verified` are rejected with HTTP 409. Profile activation only changes the locally stored preference selection and never actuates the vehicle.
 
-The local JsonStore format is v5. Migrations from v1-v4 preserve existing data and initialize revision tracking for each stored vehicle; migrations from v1-v3 also initialize six default Comfort DNA profiles.
+The local JsonStore format is v6. Migrations from v1-v5 preserve existing data and initialize Vehicle Care and Driving Experience collections; migrations from v1-v4 also initialize revision tracking for each stored vehicle, and migrations from v1-v3 initialize six default Comfort DNA profiles.
+
+## Vehicle Care — owner service history and read-only health
+
+- `GET /api/v1/vehicles/:vehicleId/care` — list owner-entered service history and report whether live health signals are available.
+- `POST /api/v1/vehicles/:vehicleId/care/records` — create an owner-entered maintenance, repair, inspection, tire, battery or other service-history record.
+
+A record is explicitly tagged `source: "owner_entry"`. It is a historical note, not proof of current vehicle condition, service compliance, battery health, tire condition or a BMW diagnostic result. The API does not expose a client-write endpoint for live health signals. Such signals remain unavailable until an individually verified read-only adapter provides them.
+
+Example request:
+
+```json
+{
+  "category": "scheduled_service",
+  "title": "Замена моторного масла",
+  "performedAt": "2026-12-01T10:00:00.000Z",
+  "odometerKm": 60000,
+  "provider": "Service centre"
+}
+```
+
+## Driving Experience — verified trip summaries
+
+- `GET /api/v1/vehicles/:vehicleId/driving-experience` — return stored trip summaries and a derived overview.
+
+There is intentionally no public trip-ingestion endpoint. Trip summaries enter the store only through a future trusted adapter. A trip marked `quality: "valid"` must use `sourceType: "verified_vehicle_adapter"`; simulated, stale, invalid, estimated and future-dated trips do not contribute to distance, duration or average-speed metrics. The overview contains no driving score or behavior ranking. Precise route history is not collected by this model.
