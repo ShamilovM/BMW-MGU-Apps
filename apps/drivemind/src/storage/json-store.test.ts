@@ -3,8 +3,8 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { defaultVehicle } from "./domain/vehicle.js";
-import { JsonStore } from "./storage/json-store.js";
+import { defaultVehicle } from "../domain/vehicle.js";
+import { JsonStore } from "./json-store.js";
 
 async function withStore(run: (directory: string, file: string) => Promise<void>): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "drivemind-store-test-"));
