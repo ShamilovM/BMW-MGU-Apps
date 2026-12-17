@@ -12,7 +12,7 @@ async function withStore(run: (directory: string, file: string) => Promise<void>
   try { await run(directory, file); } finally { await rm(directory, { recursive: true, force: true }); }
 }
 
-test("creates a valid v3 store and persists observations across restart", async () => {
+test("creates a valid v4 store and persists observations across restart", async () => {
   await withStore(async (_directory, file) => {
     const store = new JsonStore(file);
     await store.init();
@@ -27,7 +27,7 @@ test("creates a valid v3 store and persists observations across restart", async 
   });
 });
 
-test("migrates v1 data to v2 without dropping vehicle observations", async () => {
+test("migrates v1 data to v4 without dropping vehicle observations", async () => {
   await withStore(async (_directory, file) => {
     const observation = {
       vehicleId: defaultVehicle.id, metric: "battery_voltage", value: 12.2, unit: "V",
@@ -39,13 +39,13 @@ test("migrates v1 data to v2 without dropping vehicle observations", async () =>
     const store = new JsonStore(file);
     await store.init();
     const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
-    assert.equal(persisted.version, 3);
+    assert.equal(persisted.version, 4);
     assert.deepEqual(store.listObservations(defaultVehicle.id), [observation]);
     assert.equal(store.getDriverProfile(defaultVehicle.id).vehicleId, defaultVehicle.id);
   });
 });
 
-test("migrates v2 data to v3 and initializes an unverified Vehicle DNA catalog", async () => {
+test("migrates v2 data to v4 and initializes an unverified Vehicle DNA catalog", async () => {
   await withStore(async (_directory, file) => {
     await writeFile(file, JSON.stringify({ version: 2, vehicles: [defaultVehicle], observations: [], driverProfiles: [], preferenceSignals: [], scenarios: [] }), "utf8");
     const store = new JsonStore(file);
@@ -53,7 +53,7 @@ test("migrates v2 data to v3 and initializes an unverified Vehicle DNA catalog",
     assert.ok(store.listVehicleFeatures(defaultVehicle.id).length >= 5);
     assert.ok(store.listVehicleFeatures(defaultVehicle.id).every((feature) => feature.status === "unknown"));
     const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
-    assert.equal(persisted.version, 3);
+    assert.equal(persisted.version, 4);
   });
 });
 
@@ -67,6 +67,32 @@ test("persists Vehicle DNA catalog across restart", async () => {
     const restarted = new JsonStore(file);
     await restarted.init();
     assert.equal(restarted.listVehicleFeatures(defaultVehicle.id)[0]?.status, "detected_equipment");
+  });
+});
+
+test("migrates v3 data to v4 and initializes default comfort profiles", async () => {
+  await withStore(async (_directory, file) => {
+    await writeFile(file, JSON.stringify({ version: 3, vehicles: [defaultVehicle], observations: [], driverProfiles: [], preferenceSignals: [], scenarios: [], vehicleFeatures: [] }), "utf8");
+    const store = new JsonStore(file);
+    await store.init();
+    assert.equal(store.listComfortProfiles(defaultVehicle.id).length, 6);
+    assert.equal(store.listComfortProfiles(defaultVehicle.id).filter((profile) => profile.active).length, 1);
+    const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
+    assert.equal(persisted.version, 4);
+  });
+});
+
+test("persists comfort profiles and active selection across restart", async () => {
+  await withStore(async (_directory, file) => {
+    const store = new JsonStore(file);
+    await store.init();
+    const profiles = store.listComfortProfiles(defaultVehicle.id).map((profile) => ({ ...profile, active: profile.id === "commute" }));
+    profiles[2]!.settings = [{ key: "cabin.temperature", category: "climate", value: 21, availability: "manual_only", note: "Owner preference only" }];
+    await store.saveComfortProfiles(defaultVehicle.id, profiles);
+    const restarted = new JsonStore(file);
+    await restarted.init();
+    assert.equal(restarted.listComfortProfiles(defaultVehicle.id).find((profile) => profile.active)?.id, "commute");
+    assert.equal(restarted.listComfortProfiles(defaultVehicle.id)[2]?.settings[0]?.value, 21);
   });
 });
 
