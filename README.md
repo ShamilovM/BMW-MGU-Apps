@@ -14,7 +14,7 @@ DriveMedia is a standalone MGU multimedia application with provider-specific exp
 
 ### DriveMind — vehicle intelligence companion
 
-DriveMind is a separate vehicle-data and ownership assistant. It owns telemetry ingestion, event history, maintenance records, insight rules and its companion dashboard. An optional MGU client is only a presentation surface; it does not depend on DriveMedia.
+DriveMind is a separate native BMW MGU application, installed independently through MGU Store. It owns its MGU application manifest and entry point, vehicle telemetry, event history, maintenance records and insight rules. Its optional Core service is independent of DriveMedia.
 
 - Source: `apps/drivemind/`
 - Architecture: `apps/drivemind/docs/ARCHITECTURE.md`
