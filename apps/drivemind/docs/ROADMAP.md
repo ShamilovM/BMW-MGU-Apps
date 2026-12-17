@@ -16,7 +16,7 @@
 - [x] Demo data generator with explicit simulated-data labelling.
 - [x] Vehicle status and history endpoints.
 - [x] Initial explainable rules for missing, stale, invalid-time and simulated data.
-- [ ] Minimal Russian companion dashboard.
+- [x] Minimal Russian companion dashboard.
 - [ ] Run build, typecheck and unit tests in the local development environment.
 
 ## Phase 2 — Real data sources
