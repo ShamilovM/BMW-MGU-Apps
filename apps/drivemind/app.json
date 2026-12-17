@@ -212,6 +212,110 @@
       "label": "Maximum automation",
       "type": "bool",
       "default": true
+    },
+    {
+      "key": "comfortProfile",
+      "label": "Comfort DNA profile",
+      "type": "choice",
+      "default": "morning",
+      "options": [
+        [
+          "morning",
+          "Morning"
+        ],
+        [
+          "evening",
+          "Evening"
+        ],
+        [
+          "commute",
+          "Daily commute"
+        ],
+        [
+          "long_trip",
+          "Long trip"
+        ],
+        [
+          "seasonal",
+          "Seasonal"
+        ],
+        [
+          "custom",
+          "My profile"
+        ]
+      ]
+    },
+    {
+      "key": "comfortClimate",
+      "label": "Climate preference",
+      "type": "choice",
+      "default": "balanced",
+      "options": [
+        [
+          "balanced",
+          "Balanced"
+        ],
+        [
+          "warm",
+          "Warmer cabin"
+        ],
+        [
+          "cool",
+          "Cooler cabin"
+        ],
+        [
+          "manual",
+          "Manual / no preference"
+        ]
+      ]
+    },
+    {
+      "key": "comfortMedia",
+      "label": "Media preference",
+      "type": "choice",
+      "default": "last_source",
+      "options": [
+        [
+          "last_source",
+          "Last source"
+        ],
+        [
+          "radio",
+          "Radio"
+        ],
+        [
+          "streaming",
+          "Streaming"
+        ],
+        [
+          "silent",
+          "No media"
+        ]
+      ]
+    },
+    {
+      "key": "comfortNavigation",
+      "label": "Navigation preference",
+      "type": "choice",
+      "default": "fastest",
+      "options": [
+        [
+          "fastest",
+          "Fastest route"
+        ],
+        [
+          "balanced",
+          "Balanced route"
+        ],
+        [
+          "avoid_tolls",
+          "Avoid tolls"
+        ],
+        [
+          "no_preference",
+          "No preference"
+        ]
+      ]
     }
   ]
 }
