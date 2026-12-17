@@ -54,6 +54,24 @@ test("local dashboard serves the connected multi-section DriveMind UI", async ()
   assert.doesNotThrow(() => new Script(html.slice(scriptStart, scriptEnd), { filename: "drivemind-dashboard.js" }));
 });
 
+test("vehicle identity endpoint distinguishes owner reference data from verified identity", async () => {
+  const response = await app.inject({ method: "GET", url: `/api/v1/vehicles/${vehicleId}/identity` });
+  assert.equal(response.statusCode, 200);
+  const body = response.json();
+  assert.equal(body.identity.status, "reference");
+  assert.equal(body.identity.source, "owner_profile");
+  assert.equal(body.identity.chassis, "G20");
+  assert.equal(body.identity.hmiGeneration, "ID7");
+  assert.equal(body.identity.vinPresent, false);
+  assert.equal(body.adapter.connected, false);
+  assert.equal(body.adapter.verified, false);
+  assert.ok(body.capabilities.unknown >= 5);
+  assert.match(body.note, /не автоматическое распознавание/i);
+
+  const missing = await app.inject({ method: "GET", url: "/api/v1/vehicles/not-a-vehicle/identity" });
+  assert.equal(missing.statusCode, 404);
+});
+
 test("unknown vehicle reads return 404", async () => {
   const response = await app.inject({ method: "GET", url: "/api/v1/vehicles/not-a-vehicle" });
   assert.equal(response.statusCode, 404);
