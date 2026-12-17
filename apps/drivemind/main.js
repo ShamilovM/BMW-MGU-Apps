@@ -165,6 +165,31 @@ function renderVehicleDna(ctx) {
     return ctx.ui.image('VEHICLE_DNA_GFX', cv);
 }
 
+
+function renderVehicleCare(ctx) {
+    var view = base(ctx, '09 / 10', 'Vehicle Care · забота об автомобиле', 'История владельца и состояние автомобиля — это разные источники данных.');
+    var cv = view.cv, p = view.p;
+    card(cv, p, 64, 178, 468, 150, 'ЖУРНАЛ ОБСЛУЖИВАНИЯ', 'Личные записи', 'Синхронизация журнала с Core ещё не подключена.', p.accent);
+    card(cv, p, 566, 178, 468, 150, 'СОСТОЯНИЕ BMW', 'Не подключено', 'Нет подтверждённого источника данных автомобиля.', p.warn);
+    card(cv, p, 1068, 178, 468, 150, 'СЛЕДУЮЩЕЕ ОБСЛУЖИВАНИЕ', 'Нет данных', 'DriveMind не рассчитывает сроки без достоверного источника.', p.dim);
+    cv.fillRect(64, 358, 1472, 92, p.panel);
+    text(cv, 'ТОЛЬКО ИНФОРМАЦИЯ', 90, 394, 14, p.dim, 'bold');
+    text(cv, 'Записи владельца не являются диагностикой. Ошибки и сервисные счётчики не сбрасываются.', 90, 428, 19, p.text);
+    return ctx.ui.image('VEHICLE_CARE_GFX', cv);
+}
+
+function renderDrivingExperience(ctx) {
+    var view = base(ctx, '10 / 10', 'Driving Experience · ощущение автомобиля', 'История поездок и динамика — только по проверенным данным.');
+    var cv = view.cv, p = view.p;
+    card(cv, p, 64, 178, 468, 142, 'ПОЕЗДКИ', 'Нет данных', 'Источник поездок не подключён.', p.warn);
+    card(cv, p, 566, 178, 468, 142, 'ОБЩАЯ ДИСТАНЦИЯ', '—', 'Будет рассчитана по подтверждённым поездкам.', p.dim);
+    card(cv, p, 1068, 178, 468, 142, 'СРЕДНЯЯ СКОРОСТЬ', '—', 'Показатель пока недоступен.', p.dim);
+    cv.fillRect(64, 350, 1472, 100, p.panel);
+    text(cv, 'БЕЗ ОЦЕНОК ВОДИТЕЛЯ', 90, 388, 14, p.dim, 'bold');
+    text(cv, 'Нет рейтингов стиля вождения, опасных советов или сохранения маршрута по умолчанию.', 90, 426, 20, p.text);
+    return ctx.ui.image('DRIVING_EXPERIENCE_GFX', cv);
+}
+
 function renderComfortDna(ctx) {
     var profile = setting(ctx, 'comfortProfile', 'morning');
     var climate = setting(ctx, 'comfortClimate', 'balanced');
@@ -204,7 +229,9 @@ mgu.run({
             AUTOMATION: renderAutomation,
             HISTORY: renderHistory,
             VEHICLE_DNA: renderVehicleDna,
-            COMFORT_DNA: renderComfortDna
+            COMFORT_DNA: renderComfortDna,
+            VEHICLE_CARE: renderVehicleCare,
+            DRIVING_EXPERIENCE: renderDrivingExperience
         };
 
         Object.keys(renderers).forEach(function (screen) {
@@ -225,6 +252,12 @@ mgu.run({
         navigate('COMFORT_DNA_PROFILE', 'PROFILE');
         navigate('COMFORT_DNA_HOME', 'MAIN');
         navigate('PROFILE_VEHICLE_DNA', 'VEHICLE_DNA');
+        navigate('PROFILE_VEHICLE_CARE', 'VEHICLE_CARE');
+        navigate('PROFILE_DRIVING_EXPERIENCE', 'DRIVING_EXPERIENCE');
+        navigate('VEHICLE_CARE_PROFILE', 'PROFILE');
+        navigate('VEHICLE_CARE_HOME', 'MAIN');
+        navigate('DRIVING_EXPERIENCE_PROFILE', 'PROFILE');
+        navigate('DRIVING_EXPERIENCE_HOME', 'MAIN');
         navigate('VEHICLE_DNA_PROFILE', 'PROFILE');
         navigate('VEHICLE_DNA_HOME', 'MAIN');
         navigate('PROFILE_AUTOMATION', 'AUTOMATION');
