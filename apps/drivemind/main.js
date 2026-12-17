@@ -60,7 +60,7 @@ function base(ctx, screen, title, subtitle) {
     text(cv, title, 64, 96, 31, p.text, 'bold');
     text(cv, subtitle, 66, 126, 15, p.dim);
     cv.fillRect(64, 146, 1472, 1, p.line);
-    text(cv, 'BMW MGU  ·  iDRIVE 7', 64, 496, 12, p.dim);
+    text(cv, 'BMW MGU  ·  iDRIVE', 64, 496, 12, p.dim);
     text(cv, screen, 1536, 496, 12, p.dim);
     return { cv: cv, p: p };
 }
