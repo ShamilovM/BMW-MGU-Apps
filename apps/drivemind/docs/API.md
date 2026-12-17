@@ -96,7 +96,7 @@ ID7 and ID8 are declared Store targets. Neither platform is marked vehicle-valid
 
 - `GET /api/v1/vehicles/:vehicleId/features` — returns the vehicle-specific feature catalogue, evidence, dependencies and verification status.
 
-New catalog entries start as `unknown`. Confirmed statuses require explicit evidence and provenance in the domain schema. The API does not expose a client-controlled capability registration endpoint: an app client cannot self-assert that an equipment item or vehicle command is verified. This catalogue is informational and does not perform coding or activate vehicle functions.
+New catalog entries start as `unknown`. Every non-unknown status, including `unsupported` and `requires_hardware`, requires explicit evidence and provenance. Read/write verification requires a verified adapter source. The API does not expose a client-controlled capability registration endpoint: an app client cannot self-assert that an equipment item or vehicle command is verified. This catalogue is informational and does not perform coding or activate vehicle functions.
 
 The local JsonStore format is v6. Existing v1-v5 data is migrated on startup; vehicle observations, driver profiles, preference signals, scenarios, Vehicle DNA, Comfort DNA, owner-entered Vehicle Care records and trip summaries are preserved. New collections are initialized empty for older stores.
 
