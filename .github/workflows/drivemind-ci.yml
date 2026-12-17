@@ -69,7 +69,7 @@ jobs:
           const fs = require('fs');
           const manifest = require('./app.json');
           const source = fs.readFileSync('./main.js', 'utf8');
-          const routes = [...source.matchAll(/navigate[(]'([^']+)','([^']+)'[)]/g)];
+          const routes = [...source.matchAll(/navigate[(]'([^']+)', *'([^']+)'[)]/g)];
           const handlers = new Map(routes.map(([, button, screen]) => [button, screen]));
           const screens = new Set((manifest.screens || []).map(item => item.name));
           for (const screen of screens) {
