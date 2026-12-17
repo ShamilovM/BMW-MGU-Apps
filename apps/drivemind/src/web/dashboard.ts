@@ -2,132 +2,73 @@ export function dashboardHtml(): string {
   return `<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101316">
-  <title>DriveMind — BMW</title>
-  <style>
-    :root{color-scheme:dark;--bg:#101316;--panel:#191f23;--panel2:#20282d;--line:#2c363d;--muted:#91a0a8;--text:#f1f4f5;--blue:#79bde7;--blue2:#244b62;--amber:#d8b77c;--green:#8ebca4}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
-    .layout{min-height:100vh;display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1440px;margin:0 auto}
-    aside{border-right:1px solid var(--line);padding:30px 18px;display:flex;flex-direction:column;gap:34px}
-    .brand{display:flex;align-items:center;gap:11px;padding:0 10px}.mark{width:34px;height:34px;border:1px solid #496273;border-radius:50%;display:grid;place-items:center;color:var(--blue);font-size:10px;font-weight:700;letter-spacing:.04em}
-    .brand strong{display:block;font-size:15px;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em;margin-top:2px}
-    nav{display:grid;gap:5px}.nav-item{border:0;background:transparent;color:var(--muted);text-align:left;padding:11px 12px;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}
-    .nav-item.active{background:#1d2b33;color:#dcebf2}.nav-item:hover{background:#202a30;color:var(--text)}
-    .side-note{margin-top:auto;border-top:1px solid var(--line);padding:17px 10px 0;color:var(--muted);font-size:11px}
-    main{padding:30px clamp(22px,4vw,58px) 48px;min-width:0}.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
-    .eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}h1{font-size:25px;line-height:1.2;font-weight:550;margin:5px 0 0;letter-spacing:-.025em}
-    .clock{font-variant-numeric:tabular-nums;color:#c5d0d5;font-size:13px}
-    .hero{position:relative;overflow:hidden;border:1px solid #34434c;border-radius:16px;padding:27px 30px;background:linear-gradient(112deg,#202c33 0%,#192126 62%,#1b252b 100%);display:flex;justify-content:space-between;align-items:center;gap:24px}
-    .hero:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #34444c;border-radius:50%;right:9%;top:-150px;opacity:.5}
-    .hero-copy{position:relative;z-index:1}.hero h2{font-size:24px;font-weight:550;margin:0 0 7px}.hero p{margin:0;color:#aab8bf;font-size:13px;max-width:520px}
-    .hero-state{position:relative;z-index:1;min-width:170px;text-align:right}.state-label{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}.state-value{font-size:14px;color:#d8eaf3;margin-top:5px}
-    .section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:25px 0 12px}.section-head h3{font-size:14px;font-weight:600;margin:0}.section-head span{font-size:11px;color:var(--muted)}
-    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-    .card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px 18px}
-    .card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:12px}.dot{width:7px;height:7px;border-radius:50%;background:#68757c;display:inline-block;margin-right:7px}.dot.blue{background:var(--blue)}
-    .value{font-size:24px;font-weight:550;letter-spacing:-.03em;margin:12px 0 2px}.unit{font-size:12px;color:var(--muted);margin-left:5px}.hint{font-size:11px;color:var(--muted)}
-    .lower{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.scenario{display:flex;align-items:center;justify-content:space-between;gap:16px}.scenario strong{font-size:14px;font-weight:550}.scenario p{margin:4px 0 0;color:var(--muted);font-size:12px}
-    .pill{white-space:nowrap;border:1px solid #3a5668;border-radius:99px;padding:5px 9px;color:#b8d7e8;font-size:10px}
-    .progress{height:4px;background:#303a40;border-radius:10px;margin:16px 0 8px;overflow:hidden}.progress span{display:block;height:100%;width:0;background:var(--blue);border-radius:10px}
-    .progress-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}
-    .automation{display:flex;align-items:center;justify-content:space-between;gap:14px}.automation strong{font-size:14px;font-weight:550}.automation p{margin:5px 0 0;color:var(--muted);font-size:11px}
-    .switch{width:38px;height:22px;border-radius:20px;background:#344149;border:1px solid #52616a;position:relative;flex:none}.switch:after{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;border-radius:50%;background:#a7b3b9}
-    .insights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.insight{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.insight strong{display:block;font-size:12px;font-weight:600;margin-bottom:4px}.insight p{margin:0;color:var(--muted);font-size:11px}
-    button{font:inherit}.refresh{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#1b2328;color:#dce4e8;font-size:11px;cursor:pointer}.refresh:disabled{opacity:.5}
-    .foot{margin-top:22px;color:var(--muted);font-size:10px}.error{color:#e5a89e}
-    @media(max-width:850px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:15px 18px;gap:14px}.brand{padding:0 4px}nav{display:flex;overflow:auto}.nav-item{white-space:nowrap}.side-note{display:none}main{padding:22px 18px 36px}}
-    @media(max-width:620px){.grid{grid-template-columns:1fr}.lower{grid-template-columns:1fr}.hero{padding:22px;align-items:flex-start;flex-direction:column}.hero-state{text-align:left}.insights{grid-template-columns:1fr}.topbar{align-items:flex-start}h1{font-size:22px}}
-  </style>
-</head>
-<body>
-<div class="layout">
-  <aside>
-    <div class="brand"><div class="mark">DM</div><div><strong>DriveMind</strong><small>BMW COMPANION</small></div></div>
-    <nav aria-label="Основная навигация">
-      <button class="nav-item active" type="button">Главная</button>
-      <button class="nav-item" type="button">Профиль водителя</button>
-      <button class="nav-item" type="button">Сценарии</button>
-      <button class="nav-item" type="button">История</button>
-      <button class="nav-item" type="button">Настройки</button>
-    </nav>
-    <div class="side-note">Персональный помощник<br>BMW MGU · iDrive 7</div>
-  </aside>
-  <main>
-    <header class="topbar">
-      <div><div class="eyebrow">Ваш автомобиль · DriveMind</div><h1>Добро пожаловать</h1></div>
-      <div><span class="clock" id="clock">—</span> <button class="refresh" id="refresh">Обновить</button></div>
-    </header>
-    <section class="hero">
-      <div class="hero-copy"><h2>Доброе утро!</h2><p id="hero-message">DriveMind готов изучать ваши привычки и помогать с повседневными поездками.</p></div>
-      <div class="hero-state"><div class="state-label">Состояние подключения</div><div class="state-value" id="connection">Проверка Core…</div></div>
-    </section>
-    <div class="section-head"><h3>Ваш привычный комфорт</h3><span>Данные появятся после подключения адаптеров</span></div>
-    <section class="grid" id="metrics">
-      <article class="card"><div class="card-top"><span><i class="dot"></i>Климат</span></div><div class="value">—</div><div class="hint">Нет подтверждённых данных</div></article>
-      <article class="card"><div class="card-top"><span><i class="dot"></i>Мультимедиа</span></div><div class="value">—</div><div class="hint">Источник не подключён</div></article>
-      <article class="card"><div class="card-top"><span><i class="dot"></i>Маршрут</span></div><div class="value">—</div><div class="hint">Навигация не подключена</div></article>
-    </section>
-    <div class="section-head"><h3>Ваши сценарии</h3><span>Персональные рекомендации</span></div>
-    <section class="lower">
-      <article class="card">
-        <div class="scenario"><div><strong>Следующий сценарий</strong><p id="scenario-message">Пока нет настроенных сценариев. DriveMind начнёт с ваших предпочтений.</p></div><span class="pill">Ожидает настройки</span></div>
-      </article>
-      <article class="card">
-        <div class="automation"><div><strong>Автоматизация</strong><p id="automation-message">Максимальный режим выбран. Выполнение заблокировано до проверки адаптеров.</p></div><span class="switch" aria-hidden="true"></span></div>
-      </article>
-    </section>
-    <div class="section-head"><h3>Изучение привычек</h3><span>Только повторяющиеся наблюдения</span></div>
-    <article class="card">
-      <div class="scenario"><div><strong>Формирование профиля</strong><p id="learning-message">Ручные предпочтения всегда имеют приоритет.</p></div><span class="pill" id="learning-status">Ожидает данных</span></div>
-      <div class="progress"><span id="learning-progress"></span></div>
-      <div class="progress-meta"><span id="learning-count">0 наблюдений</span><span>Порог: 3 согласованных сигнала</span></div>
-    </article>
-    <div class="section-head"><h3>Подсказки DriveMind</h3><span>На основе доступных данных</span></div>
-    <section class="insights" id="insights"><article class="insight"><strong>Пока нет рекомендаций</strong><p>Они появятся после получения достоверных данных.</p></article></section>
-    <div class="foot" id="updated">Данные ещё не загружены. Демонстрационные значения не используются как реальные.</div>
-  </main>
-</div>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101316"><title>DriveMind — BMW</title>
+<style>
+:root{color-scheme:dark;--bg:#101316;--panel:#191f23;--panel2:#20282d;--line:#2c363d;--muted:#91a0a8;--text:#f1f4f5;--blue:#79bde7;--warn:#d8b77c;--green:#8ebca4;--red:#e5a89e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
+.shell{max-width:1500px;margin:auto;min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}
+aside{padding:25px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:25px}
+.brand{padding:0 10px;display:flex;gap:11px;align-items:center}.mark{width:36px;height:36px;border:1px solid #496273;border-radius:50%;display:grid;place-items:center;color:var(--blue);font-size:11px;font-weight:700}.brand strong{letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em}
+nav{display:grid;gap:4px}.nav{border:0;border-radius:8px;padding:10px 12px;text-align:left;background:transparent;color:var(--muted);font:inherit;cursor:pointer}.nav:hover,.nav.active{background:#1d2b33;color:#e5f1f6}
+.side{margin-top:auto;color:var(--muted);font-size:11px;border-top:1px solid var(--line);padding:16px 10px 0}
+main{min-width:0;padding:28px clamp(18px,4vw,54px) 50px}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:22px}.eyebrow{font-size:10px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}h1{font-size:25px;font-weight:550;margin:4px 0 0}.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#11171a;color:var(--text);font:inherit;min-width:0}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.token{width:220px}.btn{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:#1b2328;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.btn.primary{background:#244b62;border-color:#416c86}.btn.danger{border-color:#68413e;color:#f0b5aa}.btn:disabled{opacity:.5;cursor:wait}
+.view{display:none}.view.active{display:block}.hero{padding:24px;border:1px solid #34434c;border-radius:14px;background:linear-gradient(112deg,#202c33,#192126 65%,#1b252b);display:flex;justify-content:space-between;gap:18px;align-items:center}.hero h2{margin:0 0 5px;font-weight:550;font-size:22px}.hero p{margin:0;color:#aab8bf}.state{text-align:right;color:var(--blue);font-size:12px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:23px 0 11px}.head h2{font-size:14px;margin:0;font-weight:600}.muted{color:var(--muted);font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:15px;min-width:0}.k{font-size:11px;color:var(--muted)}.v{font-size:22px;margin:8px 0 2px}.hint{font-size:11px;color:var(--muted)}
+.stack{display:grid;gap:10px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.row strong{font-weight:550}.pill{border:1px solid #3a5668;border-radius:30px;padding:4px 8px;color:#b8d7e8;font-size:10px;white-space:nowrap}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;min-width:600px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:12px;vertical-align:top}th{color:var(--muted);font-weight:500;background:#151b1f}tr:last-child td{border-bottom:0}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:grid;gap:5px}.field label{font-size:11px;color:var(--muted)}.field.full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.notice{border:1px solid var(--line);border-radius:9px;padding:12px 14px;color:var(--muted);font-size:12px;background:#151b1f}.notice.warn{border-color:#66563c;color:#e1c995}.notice.error{border-color:#68413e;color:var(--red)}.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c5d0d5;font:12px/1.5 ui-monospace,Consolas,monospace}
+#toast{position:fixed;right:18px;bottom:18px;max-width:420px;padding:11px 15px;border:1px solid var(--line);border-radius:9px;background:#20282d;display:none}
+@media(max-width:850px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:13px 15px;gap:12px}.brand{padding:0 4px}nav{display:flex;overflow:auto}.nav{white-space:nowrap}.side{display:none}main{padding:20px 15px 35px}}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.top{display:grid}.tools{justify-content:flex-start}.token{width:min(100%,260px)}.hero{align-items:flex-start;flex-direction:column}.state{text-align:left}.form{grid-template-columns:1fr}}
+</style></head>
+<body><div class="shell">
+<aside><div class="brand"><div class="mark">DM</div><div><strong>DriveMind</strong><small>BMW COMPANION · CORE</small></div></div>
+<nav aria-label="Разделы">
+<button class="nav active" data-view="home">Обзор</button><button class="nav" data-view="vehicle">Автомобиль</button><button class="nav" data-view="comfort">Comfort DNA</button><button class="nav" data-view="care">Vehicle Care</button><button class="nav" data-view="driving">Driving Experience</button><button class="nav" data-view="scenarios">Сценарии</button><button class="nav" data-view="learning">Профиль и обучение</button>
+</nav><div class="side">Локальная панель DriveMind Core<br>Данные автомобиля не имитируются.</div></aside>
+<main><header class="top"><div><div class="eyebrow">BMW · DriveMind Core</div><h1 id="page-title">Обзор</h1></div><div class="tools"><input id="token" class="token" type="password" autocomplete="off" placeholder="API-токен (если задан)"><button class="btn" id="refresh">Обновить</button></div></header>
+<section class="view active" id="view-home">
+<div class="hero"><div><h2 id="welcome">Персональный помощник водителя</h2><p id="welcome-note">Загружаем состояние Core и профиль автомобиля.</p></div><div class="state" id="connection">Проверка…</div></div>
+<div class="head"><h2>Состояние системы</h2><span class="muted" id="updated">—</span></div>
+<div class="grid" id="summary"><article class="card"><div class="k">Профиль</div><div class="v">—</div><div class="hint">Загрузка</div></article><article class="card"><div class="k">Comfort DNA</div><div class="v">—</div><div class="hint">Загрузка</div></article><article class="card"><div class="k">Поездки</div><div class="v">—</div><div class="hint">Загрузка</div></article></div>
+<div class="head"><h2>Границы возможностей</h2></div><div class="notice warn">DriveMind работает в режиме безопасного чтения и рекомендаций. Пока нет подтверждённого адаптера автомобиля, приложение не отправляет команды климату, мультимедиа, навигации или блокам управления.</div>
+</section>
+<section class="view" id="view-vehicle"><div class="head"><h2>Автомобиль и совместимость</h2><span class="muted">Только подтверждённые сведения</span></div><div id="vehicle-data" class="stack"><div class="empty">Загрузка…</div></div><div class="head"><h2>Vehicle DNA · каталог возможностей</h2></div><div id="features" class="table-wrap"></div></section>
+<section class="view" id="view-comfort"><div class="head"><h2>Профили комфорта</h2><span class="muted">Локальные предпочтения, не команды BMW</span></div><div class="notice">Активация профиля сохраняет предпочтения в Core. Она не изменяет настройки автомобиля.</div><div id="comfort-list" class="stack" style="margin-top:12px"></div></section>
+<section class="view" id="view-care"><div class="head"><h2>История обслуживания</h2><span class="muted">Записи владельца</span></div><div class="notice warn">Записи — история, введённая владельцем. Они не подтверждают текущее техническое состояние автомобиля.</div><div class="card" style="margin-top:12px"><form id="care-form"><input type="hidden" id="care-id"><div class="form"><div class="field"><label for="care-category">Категория</label><select id="care-category"><option value="scheduled_service">Плановое обслуживание</option><option value="repair">Ремонт</option><option value="inspection">Осмотр</option><option value="tires">Шины</option><option value="battery">Аккумулятор</option><option value="other">Другое</option></select></div><div class="field"><label for="care-title">Работа / событие</label><input id="care-title" maxlength="100" required></div><div class="field"><label for="care-date">Дата выполнения</label><input id="care-date" type="datetime-local" required></div><div class="field"><label for="care-odo">Пробег, км</label><input id="care-odo" type="number" min="0" max="2000000" step="1"></div><div class="field"><label for="care-provider">Сервис / исполнитель</label><input id="care-provider" maxlength="100"></div><div class="field full"><label for="care-notes">Примечание</label><textarea id="care-notes" rows="2" maxlength="1000"></textarea></div></div><div class="actions"><button class="btn primary" type="submit" id="care-save">Сохранить запись</button><button class="btn" type="button" id="care-cancel">Очистить форму</button></div></form></div><div class="head"><h2>Записи</h2><span class="muted" id="care-count">—</span></div><div id="care-list"></div></section>
+<section class="view" id="view-driving"><div class="head"><h2>Сводка поездок</h2><span class="muted">Только verified_vehicle_adapter</span></div><div id="driving-summary" class="grid"></div><div class="head"><h2>История</h2></div><div id="trip-list"></div><div class="notice warn" style="margin-top:12px">Реальный источник поездок пока не подключён. Пустые показатели — корректное состояние, а не ошибка расчёта.</div></section>
+<section class="view" id="view-scenarios"><div class="head"><h2>Сценарии поездок</h2><span class="muted">Предварительная оценка без выполнения</span></div><div id="scenario-list" class="stack"></div><div class="notice warn" style="margin-top:12px">Реестр подтверждённых возможностей пуст. Сценарии не отправляют команды автомобилю.</div></section>
+<section class="view" id="view-learning"><div class="head"><h2>Профиль водителя</h2></div><div id="profile-data" class="stack"></div><div class="head"><h2>Обучение</h2></div><div class="card"><div id="learning-data">Загрузка…</div><div class="actions"><button class="btn danger" id="clear-learning">Удалить данные обучения</button></div></div><div class="head"><h2>Наблюдения и рекомендации</h2></div><div id="insight-data"></div></section>
+<div id="toast" role="status" aria-live="polite"></div></main></div>
 <script>
-const vehicleId = "g20-primary";
-const metricNames = {battery_voltage:"Напряжение аккумулятора",coolant_temperature:"Температура охлаждающей жидкости",engine_speed:"Обороты двигателя",vehicle_speed:"Скорость автомобиля"};
-const $ = id => document.getElementById(id);
-function el(tag, cls, value){const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;}
-function tick(){ $("clock").textContent=new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}); }
-async function load(){
-  $("refresh").disabled=true;$("connection").textContent="Обновление…";
-  try{
-    const responses=await Promise.all([
-      fetch("/api/v1/vehicles/"+vehicleId),
-      fetch("/api/v1/vehicles/"+vehicleId+"/observations"),
-      fetch("/api/v1/vehicles/"+vehicleId+"/insights"),
-      fetch("/api/v1/vehicles/"+vehicleId+"/driver-profile"),
-      fetch("/api/v1/vehicles/"+vehicleId+"/scenarios")
-    ]);
-    if(!responses.every(r=>r.ok))throw new Error("Не удалось получить данные DriveMind Core");
-    const [vehicle,observationData,insightData,profileData,scenarioData]=await Promise.all(responses.map(r=>r.json()));
-    const observations=observationData.observations||[];
-    $("hero-message").textContent="Профиль "+(vehicle.displayName||"автомобиля")+" готов к персонализации. Реальные действия доступны только после проверки интерфейсов.";
-    $("connection").textContent="Core подключён";
-    // Climate, media and navigation cards remain neutral until their real adapters are verified.
-    const preferences=profileData.preferences||[];
-    const count=Array.isArray(preferences)?preferences.length:0;
-    $("learning-count").textContent=count+" предпочтений в профиле";
-    $("learning-progress").style.width=Math.min(100,count/3*100)+"%";
-    $("learning-status").textContent=count>=3?"Есть данные":"Ожидает данных";
-    const scenarios=scenarioData.scenarios||[];
-    $("scenario-message").textContent=scenarios.length?("Настроено сценариев: "+scenarios.length+". Действия доступны только после проверки возможностей."):"Пока нет настроенных сценариев. DriveMind начнёт с ваших предпочтений.";
-    const insights=$("insights");insights.replaceChildren();
-    const items=insightData.insights||[];
-    if(!items.length)insights.append(el("article","insight","Рекомендации появятся после получения достоверных данных."));
-    for(const item of items){const card=el("article","insight"),title=el("strong","",item.title),body=el("p","",item.message);card.append(title,body);insights.append(card);}
-    $("updated").textContent="Обновлено: "+new Date(insightData.generatedAt||Date.now()).toLocaleString("ru-RU")+" · Показаний: "+observations.length+". Simulated-данные не запускают автоматизацию.";
-  }catch(error){$("connection").textContent="Нет соединения";$("updated").textContent=error instanceof Error?error.message:"Ошибка загрузки";$("updated").className="foot error";}
-  finally{$("refresh").disabled=false;}
-}
-$("refresh").addEventListener("click",load);tick();setInterval(tick,30000);load();
-</script>
-</body>
-</html>`;
+const vehicleId="g20-primary";let revision=0;let careRecords=[];let toastTimer;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"");
+function notify(message){$("toast").textContent=message;$("toast").style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.display="none",3500);}
+function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=esc(text);return n;}
+function card(label,value,hint){const c=node("article","card");c.append(node("div","k",label),node("div","v",value),node("div","hint",hint));return c;}
+async function api(path,options={}){const headers={"Accept":"application/json",...(options.body?{"Content-Type":"application/json"}:{}),...( $("token").value?{"Authorization":"Bearer "+$("token").value}:{}) ,...(options.headers||{})};const response=await fetch(path,{...options,headers});const data=await response.json().catch(()=>({}));if(!response.ok){const err=new Error(data.message||data.error||("HTTP "+response.status));err.status=response.status;err.data=data;throw err;}return data;}
+function show(view){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id==="view-"+view));document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view===view));$("page-title").textContent=({home:"Обзор",vehicle:"Автомобиль",comfort:"Comfort DNA",care:"Vehicle Care",driving:"Driving Experience",scenarios:"Сценарии",learning:"Профиль и обучение"})[view]||"DriveMind";loadView(view).catch(e=>notify(e.message));}
+document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
+async function loadView(view){if(view==="home")return loadHome();if(view==="vehicle")return loadVehicle();if(view==="comfort")return loadComfort();if(view==="care")return loadCare();if(view==="driving")return loadDriving();if(view==="scenarios")return loadScenarios();if(view==="learning")return loadLearning();}
+async function loadHome(){const [v,p,c,d]=await Promise.all([api("/api/v1/vehicles/"+vehicleId),api("/api/v1/vehicles/"+vehicleId+"/driver-profile"),api("/api/v1/vehicles/"+vehicleId+"/comfort-profiles"),api("/api/v1/vehicles/"+vehicleId+"/driving-experience")]);$("welcome").textContent=v.displayName||"Ваш автомобиль";$("welcome-note").textContent="DriveMind Core подключён. Данные и функции отображаются только при наличии подтверждённого источника."; $("connection").textContent="Core подключён";$("updated").textContent="Обновлено: "+new Date().toLocaleString("ru-RU");$("summary").replaceChildren(card("Профиль водителя",p.preferences?.length||0,"Сохранённых предпочтений"),card("Comfort DNA",c.profiles?.filter(x=>x.active).length?"Активен":"Не выбран",c.profiles?.length+" профилей"),card("Подтверждённые поездки",d.overview?.verifiedTripCount||0,d.tripSourceAvailable?"Источник доступен":"Источник не подключён"));}
+async function loadVehicle(){const [v,c,f]=await Promise.all([api("/api/v1/vehicles/"+vehicleId),api("/api/v1/vehicles/"+vehicleId+"/compatibility"),api("/api/v1/vehicles/"+vehicleId+"/features")]);$("vehicle-data").replaceChildren();const info=node("div","card");for(const [k,val] of Object.entries({Модель:v.displayName,Платформа:v.headUnit||"Не указана",Совместимость:c.platform||"Не определена","Проверка автомобиля":c.vehicleValidated?"Подтверждена":"Не выполнена"})){const line=node("div","row");line.append(node("span","muted",k),node("strong","",val));info.append(line);} $("vehicle-data").append(info);const wrap=$("features");const table=node("table");const head=node("tr");["Возможность","Статус","Основание"].forEach(x=>head.append(node("th","",x)));table.append(head);for(const item of f.features||[]){const tr=node("tr");tr.append(node("td","",item.title||item.name||item.id),node("td","",item.status||"unknown"),node("td","",item.evidence||item.note||"Нет подтверждения"));table.append(tr);}wrap.replaceChildren(table);}
+async function loadComfort(){const data=await api("/api/v1/vehicles/"+vehicleId+"/comfort-profiles");revision=data.revision;$("comfort-list").replaceChildren();for(const p of data.profiles||[]){const c=node("article","card");const top=node("div","row");top.append(node("strong","",p.name||p.id),node("span","pill",p.active?"Активен":p.enabled?"Доступен":"Отключён"));c.append(top,node("p","muted",(p.settings||[]).map(s=>(s.category||s.key)+": "+(s.value??s.preference??"—")).join(" · ")||"Нет настроек"));if(p.enabled&&!p.active){const b=node("button","btn","Выбрать профиль");b.type="button";b.addEventListener("click",async()=>{try{const result=await api("/api/v1/vehicles/"+vehicleId+"/comfort-profiles/"+encodeURIComponent(p.id)+"/activate",{method:"POST",body:JSON.stringify({expectedRevision:revision})});revision=result.revision;notify("Профиль сохранён в Core. Команды автомобилю не отправлялись.");await loadComfort();}catch(e){if(e.status===409){notify("Профили изменились. Обновляю данные.");await loadComfort();}else notify(e.message);}});c.append(b);} $("comfort-list").append(c);}}
+async function loadCare(){const data=await api("/api/v1/vehicles/"+vehicleId+"/care");careRecords=data.records||[];$("care-count").textContent=careRecords.length+" записей";$("care-list").replaceChildren();if(!careRecords.length){$("care-list").append(node("div","empty","История обслуживания пока пуста."));return;}const table=node("table"),wrap=node("div","table-wrap"),head=node("tr");["Дата","Событие","Пробег","Исполнитель","Действия"].forEach(x=>head.append(node("th","",x)));table.append(head);for(const r of careRecords){const tr=node("tr");tr.append(node("td","",new Date(r.performedAt).toLocaleDateString("ru-RU")),node("td","",r.title),node("td","",r.odometerKm??"—"),node("td","",r.provider||"—"));const td=node("td");const edit=node("button","btn","Изменить");edit.type="button";edit.addEventListener("click",()=>editCare(r));const del=node("button","btn danger","Удалить");del.type="button";del.addEventListener("click",async()=>{if(!confirm("Удалить запись обслуживания?"))return;try{await api("/api/v1/vehicles/"+vehicleId+"/care/records/"+encodeURIComponent(r.id),{method:"DELETE"});notify("Запись удалена.");await loadCare();}catch(e){notify(e.message);}});td.append(edit,del);tr.append(td);table.append(tr);}wrap.append(table);$("care-list").append(wrap);}
+function editCare(r){$("care-id").value=r.id;$("care-category").value=r.category;$("care-title").value=r.title;$("care-date").value=new Date(r.performedAt).toISOString().slice(0,16);$("care-odo").value=r.odometerKm??"";$("care-provider").value=r.provider||"";$("care-notes").value=r.notes||"";$("care-save").textContent="Сохранить изменения";$("care-form").scrollIntoView({behavior:"smooth",block:"center"});}
+$("care-form").addEventListener("submit",async e=>{e.preventDefault();const id=$("care-id").value;const date=new Date($("care-date").value);if(!Number.isFinite(date.getTime()))return notify("Укажите корректную дату.");const payload={category:$("care-category").value,title:$("care-title").value,performedAt:date.toISOString(),provider:$("care-provider").value||undefined,notes:$("care-notes").value||undefined};if($("care-odo").value!=="")payload.odometerKm=Number($("care-odo").value);try{await api("/api/v1/vehicles/"+vehicleId+"/care/records"+(id?"/"+encodeURIComponent(id):""),{method:id?"PUT":"POST",body:JSON.stringify(payload)});notify(id?"Запись обновлена.":"Запись добавлена.");$("care-form").reset();$("care-id").value="";$("care-save").textContent="Сохранить запись";await loadCare();}catch(e){notify(e.message);}});
+$("care-cancel").addEventListener("click",()=>{$("care-form").reset();$("care-id").value="";$("care-save").textContent="Сохранить запись";});
+async function loadDriving(){const d=await api("/api/v1/vehicles/"+vehicleId+"/driving-experience");const o=d.overview||{};$("driving-summary").replaceChildren(card("Подтверждённые поездки",o.verifiedTripCount||0,"Источник: "+(d.tripSourceAvailable?"подключён":"не подключён")),card("Общая дистанция",o.totalDistanceKm??"—","км"),card("Средняя скорость",o.averageSpeedKmh??"—","км/ч"));$("trip-list").replaceChildren(node("div","empty",d.trips?.length?"Поездки доступны в Core.":"Нет данных о поездках от подтверждённого адаптера."));}
+async function loadScenarios(){const d=await api("/api/v1/vehicles/"+vehicleId+"/scenarios");$("scenario-list").replaceChildren();if(!d.scenarios?.length){$("scenario-list").append(node("div","empty","Сценарии ещё не созданы."));return;}for(const s of d.scenarios){const c=node("article","card");c.append(node("strong","",s.name||s.id),node("p","muted",s.description||"Сценарий ожидает проверки источников и возможностей."),node("span","pill",s.enabled?"Включён":"Отключён"));$("scenario-list").append(c);}}
+async function loadLearning(){const [p,o,i]=await Promise.all([api("/api/v1/vehicles/"+vehicleId+"/driver-profile"),api("/api/v1/vehicles/"+vehicleId+"/observations"),api("/api/v1/vehicles/"+vehicleId+"/insights")]);$("profile-data").replaceChildren();for(const [k,v] of Object.entries({Обучение:p.learningEnabled?"Включено":"Отключено",Автоматизация:p.automaticExecutionEnabled?"Разрешена настройкой владельца":"Отключена",Предпочтения:p.preferences?.length||0,Наблюдения:o.observations?.length||0})){const c=node("div","card");c.append(node("span","muted",k),node("strong","",v));$("profile-data").append(c);} $("learning-data").textContent="Порог обучения: минимум 3 согласованных наблюдения за 7 дней, уверенность не ниже 0,60. Ручные настройки имеют приоритет. Демо-данные не считаются телеметрией автомобиля.";const box=$("insight-data");box.replaceChildren();for(const x of i.insights||[]){const c=node("article","card");c.append(node("strong","",x.title),node("p","muted",x.message));box.append(c);}if(!i.insights?.length)box.append(node("div","empty","Достоверных рекомендаций пока нет."));}
+$("clear-learning").addEventListener("click",async()=>{if(!confirm("Удалить изученные сигналы и выводы? Ручные предпочтения сохранятся."))return;try{await api("/api/v1/vehicles/"+vehicleId+"/learning-data",{method:"DELETE"});notify("Данные обучения удалены. Ручные предпочтения сохранены.");await loadLearning();}catch(e){notify(e.message);}});
+$("refresh").addEventListener("click",()=>{const v=document.querySelector(".view.active")?.id.replace("view-","")||"home";loadView(v).then(()=>notify("Данные обновлены.")).catch(e=>notify(e.message));});
+loadHome().catch(e=>{$("connection").textContent="Нет соединения";$("welcome-note").textContent=e.message;notify(e.message);});
+</script></body></html>`;
 }
