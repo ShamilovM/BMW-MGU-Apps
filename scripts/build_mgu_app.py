@@ -58,7 +58,7 @@ def make_store_package(source_tgz, destination, needs_internet):
                 package = json.load(stream)
                 if needs_internet:
                     package["mguInternet"] = True
-                payload = (json.dumps(package, ensure_ascii=False, indent=2) + "\\n").encode("utf-8")
+                payload = (json.dumps(package, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
                 info = tarfile.TarInfo(member.name)
                 info.size = len(payload)
                 info.mode = member.mode
@@ -121,7 +121,7 @@ def main():
         with open(spec_path, "r", encoding="utf-8") as handle:
             spec = json.load(handle)
         spec["id"] = app_id
-        with open(spec_path, "w", encoding="utf-8", newline="\\n") as handle:
+        with open(spec_path, "w", encoding="utf-8", newline="\n") as handle:
             json.dump(spec, handle, ensure_ascii=False, indent=2)
             handle.write("\\n")
 
