@@ -9,6 +9,7 @@ import { inferPreferences } from "./domain/preference-learning.js";
 import { evaluateScenario, ScenarioBatchSchema, ScenarioPreviewSchema } from "./domain/scenario-engine.js";
 import { JsonStore } from "./storage/json-store.js";
 import { resolvePlatformCompatibility, PLATFORM_PROFILES } from "./domain/platform-compatibility.js";
+import { ComfortProfileBatchSchema } from "./domain/comfort-profiles.js";
 
 export function buildApp(store: JsonStore = new JsonStore(), options: { logger?: boolean } = {}) {
 const app = Fastify({ logger: options.logger ?? true });
@@ -48,6 +49,42 @@ app.get("/api/v1/vehicles/:vehicleId/features", async (request, reply) => {
     features: store.listVehicleFeatures(vehicleId),
     note: "Статусы unknown являются намеренными до подтверждения комплектации или проверки адаптером. Этот каталог не активирует и не кодирует функции автомобиля.",
   };
+});
+
+app.get("/api/v1/vehicles/:vehicleId/comfort-profiles", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  return { vehicleId, profiles: store.listComfortProfiles(vehicleId), executionEnabled: false };
+});
+
+app.put("/api/v1/vehicles/:vehicleId/comfort-profiles", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  const parsed = ComfortProfileBatchSchema.safeParse(request.body);
+  if (!parsed.success || parsed.data.profiles.some((profile) => profile.vehicleId !== vehicleId)) {
+    return reply.code(400).send({ error: "invalid_comfort_profiles", details: parsed.success ? "vehicleId does not match route" : parsed.error.flatten() });
+  }
+  if (parsed.data.profiles.some((profile) => profile.settings.some((setting) => setting.availability === "vehicle_verified"))) {
+    return reply.code(409).send({ error: "vehicle_capability_unverified", message: "Подтверждённые автомобильные интерфейсы пока не подключены. Используйте ручные настройки или рекомендации." });
+  }
+  await store.saveComfortProfiles(vehicleId, parsed.data.profiles);
+  return { vehicleId, saved: parsed.data.profiles.length, profiles: store.listComfortProfiles(vehicleId), executionEnabled: false };
+});
+
+app.post("/api/v1/vehicles/:vehicleId/comfort-profiles/:profileId/activate", async (request, reply) => {
+  const { vehicleId, profileId } = request.params as { vehicleId: string; profileId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  const profiles = store.listComfortProfiles(vehicleId);
+  const target = profiles.find((profile) => profile.id === profileId);
+  if (!target) return reply.code(404).send({ error: "comfort_profile_not_found" });
+  if (!target.enabled) return reply.code(409).send({ error: "comfort_profile_disabled" });
+  const updated = profiles.map((profile) => ({
+    ...profile,
+    active: profile.id === profileId,
+    updatedAt: new Date().toISOString(),
+  }));
+  await store.saveComfortProfiles(vehicleId, updated);
+  return { vehicleId, activeProfileId: profileId, profiles: store.listComfortProfiles(vehicleId), executionEnabled: false, note: "Активирован только профиль предпочтений. Команды автомобилю не отправлялись." };
 });
 
 app.get("/api/v1/vehicles/:vehicleId/compatibility", async (request, reply) => {
