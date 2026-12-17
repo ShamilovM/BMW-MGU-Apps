@@ -1,6 +1,10 @@
 # DriveMind 0.6.0 — localization and adaptive profile foundation
 
 ## Added
+- Provenance-aware vehicle identity endpoint with verified/reference/unknown states and conservative adapter status.
+- Per-vehicle JSON export for owner data, including observations, preferences, scenarios, Vehicle DNA, Comfort DNA, service history and trip summaries.
+- Evidence requirements for unsupported and hardware-required capability statuses; read/write verification requires a verified adapter.
+- Initial security/privacy threat model and data-handling guidance.
 - RU/EN native MGU localization catalogue; native screens resolve `ru`, `en`, and `system`.
 - Native canvas uses the host MGU theme rather than forcing a separate global palette.
 - Locale-aware number and date formatting helpers in the native localization module.
