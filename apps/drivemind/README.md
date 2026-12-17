@@ -101,7 +101,7 @@ MGU Store Updater устанавливает новую версию через 
 
 Пакет собирается на головном устройстве с использованием локального SDK-донорa, предоставляемого Store. SDK не включается в репозиторий и не распространяется в пакете приложения.
 
-> **Важно:** конфигурация источника и сценарий сборки подготовлены, однако фактическая установка на реальном автомобиле и проверка ID7/ID8 не подтверждены. Наличие DriveMind в Store не означает, что он уже может управлять климатом, мультимедиа, навигацией или другими функциями автомобиля.
+> **Важно:** конфигурация источника и сценарий сборки подготовлены, однако фактическая установка и проверка на автомобиле ID7 ещё не выполнены; ID8 не заявляется до отдельной сборки и аппаратной проверки. Наличие DriveMind в Store не означает, что он уже может управлять климатом, мультимедиа, навигацией или другими функциями автомобиля.
 
 ## Текущая реализация
 
@@ -155,11 +155,11 @@ npm run build
 
 ## Cyrillic display on MGU
 
-DriveMind 0.5.1 includes a compact bitmap fallback in the App Kit recorder for
+DriveMind 0.6.0 includes a compact bitmap fallback in the App Kit recorder for
 Russian letters (А–Я, а–я, Ё/ё), the number sign, middle dot and em dash. The stock
 App Kit recorder falls back to a question mark for glyphs absent from its Latin
 font atlases; the fallback renders the supported Russian characters through native
-rectangle primitives. CI checks the recorder output and captures all eleven screens.
+rectangle primitives. CI checks the recorder output and captures all twelve screens.
 Other Unicode characters outside this supported set may still use the stock fallback.
 Native RHMI navigation and settings labels remain ASCII/English for compatibility
 with head units whose native text renderer does not reliably display Cyrillic.
