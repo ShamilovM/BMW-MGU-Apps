@@ -53,7 +53,15 @@ jobs:
           if ((m.screens || []).some(screen => (screen.buttons || []).length > 4)) {
             throw new Error('MGU screens must not declare more than four RHMI buttons');
           }
-          console.log('MGU manifest OK:', m.id, m.version, names.length, 'screens');
+          const cbs = m.signals?.['de.bmw.infotainment.KombiInterface_2'];
+          if (!cbs || cbs.cbsDataServiceList !== 'rs' || cbs.cbsDataSBA !== 'rs' || Object.keys(cbs).length !== 2) {
+            throw new Error('Vehicle Care CBS permissions must remain limited to the two read/subscribe fields');
+          }
+          const probe = (m.settings || []).find(item => item.key === 'vehicleCareCbsProbe');
+          if (!probe || probe.type !== 'bool' || probe.default !== false) {
+            throw new Error('BMW CBS probe must be opt-in and disabled by default');
+          }
+          console.log('MGU manifest OK:', m.id, m.version, names.length, 'screens, CBS read-only probe opt-in');
           NODE
       - name: Validate MGU Store source
         working-directory: .
@@ -73,6 +81,8 @@ jobs:
       - name: Syntax check native MGU entry point
         run: |
           node --check main.js
+          node --check vehicle-care-cbs.cjs
+          node --check vehicle-care-cbs.test.cjs
           if grep -R -n "apps/drivemedia\\|require(.*drivemedia" main.js; then
             echo "DriveMind must not depend on DriveMedia"
             exit 1
@@ -98,6 +108,7 @@ jobs:
               names = archive.getnames()
               assert "package/package.json" in names
               assert "package/javascript/app.js" in names
+              assert "package/javascript/vehicle-care-cbs.cjs" in names
               assert "package/rhmiData/variantGroups/Common/images/shamilov_drivemind_icon.png" in names
               assert not any("/node_modules/oap-sdk/" in ("/" + name) for name in names)
               package = json.load(archive.extractfile("package/package.json"))
