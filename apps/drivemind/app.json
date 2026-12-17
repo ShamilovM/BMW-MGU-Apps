@@ -16,10 +16,22 @@
       "kind": "canvas",
       "title": "DriveMind",
       "buttons": [
-        ["BTN_PROFILE", "Profile"],
-        ["BTN_SCENARIOS", "Scenarios"],
-        ["BTN_LEARNING", "Learning"],
-        ["BTN_SETTINGS", "Settings"]
+        [
+          "BTN_PROFILE",
+          "Profile"
+        ],
+        [
+          "BTN_SCENARIOS",
+          "Scenarios"
+        ],
+        [
+          "BTN_LEARNING",
+          "Learning"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
       ]
     },
     {
@@ -27,9 +39,22 @@
       "kind": "canvas",
       "title": "Driver Profile",
       "buttons": [
-        ["PROFILE_AUTOMATION", "Automation"],
-        ["PROFILE_HISTORY", "History"],
-        ["PROFILE_HOME", "Home"]
+        [
+          "PROFILE_VEHICLE_DNA",
+          "Vehicle DNA"
+        ],
+        [
+          "PROFILE_AUTOMATION",
+          "Automation"
+        ],
+        [
+          "PROFILE_HISTORY",
+          "History"
+        ],
+        [
+          "PROFILE_HOME",
+          "Home"
+        ]
       ]
     },
     {
@@ -37,9 +62,18 @@
       "kind": "canvas",
       "title": "Scenarios",
       "buttons": [
-        ["SCENARIOS_PROFILE", "Profile"],
-        ["SCENARIOS_LEARNING", "Learning"],
-        ["SCENARIOS_HOME", "Home"]
+        [
+          "SCENARIOS_PROFILE",
+          "Profile"
+        ],
+        [
+          "SCENARIOS_LEARNING",
+          "Learning"
+        ],
+        [
+          "SCENARIOS_HOME",
+          "Home"
+        ]
       ]
     },
     {
@@ -47,9 +81,18 @@
       "kind": "canvas",
       "title": "Learning",
       "buttons": [
-        ["LEARNING_PROFILE", "Profile"],
-        ["LEARNING_SCENARIOS", "Scenarios"],
-        ["LEARNING_HOME", "Home"]
+        [
+          "LEARNING_PROFILE",
+          "Profile"
+        ],
+        [
+          "LEARNING_SCENARIOS",
+          "Scenarios"
+        ],
+        [
+          "LEARNING_HOME",
+          "Home"
+        ]
       ]
     },
     {
@@ -57,9 +100,18 @@
       "kind": "canvas",
       "title": "Automation",
       "buttons": [
-        ["AUTOMATION_PROFILE", "Profile"],
-        ["AUTOMATION_HISTORY", "History"],
-        ["AUTOMATION_HOME", "Home"]
+        [
+          "AUTOMATION_PROFILE",
+          "Profile"
+        ],
+        [
+          "AUTOMATION_HISTORY",
+          "History"
+        ],
+        [
+          "AUTOMATION_HOME",
+          "Home"
+        ]
       ]
     },
     {
@@ -67,9 +119,33 @@
       "kind": "canvas",
       "title": "History",
       "buttons": [
-        ["HISTORY_AUTOMATION", "Automation"],
-        ["HISTORY_PROFILE", "Profile"],
-        ["HISTORY_HOME", "Home"]
+        [
+          "HISTORY_AUTOMATION",
+          "Automation"
+        ],
+        [
+          "HISTORY_PROFILE",
+          "Profile"
+        ],
+        [
+          "HISTORY_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "VEHICLE_DNA",
+      "kind": "canvas",
+      "title": "Vehicle DNA",
+      "buttons": [
+        [
+          "VEHICLE_DNA_PROFILE",
+          "Profile"
+        ],
+        [
+          "VEHICLE_DNA_HOME",
+          "Home"
+        ]
       ]
     }
   ],
@@ -80,9 +156,18 @@
       "type": "choice",
       "default": "ru",
       "options": [
-        ["ru", "Russian"],
-        ["en", "English"],
-        ["system", "System"]
+        [
+          "ru",
+          "Russian"
+        ],
+        [
+          "en",
+          "English"
+        ],
+        [
+          "system",
+          "System"
+        ]
       ]
     },
     {
@@ -91,8 +176,14 @@
       "type": "choice",
       "default": "metric",
       "options": [
-        ["metric", "Metric"],
-        ["imperial", "Imperial"]
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "imperial",
+          "Imperial"
+        ]
       ]
     },
     {
