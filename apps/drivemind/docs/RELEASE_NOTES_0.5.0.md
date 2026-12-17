@@ -7,7 +7,7 @@
 - Added Driving Experience trip-summary schema, persistence and derived distance, duration and average-speed overview.
 - Driving metrics use only trips marked quality=valid from verified_vehicle_adapter; simulated, estimated, stale, invalid and future-dated trips are excluded.
 - Added native MGU Vehicle Care and Driving Experience screens and navigation.
-- Extended offline MGU preview coverage to all ten screens.
+- Extended offline MGU preview coverage to all eleven screens.
 - Made the CI package check derive archive names from the MGU manifest version.
 - Added domain, storage, migration and HTTP integration tests for the new modules.
 
