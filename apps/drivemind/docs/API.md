@@ -80,14 +80,16 @@ ID7 and ID8 are declared Store targets. Neither platform is marked vehicle-valid
 
 New catalog entries start as `unknown`. Confirmed statuses require explicit evidence and provenance in the domain schema. The API does not expose a client-controlled capability registration endpoint: an app client cannot self-assert that an equipment item or vehicle command is verified. This catalogue is informational and does not perform coding or activate vehicle functions.
 
-The local JsonStore format is v4. Existing v1, v2 and v3 data is migrated on startup; vehicle observations, driver profiles, preference signals, scenarios and existing Vehicle DNA entries are preserved. New vehicles receive the appropriate starter catalogues.
+The local JsonStore format is v5. Existing v1-v4 data is migrated on startup; vehicle observations, driver profiles, preference signals, scenarios, Vehicle DNA and Comfort DNA profiles are preserved. New vehicles receive the appropriate starter catalogues.
 
 ## Comfort DNA profiles
 
-- `GET /api/v1/vehicles/:vehicleId/comfort-profiles` — returns six local starter profiles: morning, evening, commute, long trip, seasonal and custom.
-- `PUT /api/v1/vehicles/:vehicleId/comfort-profiles` — validates and saves the owner's profile preferences.
-- `POST /api/v1/vehicles/:vehicleId/comfort-profiles/:profileId/activate` — selects one enabled preference profile; this does not execute vehicle commands.
+- `GET /api/v1/vehicles/:vehicleId/comfort-profiles` — returns six local starter profiles and the current integer `revision`.
+- `PUT /api/v1/vehicles/:vehicleId/comfort-profiles` — validates and saves the owner's profile preferences only when `expectedRevision` matches the current revision.
+- `POST /api/v1/vehicles/:vehicleId/comfort-profiles/:profileId/activate` — selects one enabled preference profile only when the supplied `expectedRevision` matches; this does not execute vehicle commands.
+
+Both write endpoints require an `expectedRevision` integer in the request body. A successful write increments the revision and returns it. A stale write returns HTTP 409 with `error: "comfort_profiles_conflict"`, `currentRevision` and the latest `profiles`; clients should reload those profiles and ask the owner to reconcile/reapply their change rather than blindly retrying. Revision comparison and replacement run inside the JsonStore write queue, so concurrent writes from this process cannot both win against the same revision.
 
 Only one profile may be active per vehicle. Disabled profiles cannot be active. Setting availability is explicit: `manual_only`, `vehicle_verified`, `recommendation_only`, `unavailable` or `unknown`. Until a trusted vehicle adapter is implemented, API writes claiming `vehicle_verified` are rejected with HTTP 409. Profile activation only changes the locally stored preference selection and never actuates the vehicle.
 
-The local JsonStore format is v4. Migrations from v1, v2 and v3 preserve existing data and initialize six default Comfort DNA profiles for each stored vehicle.
+The local JsonStore format is v5. Migrations from v1-v4 preserve existing data and initialize revision tracking for each stored vehicle; migrations from v1-v3 also initialize six default Comfort DNA profiles.
