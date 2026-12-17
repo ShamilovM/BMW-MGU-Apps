@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { buildApp } from "./server.js";
+import { JsonStore } from "./storage/json-store.js";
+
+const vehicleId = "g20-primary";
+let directory: string;
+let store: JsonStore;
+let app: ReturnType<typeof buildApp>;
+
+before(async () => {
+  directory = await mkdtemp(join(tmpdir(), "drivemind-api-"));
+  store = new JsonStore(join(directory, "drivemind.json"));
+  await store.init();
+  app = buildApp(store, { logger: false });
+  await app.ready();
+});
+
+after(async () => {
+  await app.close();
+  await rm(directory, { recursive: true, force: true });
+});
+
+test("health and vehicle endpoints expose the initialized local G20 profile", async () => {
+  const health = await app.inject({ method: "GET", url: "/health" });
+  assert.equal(health.statusCode, 200);
+  assert.equal(health.json().service, "drivemind-api");
+
+  const vehicles = await app.inject({ method: "GET", url: "/api/v1/vehicles" });
+  assert.equal(vehicles.statusCode, 200);
+  assert.ok(vehicles.json().some((vehicle: { id: string }) => vehicle.id === vehicleId));
+});
+
+test("unknown vehicle reads return 404", async () => {
+  const response = await app.inject({ method: "GET", url: "/api/v1/vehicles/not-a-vehicle" });
+  assert.equal(response.statusCode, 404);
+  assert.equal(response.json().error, "vehicle_not_found");
+});
+
+test("invalid observations are rejected and valid observations persist", async () => {
+  const invalid = await app.inject({
+    method: "POST",
+    url: "/api/v1/observations",
+    payload: { observations: [{ vehicleId, metric: "speed", value: "fast" }] },
+  });
+  assert.equal(invalid.statusCode, 400);
+
+  const valid = await app.inject({
+    method: "POST",
+    url: "/api/v1/observations",
+    payload: { observations: [{
+      vehicleId, metric: "speed_kmh", value: 0, unit: "km/h",
+      observedAt: new Date().toISOString(), source: "integration-test", quality: "valid",
+    }] },
+  });
+  assert.equal(valid.statusCode, 202);
+  const read = await app.inject({ method: "GET", url: `/api/v1/vehicles/${vehicleId}/observations` });
+  assert.equal(read.statusCode, 200);
+  assert.ok(read.json().observations.some((item: { source: string }) => item.source === "integration-test"));
+});
+
+test("driver profile updates persist through the API", async () => {
+  const profile = {
+    id: `driver-${vehicleId}`, vehicleId, learningEnabled: true,
+    automaticExecutionEnabled: false, preferences: [], updatedAt: new Date().toISOString(),
+  };
+  const saved = await app.inject({
+    method: "PUT", url: `/api/v1/vehicles/${vehicleId}/driver-profile`, payload: profile,
+  });
+  assert.equal(saved.statusCode, 200);
+  const loaded = await app.inject({ method: "GET", url: `/api/v1/vehicles/${vehicleId}/driver-profile` });
+  assert.equal(loaded.statusCode, 200);
+  assert.equal(loaded.json().automaticExecutionEnabled, false);
+});
+
+test("learning disabled by the owner rejects signals without storing them", async () => {
+  const current = store.getDriverProfile(vehicleId);
+  await store.saveDriverProfile({ ...current, learningEnabled: false });
+  const response = await app.inject({
+    method: "POST", url: `/api/v1/vehicles/${vehicleId}/preference-signals`,
+    payload: { signals: [{
+      vehicleId, key: "climate_target_c", category: "climate", value: 21,
+      observedAt: new Date().toISOString(), context: "climate_change", explicit: false,
+    }] },
+  });
+  assert.equal(response.statusCode, 409);
+  assert.equal(store.listPreferenceSignals(vehicleId).length, 0);
+});
+
+test("learning data deletion preserves manually configured preferences", async () => {
+  const current = store.getDriverProfile(vehicleId);
+  await store.saveDriverProfile({
+    ...current, learningEnabled: true,
+    preferences: [{
+      key: "manual_climate_target", category: "climate", value: 21, source: "manual",
+      confidence: 1, sampleCount: 0, updatedAt: new Date().toISOString(), enabled: true,
+    }],
+  });
+  await store.addPreferenceSignals([{
+    vehicleId, key: "inferred_climate_target", category: "climate", value: 22,
+    observedAt: new Date().toISOString(), context: "climate_change", explicit: false,
+  }]);
+  const response = await app.inject({ method: "DELETE", url: `/api/v1/vehicles/${vehicleId}/learning-data` });
+  assert.equal(response.statusCode, 200);
+  assert.equal(store.listPreferenceSignals(vehicleId).length, 0);
+  assert.deepEqual(store.getDriverProfile(vehicleId).preferences.map((item) => item.key), ["manual_climate_target"]);
+});
+
+test("scenario preview never enables execution without a verified vehicle adapter", async () => {
+  const scenario = {
+    id: "morning-climate", title: "Утренний климат", description: "Тестовый сценарий",
+    trigger: "usual_departure", enabled: true,
+    actions: [{
+      capability: "climate.temperature", operation: "set", value: 21,
+      category: "climate", safeWhileMoving: false,
+    }],
+  };
+  const saved = await app.inject({
+    method: "PUT", url: `/api/v1/vehicles/${vehicleId}/scenarios`,
+    payload: { scenarios: [scenario] },
+  });
+  assert.equal(saved.statusCode, 200);
+
+  const preview = await app.inject({
+    method: "POST",
+    url: `/api/v1/vehicles/${vehicleId}/scenarios/morning-climate/preview`,
+    payload: { trigger: "usual_departure", vehicleMotion: "stationary" },
+  });
+  assert.equal(preview.statusCode, 200);
+  assert.equal(preview.json().executionEnabled, false);
+  assert.equal(preview.json().decision.status, "suggestion_only");
+});
+
+test("demo seed is explicitly marked as simulated data", async () => {
+  const response = await app.inject({ method: "POST", url: `/api/v1/demo/seed/${vehicleId}` });
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().quality, "simulated");
+  assert.equal(response.json().source, "demo");
+});
