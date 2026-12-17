@@ -67,6 +67,8 @@
 | Обучение привычкам | Флаг включения/выключения сохраняется | Не проверено |
 | Автоматизация | Флаг владельца сохраняется | Не проверено |
 | Закрытие и повторный запуск | Нет потери или повреждения настроек | Не проверено |
+| BMW CBS probe по умолчанию выключен | Нет подписки до явного включения владельцем | Не проверено |
+| Включение / выключение CBS probe | Read-only `KombiInterface_2` подписка открывается и штатно закрывается | Не проверено |
 | Сон / пробуждение автомобиля | Приложение корректно восстанавливает состояние | Не проверено |
 
 ## Этап D — реальные сигналы автомобиля (отдельный допуск)
@@ -76,6 +78,8 @@
 | Сигнал | Источник / API | Единицы | Частота | Freshness | Качество | Статус |
 |---|---|---|---|---|---|---|
 | Пока не подключён | — | — | — | — | — | Не проверено |
+| BMW CBS service list | `KombiInterface_2.cbsDataServiceList` (read/subscribe; experimental, opt-in) | From vehicle response | On change / provider fetch | Record receipt time; confirm on car | Raw CBS source data | Не проверено |
+| BMW CBS next-service summary | `KombiInterface_2.cbsDataSBA` (read/subscribe; experimental, opt-in) | From vehicle response | On change / provider fetch | Record receipt time; confirm on car | Raw CBS source data | Не проверено |
 
 Для каждого сигнала необходимо подтвердить происхождение, смысл, единицы, временную метку, частоту обновления, обработку потери связи и корректность на конкретной конфигурации. Demo/simulated значения не считаются проверкой.
 
