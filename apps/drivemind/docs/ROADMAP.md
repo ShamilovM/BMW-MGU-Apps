@@ -23,7 +23,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [x] Add owner learning toggle and delete-learning-data endpoint.
 - [x] Add Fastify app factory and separate production entry point.
 - [x] Add HTTP integration test coverage for health, vehicles, observations, profile, learning, deletion, scenarios and demo-data provenance.
-- [x] Pass CI on 2026-12-17 at commit ca6543e: TypeScript check, production build, 83 Core/dashboard + 4 CBS + 5 localization + 5 measurement tests (97 total), MGU package smoke build, 25 PNG frames covering all 12 screens, and npm audit (0 vulnerabilities).
+- [x] Pass CI on 2026-12-17 at commit 3664517: TypeScript check, production build, 83 Core/dashboard + 4 CBS + 5 localization + 5 measurement tests (97 total), MGU package smoke build, 25 PNG frames covering all 12 screens, and npm audit (0 vulnerabilities).
 - [ ] Add structured decision/action audit log with correlation IDs and idempotency.
 - [x] Add optional bearer authentication for Core API; require a strong token before non-loopback binding.
 - [ ] Verify secure MGU credential storage, TLS permissions and network lifecycle against the genuine BMW SDK before client connection.
