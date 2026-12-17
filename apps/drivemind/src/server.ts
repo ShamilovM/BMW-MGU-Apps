@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import { dashboardHtml } from "./web/dashboard.js";
 import { evaluateVehicleInsights } from "./domain/insights.js";
 import { ObservationBatchSchema } from "./domain/observation.js";
 import { createDemoObservations } from "./demo/generator.js";
@@ -7,6 +8,8 @@ import { JsonStore } from "./storage/json-store.js";
 
 const app = Fastify({ logger: true });
 const store = new JsonStore();
+
+app.get("/", async (_request, reply) => reply.type("text/html; charset=utf-8").send(dashboardHtml()));
 
 app.get("/health", async () => ({
   status: "ok",
