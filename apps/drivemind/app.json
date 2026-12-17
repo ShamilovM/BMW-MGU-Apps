@@ -1,0 +1,232 @@
+{
+  "id": "drivemind",
+  "title": "DriveMind",
+  "description": "Independent native BMW MGU application for vehicle status, telemetry history, maintenance and explainable insights.",
+  "version": "0.1.0",
+  "vendor": "custom",
+  "loggingId": "DM02",
+  "iconGlyph": "DM",
+  "internet": true,
+  "maxDiskUsage": 20971520,
+  "memoryKB": 131072,
+  "cpuLimit": 40,
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "menu",
+      "title": "DriveMind",
+      "items": [
+        [
+          "tworow",
+          "BTN_OVERVIEW",
+          "Состояние автомобиля"
+        ],
+        [
+          "tworow",
+          "BTN_METRICS",
+          "Показатели"
+        ],
+        [
+          "tworow",
+          "BTN_HISTORY",
+          "История наблюдений"
+        ],
+        [
+          "tworow",
+          "BTN_SERVICE",
+          "Обслуживание"
+        ],
+        [
+          "tworow",
+          "BTN_INSIGHTS",
+          "Рекомендации"
+        ],
+        [
+          "tworow",
+          "BTN_SETTINGS",
+          "Настройки"
+        ]
+      ]
+    },
+    {
+      "name": "OVERVIEW",
+      "kind": "list",
+      "title": "Состояние автомобиля",
+      "items": [
+        [
+          "text3",
+          "OVERVIEW_STATUS",
+          "Нет подключённого источника данных"
+        ],
+        [
+          "text3",
+          "OVERVIEW_UPDATED",
+          "Последнее обновление: нет данных"
+        ],
+        [
+          "button",
+          "OVERVIEW_REFRESH",
+          "Обновить"
+        ],
+        [
+          "button",
+          "OVERVIEW_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "METRICS",
+      "kind": "list",
+      "title": "Показатели",
+      "items": [
+        [
+          "text3",
+          "METRICS_INFO",
+          "Показатели появятся после подключения источника."
+        ],
+        [
+          "tworow",
+          "METRIC_1",
+          "Нет данных",
+          ""
+        ],
+        [
+          "tworow",
+          "METRIC_2",
+          "Нет данных",
+          ""
+        ],
+        [
+          "tworow",
+          "METRIC_3",
+          "Нет данных",
+          ""
+        ],
+        [
+          "tworow",
+          "METRIC_4",
+          "Нет данных",
+          ""
+        ],
+        [
+          "button",
+          "METRICS_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "HISTORY",
+      "kind": "list",
+      "title": "История наблюдений",
+      "items": [
+        [
+          "text3",
+          "HISTORY_INFO",
+          "История пока пуста."
+        ],
+        [
+          "button",
+          "HISTORY_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "SERVICE",
+      "kind": "list",
+      "title": "Обслуживание",
+      "items": [
+        [
+          "text3",
+          "SERVICE_INFO",
+          "Записи об обслуживании пока не добавлены."
+        ],
+        [
+          "button",
+          "SERVICE_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "INSIGHTS",
+      "kind": "list",
+      "title": "Рекомендации",
+      "items": [
+        [
+          "text3",
+          "INSIGHTS_INFO",
+          "Нет подтверждённых рекомендаций."
+        ],
+        [
+          "button",
+          "INSIGHTS_BACK",
+          "Назад"
+        ]
+      ]
+    },
+    {
+      "name": "SETTINGS",
+      "kind": "list",
+      "title": "Настройки DriveMind",
+      "items": [
+        [
+          "text3",
+          "SETTINGS_INFO",
+          "Настройки приложения"
+        ],
+        [
+          "button",
+          "SETTINGS_BACK",
+          "Назад"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "language",
+      "label": "Язык интерфейса",
+      "type": "choice",
+      "default": "ru",
+      "options": [
+        [
+          "ru",
+          "Русский"
+        ],
+        [
+          "en",
+          "English"
+        ],
+        [
+          "system",
+          "Системный"
+        ]
+      ]
+    },
+    {
+      "key": "units",
+      "label": "Единицы измерения",
+      "type": "choice",
+      "default": "metric",
+      "options": [
+        [
+          "metric",
+          "Метрические"
+        ],
+        [
+          "imperial",
+          "Имперские"
+        ]
+      ]
+    },
+    {
+      "key": "showDemoData",
+      "label": "Показывать демонстрационные данные",
+      "type": "bool",
+      "default": false
+    }
+  ]
+}
