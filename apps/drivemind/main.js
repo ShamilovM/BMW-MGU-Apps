@@ -166,23 +166,29 @@ function renderVehicleDna(ctx) {
 }
 
 function renderComfortDna(ctx) {
-    var view = base(ctx, '08 / 08', 'Comfort DNA · ваши профили', 'Персональные предпочтения. Переключение профиля не отправляет команды автомобилю.');
+    var profile = setting(ctx, 'comfortProfile', 'morning');
+    var climate = setting(ctx, 'comfortClimate', 'balanced');
+    var media = setting(ctx, 'comfortMedia', 'last_source');
+    var navigation = setting(ctx, 'comfortNavigation', 'fastest');
+    var profileNames = {
+        morning: 'Утро', evening: 'Вечер', commute: 'Повседневная поездка',
+        long_trip: 'Длительная поездка', seasonal: 'Сезонный', custom: 'Мой профиль'
+    };
+    var climateNames = { balanced: 'Сбалансированный', warm: 'Теплее', cool: 'Прохладнее', manual: 'Без предпочтения' };
+    var mediaNames = { last_source: 'Последний источник', radio: 'Радио', streaming: 'Стриминг', silent: 'Без мультимедиа' };
+    var navigationNames = { fastest: 'Быстрый маршрут', balanced: 'Сбалансированный', avoid_tolls: 'Без платных дорог', no_preference: 'Без предпочтения' };
+    var view = base(ctx, '08 / 08', 'Comfort DNA · ваши профили', 'Выберите предпочтения в настройках приложения MGU. Это не команды автомобилю.');
     var cv = view.cv, p = view.p;
-    var items = [
-        ['УТРО', 'Начало поездки'],
-        ['ВЕЧЕР', 'Возвращение домой'],
-        ['ПОВСЕДНЕВНАЯ', 'Регулярные маршруты'],
-        ['ДЛИТЕЛЬНАЯ ПОЕЗДКА', 'Комфорт в дороге'],
-        ['СЕЗОННЫЙ', 'Зима / лето'],
-        ['МОЙ ПРОФИЛЬ', 'Индивидуальные настройки']
-    ];
-    items.forEach(function (item, index) {
-        var col = index % 3, row = Math.floor(index / 3);
-        card(cv, p, 64 + col * 502, 174 + row * 142, 468, 122, item[0], index === 0 ? 'Активный' : 'Готов к настройке',
-            item[1] + ' · Только предпочтения', index === 0 ? p.green : p.accent);
-    });
-    cv.fillRect(64, 468, 1472, 1, p.line);
-    text(cv, 'Управление климатом, мультимедиа и другими системами появится только после проверки интерфейсов.', 66, 496, 14, p.dim);
+    card(cv, p, 64, 174, 1472, 112, 'ВЫБРАННЫЙ ПРОФИЛЬ', profileNames[profile] || 'Неизвестный профиль',
+        'Локальная настройка приложения · без активации систем BMW', p.green);
+    card(cv, p, 64, 314, 468, 122, 'КЛИМАТ', climateNames[climate] || 'Не задано',
+        'Предпочтение владельца', p.accent);
+    card(cv, p, 566, 314, 468, 122, 'МУЛЬТИМЕДИА', mediaNames[media] || 'Не задано',
+        'Предпочтение владельца', p.accent);
+    card(cv, p, 1068, 314, 468, 122, 'НАВИГАЦИЯ', navigationNames[navigation] || 'Не задано',
+        'Предпочтение владельца', p.accent);
+    cv.fillRect(64, 458, 1472, 1, p.line);
+    text(cv, 'Настройки хранятся в параметрах MGU-приложения. Синхронизация с Core и автомобилем пока не подключена.', 66, 486, 14, p.dim);
     return ctx.ui.image('COMFORT_DNA_GFX', cv);
 }
 
