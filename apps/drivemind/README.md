@@ -2,13 +2,13 @@
 
 <p align="center">
   <strong>Персональный интеллектуальный помощник водителя BMW</strong><br>
-  Нативное приложение для BMW MGU · iDrive 7 / iDrive 8
+  Нативное приложение для BMW MGU · целевая платформа iDrive 7
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.5.1-64748b?style=flat-square" alt="Version 0.5.1">
   <img src="https://img.shields.io/badge/platform-BMW%20MGU-64748b?style=flat-square" alt="BMW MGU">
-  <img src="https://img.shields.io/badge/iDrive-7%20%7C%208-64748b?style=flat-square" alt="iDrive 7 and 8">
+  <img src="https://img.shields.io/badge/iDrive-7-64748b?style=flat-square" alt="iDrive 7">
   <img src="https://img.shields.io/badge/language-RU%20%7C%20EN-64748b?style=flat-square" alt="Russian and English">
 </p>
 
@@ -16,7 +16,7 @@ DriveMind — самостоятельное приложение для гол�
 
 Приложение устанавливается отдельно через **MGU Store**. Для работы интерфейса DriveMind не требуется стороннее приложение.
 
-> **Статус проекта:** развивается. Поддержка ID7 и ID8 заявлена в каталоге MGU Store, но фактическая работа на конкретных головных устройствах ещё требует проверки. Интеграция с автомобильными сигналами и командами подключается отдельно и сейчас не подтверждена.
+> **Статус проекта:** развивается. Каталог MGU Store ограничен ID7 до отдельной сборки и аппаратной проверки ID8. Работа на конкретной конфигурации ID7 также требует проверки на автомобиле. Интеграция с автомобильными сигналами и командами подключается отдельно и сейчас не подтверждена.
 
 ## Возможности
 
