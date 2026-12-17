@@ -164,6 +164,35 @@ app.post("/api/v1/vehicles/:vehicleId/care/records", async (request, reply) => {
   return reply.code(201).send({ vehicleId, record, note: "Сохранена запись владельца. Она не является подтверждением текущего состояния автомобиля." });
 });
 
+app.put("/api/v1/vehicles/:vehicleId/care/records/:recordId", async (request, reply) => {
+  const { vehicleId, recordId } = request.params as { vehicleId: string; recordId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  const parsed = VehicleCareRecordInputSchema.safeParse(request.body);
+  if (!parsed.success) {
+    return reply.code(400).send({ error: "invalid_vehicle_care_record", details: parsed.error.flatten() });
+  }
+  const existing = store.listVehicleCareRecords(vehicleId).find((item) => item.id === recordId);
+  if (!existing) return reply.code(404).send({ error: "vehicle_care_record_not_found" });
+  const record = {
+    ...parsed.data,
+    id: recordId,
+    vehicleId,
+    source: "owner_entry" as const,
+    createdAt: existing.createdAt,
+  };
+  const updated = await store.updateVehicleCareRecord(record);
+  if (!updated) return reply.code(404).send({ error: "vehicle_care_record_not_found" });
+  return { vehicleId, record };
+});
+
+app.delete("/api/v1/vehicles/:vehicleId/care/records/:recordId", async (request, reply) => {
+  const { vehicleId, recordId } = request.params as { vehicleId: string; recordId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  const deleted = await store.deleteVehicleCareRecord(vehicleId, recordId);
+  if (!deleted) return reply.code(404).send({ error: "vehicle_care_record_not_found" });
+  return { vehicleId, recordId, deleted: true };
+});
+
 app.get("/api/v1/vehicles/:vehicleId/driving-experience", async (request, reply) => {
   const { vehicleId } = request.params as { vehicleId: string };
   if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
