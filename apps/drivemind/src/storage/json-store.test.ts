@@ -108,10 +108,16 @@ test("persists Vehicle Care owner records and verified trip summaries", async ()
       endedAt: "2026-12-16T09:00:00.000Z", distanceKm: 42.5,
       sourceType: "verified_vehicle_adapter", source: "test-adapter", quality: "valid",
     }]);
+    await store.addTripSummaries([{
+      id: "trip-1", vehicleId: defaultVehicle.id, startedAt: "2026-12-16T08:00:00.000Z",
+      endedAt: "2026-12-16T09:00:00.000Z", distanceKm: 43.5,
+      sourceType: "verified_vehicle_adapter", source: "test-adapter", quality: "valid",
+    }]);
     const restarted = new JsonStore(file);
     await restarted.init();
     assert.equal(restarted.listVehicleCareRecords(defaultVehicle.id)[0]?.title, "Замена моторного масла");
-    assert.equal(restarted.listTripSummaries(defaultVehicle.id)[0]?.distanceKm, 42.5);
+    assert.equal(restarted.listTripSummaries(defaultVehicle.id).length, 1);
+    assert.equal(restarted.listTripSummaries(defaultVehicle.id)[0]?.distanceKm, 43.5);
   });
 });
 
