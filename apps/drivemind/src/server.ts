@@ -40,6 +40,16 @@ app.post("/api/v1/vehicles/validate", async (request, reply) => {
   return { valid: true, vehicle: parsed.data };
 });
 
+app.get("/api/v1/vehicles/:vehicleId/features", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  return {
+    vehicleId,
+    features: store.listVehicleFeatures(vehicleId),
+    note: "Статусы unknown являются намеренными до подтверждения комплектации или проверки адаптером. Этот каталог не активирует и не кодирует функции автомобиля.",
+  };
+});
+
 app.get("/api/v1/vehicles/:vehicleId/compatibility", async (request, reply) => {
   const { vehicleId } = request.params as { vehicleId: string };
   const vehicle = store.getVehicle(vehicleId);
