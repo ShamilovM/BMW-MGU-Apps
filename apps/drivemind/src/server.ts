@@ -74,7 +74,8 @@ app.put("/api/v1/vehicles/:vehicleId/comfort-profiles", async (request, reply) =
   const { vehicleId } = request.params as { vehicleId: string };
   if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
   const body = request.body as { expectedRevision?: unknown; profiles?: unknown } | undefined;
-  if (!Number.isSafeInteger(body?.expectedRevision) || (body.expectedRevision as number) < 0) {
+  const expectedRevision = body?.expectedRevision;
+  if (!Number.isSafeInteger(expectedRevision) || (expectedRevision as number) < 0) {
     return reply.code(400).send({ error: "invalid_comfort_profiles_revision", message: "expectedRevision must be a non-negative integer." });
   }
   const parsed = ComfortProfileBatchSchema.safeParse({ profiles: body?.profiles });
@@ -84,7 +85,7 @@ app.put("/api/v1/vehicles/:vehicleId/comfort-profiles", async (request, reply) =
   if (parsed.data.profiles.some((profile) => profile.settings.some((setting) => setting.availability === "vehicle_verified"))) {
     return reply.code(409).send({ error: "vehicle_capability_unverified", message: "Подтверждённые автомобильные интерфейсы пока не подключены. Используйте ручные настройки или рекомендации." });
   }
-  const result = await store.replaceComfortProfilesIfRevision(vehicleId, parsed.data.profiles, body.expectedRevision as number);
+  const result = await store.replaceComfortProfilesIfRevision(vehicleId, parsed.data.profiles, expectedRevision as number);
   if (!result.saved) return reply.code(409).send({ error: "comfort_profiles_conflict", currentRevision: result.revision, profiles: result.profiles, message: "Профили были изменены другим клиентом. Загрузите актуальную версию и повторите изменение." });
   return { vehicleId, saved: parsed.data.profiles.length, revision: result.revision, profiles: store.listComfortProfiles(vehicleId), executionEnabled: false };
 });
@@ -93,7 +94,8 @@ app.post("/api/v1/vehicles/:vehicleId/comfort-profiles/:profileId/activate", asy
   const { vehicleId, profileId } = request.params as { vehicleId: string; profileId: string };
   if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
   const body = request.body as { expectedRevision?: unknown } | undefined;
-  if (!Number.isSafeInteger(body?.expectedRevision) || (body.expectedRevision as number) < 0) {
+  const expectedRevision = body?.expectedRevision;
+  if (!Number.isSafeInteger(expectedRevision) || (expectedRevision as number) < 0) {
     return reply.code(400).send({ error: "invalid_comfort_profiles_revision", message: "expectedRevision must be a non-negative integer." });
   }
   const profiles = store.listComfortProfiles(vehicleId);
@@ -105,7 +107,7 @@ app.post("/api/v1/vehicles/:vehicleId/comfort-profiles/:profileId/activate", asy
     active: profile.id === profileId,
     updatedAt: new Date().toISOString(),
   }));
-  const result = await store.replaceComfortProfilesIfRevision(vehicleId, updated, body?.expectedRevision as number);
+  const result = await store.replaceComfortProfilesIfRevision(vehicleId, updated, expectedRevision as number);
   if (!result.saved) return reply.code(409).send({ error: "comfort_profiles_conflict", currentRevision: result.revision, profiles: result.profiles, message: "Профили были изменены другим клиентом. Загрузите актуальную версию и повторите активацию." });
   return { vehicleId, activeProfileId: profileId, revision: result.revision, profiles: store.listComfortProfiles(vehicleId), executionEnabled: false, note: "Активирован только профиль предпочтений. Команды автомобилю не отправлялись." };
 });
