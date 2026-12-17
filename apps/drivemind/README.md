@@ -97,6 +97,7 @@ The API binds to `127.0.0.1:3100` by default. Local data is stored in `data/driv
 
 Useful endpoints:
 
+- `GET /` — Russian companion dashboard
 - `GET /health`
 - `GET /api/v1/vehicles`
 - `GET /api/v1/vehicles/:vehicleId/observations`
