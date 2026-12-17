@@ -34,6 +34,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 
 - [x] Create core MGU screens and navigation manifest.
 - [x] Add connected local Core dashboard with navigation, API token input, data states, Vehicle DNA, Comfort DNA, Vehicle Care CRUD and verified-trip overview.
+- [x] Add Cyrillic and Russian punctuation fallback to the native MGU recorder; verify glyph output and all eleven screens in offline preview.
 - [ ] Complete every native MGU screen's real data binding and empty/loading/error/stale states.
 - [ ] Add glanceable home summary: profile, current context, recommendations and data freshness.
 - [x] Add Comfort DNA profile model and six starter templates: morning, evening, commute, long trip, seasonal and custom.
