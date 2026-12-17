@@ -17,13 +17,13 @@ function number(value, locale, maximumFractionDigits) {
 
 // All inputs are canonical metric values. Unit conversion happens only at display time.
 function formatDistanceKm(km, locale, units) {
-  if (!valid(km)) return units === 'imperial' ? '— mi' : (locale === 'ru' ? '— км' : '— km');
+  if (!valid(km) || km < 0) return units === 'imperial' ? '— mi' : (locale === 'ru' ? '— км' : '— km');
   const imperial = units === 'imperial';
   return number(imperial ? km * MILES_PER_KM : km, locale) + (imperial ? ' mi' : (locale === 'ru' ? ' км' : ' km'));
 }
 
 function formatSpeedKmh(kmh, locale, units) {
-  if (!valid(kmh)) return units === 'imperial' ? '— mph' : (locale === 'ru' ? '— км/ч' : '— km/h');
+  if (!valid(kmh) || kmh < 0) return units === 'imperial' ? '— mph' : (locale === 'ru' ? '— км/ч' : '— km/h');
   const imperial = units === 'imperial';
   return number(imperial ? kmh * MILES_PER_KM : kmh, locale) + (imperial ? ' mph' : (locale === 'ru' ? ' км/ч' : ' km/h'));
 }
