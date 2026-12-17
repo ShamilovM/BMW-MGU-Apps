@@ -100,13 +100,23 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [ ] Enable automation only for individually verified, permissioned low-risk operations.
 - [ ] Never automate steering, braking, propulsion, safety systems, ECU coding or programming.
 
-## Phase 7 — Vehicle care and ownership experience
+## Phase 7 — Vehicle Care and Driving Experience
 
+### Vehicle Care — забота об автомобиле
 - [ ] Add maintenance/service overview using verified read-only sources.
 - [ ] Add battery/charging, tire and warning summaries only when supported by a trusted source.
 - [ ] Clearly separate informational insights from BMW diagnostic conclusions.
 - [ ] Link critical warnings to the vehicle's official guidance / professional diagnosis.
 - [ ] Do not clear faults, reset service counters or write module data.
+
+### Driving Experience — ощущение автомобиля
+- [ ] Add a trip-summary domain model with source, timestamp, units, quality and freshness metadata.
+- [ ] Add read-only trip summaries only from verified trip and vehicle signals; mark unavailable metrics explicitly.
+- [ ] Add smoothness and efficiency trends only where valid signals and defensible calculations exist.
+- [ ] Explain documented drive-mode behavior and store owner-selected preferred modes as preferences, not vehicle commands.
+- [ ] Add a glanceable MGU overview and parked-only detailed trip history.
+- [ ] Avoid unsafe driving scores, competitive rankings, route retention by default and recommendations that encourage risky behavior.
+- [ ] Test with synthetic fixtures first, then validate each signal and calculation on the target G20 ID7.
 
 ## Phase 8 — Validation, performance and release
 
