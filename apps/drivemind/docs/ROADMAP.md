@@ -6,24 +6,27 @@
 - [x] Select maximum automation as the owner autonomy level.
 - [x] Define source-aware observation contract.
 - [x] Define guarded action policy and fail-closed behavior.
-- [x] Add initial driver profile and preference schemas.
+- [x] Add driver profile and preference schemas.
 - [x] Add deterministic preference inference and scenario decision engine.
-- [x] Add unit tests for minimum samples, manual preference priority, verified capability and unknown motion state.
+- [x] Add tests for minimum samples, manual preference priority, verified capability and unknown motion state.
+- [x] Add native MGU navigation for Profile, Scenarios, Learning and Automation.
 - [ ] Complete threat model and privacy/retention review.
 
 ## Phase 1 — Core personalization
 
-- [ ] Persist driver profiles and preference signals in JsonStore.
-- [ ] Add profile, preferences and learning-control API endpoints.
-- [ ] Add scenario definitions, enable/disable and owner editing endpoints.
-- [ ] Add scenario decision preview endpoint with explainable reasons.
+- [x] Persist driver profiles, preference signals and scenarios in JsonStore v2.
+- [x] Migrate existing JsonStore v1 data without losing observations.
+- [x] Add profile read/write and preference-signal ingestion endpoints.
+- [x] Add owner learning toggle and delete-learning-data endpoint.
+- [x] Add scenario read/write and suggestion-only preview endpoints.
 - [ ] Add automation audit log and action-result lifecycle.
-- [ ] Add explicit export and delete controls for profile and learning data.
-- [ ] Add context scheduling based on user-approved time windows.
+- [ ] Add explicit profile export.
+- [ ] Add context scheduling based on owner-approved time windows.
 
 ## Phase 2 — MGU user experience
 
-- [ ] Replace telemetry-first navigation with Home, Driver Profile, Scenarios, Learning and Settings.
+- [x] Replace telemetry-first navigation with Profile, Scenarios, Learning, Automation and Settings screens.
+- [ ] Connect MGU screens to Core through a verified transport.
 - [ ] Show active automation state and recent scenario decisions.
 - [ ] Show confidence and evidence for inferred habits.
 - [ ] Add per-scenario pause, disable and manual override.
