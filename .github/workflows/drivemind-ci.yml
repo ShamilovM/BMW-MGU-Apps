@@ -37,7 +37,12 @@ jobs:
       - name: Validate native MGU manifest
         run: |
           node - <<'NODE'
+          const fs = require('fs');
           const m = require('./app.json');
+          const icon = fs.readFileSync('./icon.png');
+          if (icon.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' || icon.readUInt32BE(16) !== icon.readUInt32BE(20)) {
+            throw new Error('DriveMind icon must be a square PNG');
+          }
           const names = (m.screens || []).map(s => s.name);
           if (m.id !== 'shamilov_drivemind' || !m.version || !names.length || new Set(names).size !== names.length) {
             throw new Error('Invalid DriveMind MGU manifest');
@@ -89,6 +94,7 @@ jobs:
               names = archive.getnames()
               assert "package/package.json" in names
               assert "package/javascript/app.js" in names
+              assert "package/rhmiData/variantGroups/Common/images/shamilov_drivemind_icon.png" in names
               assert not any("/node_modules/oap-sdk/" in ("/" + name) for name in names)
               package = json.load(archive.extractfile("package/package.json"))
               assert package.get("mguInternet") is True
