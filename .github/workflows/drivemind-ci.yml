@@ -51,7 +51,7 @@ jobs:
             exit 1
           fi
       - name: Validate standalone MGU package helpers
-        run: python3 -m py_compile ../../scripts/build_mgu_app.py ../../scripts/extract_mgu_sdk.py
+        run: python3 -m py_compile ../../scripts/build_mgu_app.py ../../scripts/extract_mgu_sdk.py ../../scripts/package_mgu_install.py
       - name: Install dependencies
         run: npm install
       - name: Type check
