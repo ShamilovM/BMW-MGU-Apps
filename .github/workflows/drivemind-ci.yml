@@ -47,8 +47,11 @@ jobs:
           if (m.id !== 'shamilov_drivemind' || !m.version || !names.length || new Set(names).size !== names.length) {
             throw new Error('Invalid DriveMind MGU manifest');
           }
-          if (!['MAIN', 'PROFILE', 'SCENARIOS', 'LEARNING', 'AUTOMATION', 'HISTORY', 'VEHICLE_DNA', 'COMFORT_DNA', 'VEHICLE_CARE', 'DRIVING_EXPERIENCE'].every(name => names.includes(name))) {
+          if (!['MAIN', 'PROFILE', 'SCENARIOS', 'LEARNING', 'AUTOMATION', 'HISTORY', 'PROFILE_MORE', 'VEHICLE_DNA', 'COMFORT_DNA', 'VEHICLE_CARE', 'DRIVING_EXPERIENCE'].every(name => names.includes(name))) {
             throw new Error('Required DriveMind assistant screens are missing');
+          }
+          if ((m.screens || []).some(screen => (screen.buttons || []).length > 4)) {
+            throw new Error('MGU screens must not declare more than four RHMI buttons');
           }
           console.log('MGU manifest OK:', m.id, m.version, names.length, 'screens');
           NODE
