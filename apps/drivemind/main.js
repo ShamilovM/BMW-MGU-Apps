@@ -80,9 +80,12 @@ function renderMain(ctx) {
     text(cv, 'G20  ·  2022  ·  iDrive 7 / MGU', 94, 255, 17, p.dim);
     var language = setting(ctx, 'language', 'ru');
     var units = setting(ctx, 'units', 'metric');
-    text(cv, 'ЯЗЫК', 910, 194, 14, p.dim);\n    text(cv, language === 'en' ? 'English' : language === 'system' ? 'Автоматически' : 'Русский', 1010, 194, 14, p.text);
-    text(cv, 'ЕДИНИЦЫ ИЗМЕРЕНИЯ', 910, 222, 14, p.dim);\n    text(cv, units === 'imperial' ? 'mi · mph · °F' : 'км · км/ч · °C', 1110, 222, 14, p.text);
-    text(cv, 'АДАПТАЦИЯ', 910, 254, 14, p.dim);\n    text(cv, 'ОЖИДАЕТ ПРОВЕРКИ', 1030, 254, 14, p.warn);
+    text(cv, 'ЯЗЫК', 910, 194, 14, p.dim);
+    text(cv, language === 'en' ? 'English' : language === 'system' ? 'Автоматически' : 'Русский', 1010, 194, 14, p.text);
+    text(cv, 'ЕДИНИЦЫ ИЗМЕРЕНИЯ', 910, 222, 14, p.dim);
+    text(cv, units === 'imperial' ? 'mi · mph · °F' : 'км · км/ч · °C', 1110, 222, 14, p.text);
+    text(cv, 'АДАПТАЦИЯ', 910, 254, 14, p.dim);
+    text(cv, 'ОЖИДАЕТ ПРОВЕРКИ', 1030, 254, 14, p.warn);
     var tiles = [
         ['МОЙ BMW', 'Vehicle DNA', 'Комплектация и функции', p.accent],
         ['КОМФОРТ', 'Comfort DNA', 'Профили и настройки', p.green],
