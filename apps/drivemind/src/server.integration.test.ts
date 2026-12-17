@@ -155,14 +155,17 @@ test("Comfort DNA templates are available and activation changes preference prof
   const initial = await app.inject({ method: "GET", url: `/api/v1/vehicles/${vehicleId}/comfort-profiles` });
   assert.equal(initial.statusCode, 200);
   assert.equal(initial.json().profiles.length, 6);
+  assert.equal(initial.json().revision, 0);
   assert.equal(initial.json().profiles.find((profile: { active: boolean }) => profile.active)?.id, "morning");
 
   const activated = await app.inject({
     method: "POST",
     url: `/api/v1/vehicles/${vehicleId}/comfort-profiles/commute/activate`,
+    payload: { expectedRevision: initial.json().revision },
   });
   assert.equal(activated.statusCode, 200);
   assert.equal(activated.json().activeProfileId, "commute");
+  assert.equal(activated.json().revision, 1);
   assert.equal(activated.json().executionEnabled, false);
   assert.match(activated.json().note, /Команды автомобилю не отправлялись/);
 });
@@ -175,12 +178,44 @@ test("Comfort DNA rejects client claims of verified vehicle controls", async () 
   const response = await app.inject({
     method: "PUT",
     url: `/api/v1/vehicles/${vehicleId}/comfort-profiles`,
-    payload: { profiles },
+    payload: { expectedRevision: store.getComfortProfilesRevision(vehicleId), profiles },
   });
   assert.equal(response.statusCode, 409);
   assert.equal(response.json().error, "vehicle_capability_unverified");
 });
 
+
+
+test("Comfort DNA rejects stale writes and returns the latest revision and profiles", async () => {
+  const initial = await app.inject({ method: "GET", url: `/api/v1/vehicles/${vehicleId}/comfort-profiles` });
+  const revision = initial.json().revision as number;
+  const firstProfiles = initial.json().profiles;
+  const winner = await app.inject({
+    method: "PUT", url: `/api/v1/vehicles/${vehicleId}/comfort-profiles`,
+    payload: { expectedRevision: revision, profiles: firstProfiles },
+  });
+  assert.equal(winner.statusCode, 200);
+  assert.equal(winner.json().revision, revision + 1);
+
+  const staleProfiles = firstProfiles.map((profile: { title: string }) => ({ ...profile, title: profile.title + " stale" }));
+  const stale = await app.inject({
+    method: "PUT", url: `/api/v1/vehicles/${vehicleId}/comfort-profiles`,
+    payload: { expectedRevision: revision, profiles: staleProfiles },
+  });
+  assert.equal(stale.statusCode, 409);
+  assert.equal(stale.json().error, "comfort_profiles_conflict");
+  assert.equal(stale.json().currentRevision, revision + 1);
+  assert.ok(stale.json().profiles.every((profile: { title: string }) => !profile.title.endsWith("stale")));
+});
+
+test("Comfort DNA requires an explicit expected revision", async () => {
+  const response = await app.inject({
+    method: "PUT", url: `/api/v1/vehicles/${vehicleId}/comfort-profiles`,
+    payload: { profiles: store.listComfortProfiles(vehicleId) },
+  });
+  assert.equal(response.statusCode, 400);
+  assert.equal(response.json().error, "invalid_comfort_profiles_revision");
+});
 
 test("Core API bearer authentication rejects missing and invalid tokens", async () => {
   const protectedApp = buildApp(store, { logger: false, apiToken: "a".repeat(40) });
