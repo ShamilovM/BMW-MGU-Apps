@@ -157,7 +157,7 @@ def enable_cyrillic_canvas_fonts(toolkit):
             "FONTDIR = " + repr(font_dir), 1
         )
         source = source.replace("'Ubuntu[wdth,wght].ttf'", "'DejaVuSans.ttf'")
-        with open(baker, "w", encoding="utf-8", newline="\\n") as handle:
+        with open(baker, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(source)
 
         subprocess.check_call([sys.executable, baker], cwd=toolkit)
