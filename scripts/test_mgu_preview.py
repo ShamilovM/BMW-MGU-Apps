@@ -38,7 +38,7 @@ def main() -> int:
         for frame in frames:
             data = frame.read_bytes()
             if len(data) < 256 or data[:8] != bytes.fromhex("89504e470d0a1a0a"): raise RuntimeError("Invalid or empty PNG frame: " + frame.name)
-        print(f"PASS: {len(frames)} PNG frames captured; all six screens rendered.")
+        print(f"PASS: {len(frames)} PNG frames captured; all seven screens rendered.")
         print("NOTE: PNG existence validates rendering only; review screenshots for visual quality separately.")
     finally:
         if temporary is not None:
