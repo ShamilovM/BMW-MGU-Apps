@@ -1,52 +1,111 @@
 # DriveMind roadmap
 
+Product vision and complete feature catalogue: [PRODUCT_VISION.md](PRODUCT_VISION.md).
+
+Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US market, MGU / iDrive 7. ID8 is a separate validation target. A feature marked planned is not an implemented or vehicle-confirmed capability.
+
 ## Phase 0 — Product and safety foundation
 
-- [x] Define standalone BMW MGU application.
-- [x] Select maximum automation as the owner autonomy level.
-- [x] Define source-aware observation contract.
-- [x] Define guarded action policy and fail-closed behavior.
-- [x] Add driver profile and preference schemas.
-- [x] Add deterministic preference inference and scenario decision engine.
-- [x] Add tests for minimum samples, manual preference priority, verified capability and unknown motion state.
-- [x] Add native MGU navigation for Profile, Scenarios, Learning and Automation.
-- [ ] Complete threat model and privacy/retention review.
+- [x] Define standalone BMW MGU application, separate from DriveMedia.
+- [x] Define owner autonomy level with capability-bounded maximum automation.
+- [x] Define source-aware observation contract and fail-closed action policy.
+- [x] Add driver profile, preference schemas and deterministic inference.
+- [x] Add scenario decision engine and unit tests.
+- [x] Add native MGU navigation foundation.
+- [ ] Complete threat model, privacy/retention review and data export policy.
+- [ ] Establish feature truth labels: available, equipped, requires hardware, requires verified interface, unavailable, unknown.
 
-## Phase 1 — Core personalization
+## Phase 1 — Reliable core and API
 
-- [x] Persist driver profiles, preference signals and scenarios in JsonStore v2.
-- [x] Migrate existing JsonStore v1 data without losing observations.
-- [x] Add profile read/write and preference-signal ingestion endpoints.
+- [x] Persist vehicle observations, profiles, preference signals and scenarios in JsonStore v2.
+- [x] Migrate v1 data without losing observations.
+- [x] Add profile, learning, scenario and preview endpoints.
 - [x] Add owner learning toggle and delete-learning-data endpoint.
-- [x] Add scenario read/write and suggestion-only preview endpoints.
-- [ ] Add automation audit log and action-result lifecycle.
-- [ ] Add explicit profile export.
-- [ ] Add context scheduling based on owner-approved time windows.
+- [x] Add Fastify app factory and separate production entry point.
+- [x] Add HTTP integration test coverage for health, vehicles, observations, profile, learning, deletion, scenarios and demo-data provenance.
+- [ ] Obtain a successful CI run for all current tests; repair any failures.
+- [ ] Add structured decision/action audit log with correlation IDs and idempotency.
+- [ ] Add profile and settings export/import with schema validation.
+- [ ] Add configurable retention and per-category learning controls.
 
-## Phase 2 — MGU user experience
+## Phase 2 — Comfort-first MGU experience
 
-- [x] Replace telemetry-first navigation with Profile, Scenarios, Learning, Automation and Settings screens.
-- [ ] Connect MGU screens to Core through a verified transport.
-- [ ] Show active automation state and recent scenario decisions.
-- [ ] Show confidence and evidence for inferred habits.
-- [ ] Add per-scenario pause, disable and manual override.
-- [ ] Verify native MGU interaction restrictions and package build.
+- [x] Create core MGU screens and navigation manifest.
+- [ ] Complete every screen's real data binding and empty/loading/error/stale states.
+- [ ] Add glanceable home summary: profile, current context, recommendations and data freshness.
+- [ ] Add Comfort Profiles: morning, evening, commute, long trip, seasonal and custom.
+- [ ] Add per-category preferences: climate, media, navigation, cabin comfort and driving-mode preference.
+- [ ] Add evidence and confidence explanation for learned preferences.
+- [ ] Add one-tap pause, per-scenario disable, manual override and reset.
+- [ ] Validate Russian typography, rotary/focus navigation, touch and lifecycle on target MGU.
+- [ ] Keep detailed configuration and charts accessible only while parked where appropriate.
 
-## Phase 3 — Real data and action adapters
+## Phase 3 — Vehicle DNA and hidden-feature explorer (read-only)
 
-- [ ] Inventory actual MGU ID7 and G20 signals and permissions.
-- [ ] Verify climate, media, navigation and comfort action interfaces individually.
-- [ ] Implement capability registry backed by adapter verification.
-- [ ] Keep unverified capabilities suggestion-only.
-- [ ] Test safe behavior on adapter disconnect, stale data and unknown vehicle motion.
-- [ ] Validate every action on the actual vehicle before enabling it.
+- [ ] Define vehicle identity record: VIN-derived configuration, chassis, production date, market, head unit, software/I-Step and module inventory, only from trusted sources.
+- [ ] Decode factory equipment / option codes from owner-provided build sheet or verified data.
+- [ ] Build feature catalogue with hardware dependencies, market/version constraints and provenance.
+- [ ] Classify each feature: equipped, software/region dependent, hardware required, interface unverified, unavailable or unknown.
+- [ ] Explain factory options and unused capabilities in driver-friendly language.
+- [ ] Distinguish coding possibility from retrofit/hardware requirement.
+- [ ] Provide owner-facing verification and rollback checklists.
+- [ ] Keep coding/ECU programming read-only and outside DriveMind's automation engine.
 
-## Phase 4 — Controlled rollout
+## Phase 4 — Verified vehicle awareness
 
-- [ ] Start with recommendation-only scenarios.
-- [ ] Enable automatic execution only for individually verified low-risk capabilities.
-- [ ] Record adapter-confirmed outcomes and provide rollback/disable controls.
-- [ ] Validate offline behavior, restart recovery and audit integrity.
+- [ ] Obtain and inspect the genuine BMW OAP SDK locally; never commit proprietary SDK files.
+- [ ] Inventory documented MGU app-facing interfaces and permitted data sources.
+- [ ] Confirm exact G20 ID7 signals and permissions; do not infer availability from generic model lists.
+- [ ] Implement vehicle identity binding and adapter health/freshness monitoring.
+- [ ] Build a read-only G20 adapter for each individually verified signal.
+- [ ] Add data quality, stale/disconnected states and restart recovery.
+- [ ] Add Vehicle Care read-only panel for only supported service/health signals.
+- [ ] Verify each signal on the actual target vehicle with source, units, range and update rate.
+- [ ] Keep ID8 as a separate validation target.
+
+## Phase 5 — Learning and driver intelligence
+
+- [x] Deterministic preference inference with minimum sample and confidence thresholds.
+- [x] Manual preference priority and learning disable behavior.
+- [ ] Add explainable evidence timeline and "why am I seeing this?" details.
+- [ ] Add accept/reject/correct feedback for inferred habits.
+- [ ] Add conflict detection and ask-before-learning behavior.
+- [ ] Learn context patterns only from permissioned, high-quality signals.
+- [ ] Add trip summaries and comfort/efficiency trends only where reliable signals exist.
+- [ ] Avoid precise route retention by default and do not infer sensitive traits.
+
+## Phase 6 — Scenario and comfort automation
+
+- [x] Scenario definitions and guarded decision evaluator.
+- [x] Suggestion-only preview with empty, unverified capability registry.
+- [ ] Implement capability registry backed by trusted adapter verification.
+- [ ] Add recommendation mode and explicit driver confirmation workflow.
+- [ ] Add action request/result lifecycle, timeout, failure and unknown-result states.
+- [ ] Validate one low-risk comfort capability at a time (if officially exposed).
+- [ ] Add action audit, pause-all, per-scenario disable and recovery/rollback where possible.
+- [ ] Enable automation only for individually verified, permissioned low-risk operations.
+- [ ] Never automate steering, braking, propulsion, safety systems, ECU coding or programming.
+
+## Phase 7 — Vehicle care and ownership experience
+
+- [ ] Add maintenance/service overview using verified read-only sources.
+- [ ] Add battery/charging, tire and warning summaries only when supported by a trusted source.
+- [ ] Clearly separate informational insights from BMW diagnostic conclusions.
+- [ ] Link critical warnings to the vehicle's official guidance / professional diagnosis.
+- [ ] Do not clear faults, reset service counters or write module data.
+
+## Phase 8 — Validation, performance and release
+
+- [ ] Complete all unit, API, integration and UI preview tests.
+- [ ] Review all preview screenshots for visual quality and readability.
+- [ ] Validate package with genuine SDK, not a placeholder.
+- [ ] Validate install, update, persistence, offline mode, restart and rollback on G20 ID7.
+- [ ] Validate each live signal and approved action on the actual vehicle.
+- [ ] Test ID8 separately before claiming ID8 support.
+- [ ] Complete security, privacy, threat-model and data-retention review.
+- [ ] Verify package size, memory, CPU and runtime stability.
+- [ ] Publish accurate release notes and installation/rollback guide.
+- [ ] Keep PR draft and do not merge to main or install an unvalidated build without owner approval.
 
 ## Release gates
 
@@ -54,6 +113,7 @@
 - No action executes from simulated, stale, invalid or unverified inputs.
 - Unknown motion state blocks stationary-only actions.
 - Manual preferences override inferred preferences.
-- Owner can pause automation and delete learned profile data.
+- Owner can pause automation, inspect history, export data and delete learned data.
 - Every action has a traceable decision and adapter-confirmed result.
+- Every advertised feature has vehicle-specific compatibility evidence or is explicitly labelled unknown/unavailable.
 - MGU package and target-car behavior are tested before claiming installation readiness.
