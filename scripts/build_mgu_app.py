@@ -66,7 +66,7 @@ def patch_cyrillic_runtime(toolkit_dir, repository_root):
     if not required.issubset(glyphs):
         raise RuntimeError("Cyrillic bitmap asset is missing required Russian glyphs")
     for code, glyph in glyphs.items():
-        if not isinstance(glyph, dict) or len(glyph.get("rows", [])) != 10 or not isinstance(glyph.get("advance"), (int, float)):
+        if not isinstance(glyph, dict) or len(glyph.get("rows", [])) != 16 or not isinstance(glyph.get("advance"), (int, float)):
             raise RuntimeError("Invalid Cyrillic bitmap glyph: " + code)
 
     runtime_dir = os.path.join(toolkit_dir, "runtime")
@@ -89,7 +89,7 @@ function textAdvance(font, character, size) {
     const glyph = font.glyphs[code];
     if (glyph) return glyph[6] * (size / font.size);
     const bitmap = CYRILLIC[code];
-    if (bitmap) return bitmap.advance * (size / 10);
+    if (bitmap) return bitmap.advance * (size / 16);
     const fallback = font.glyphs[63];
     return fallback ? fallback[6] * (size / font.size) : 0;
 }"""
@@ -110,7 +110,7 @@ function textAdvance(font, character, size) {
         }
         return w;"""
     new_text = """        const scale = size / f.size;
-        const bitmapScale = size / 10;
+        const bitmapScale = size / 16;
         const s = String(str);
         const spacing = opts.spacing || 0;
         let width = 0;
@@ -128,11 +128,11 @@ function textAdvance(font, character, size) {
             }
             const bitmap = CYRILLIC[code];
             if (bitmap) {
-                for (let row = 0; row < 10; row++) {
+                for (let row = 0; row < 16; row++) {
                     const mask = bitmap.rows[row];
-                    for (let column = 0; column < 12; column++) {
-                        if (mask & (1 << (11 - column))) {
-                            this.fillRect(pen + column * bitmapScale, y + (row - 8) * bitmapScale, bitmapScale, bitmapScale, c);
+                    for (let column = 0; column < 20; column++) {
+                        if (mask & (1 << (19 - column))) {
+                            this.fillRect(pen + column * bitmapScale, y + (row - 12) * bitmapScale, bitmapScale, bitmapScale, c);
                         }
                     }
                 }
