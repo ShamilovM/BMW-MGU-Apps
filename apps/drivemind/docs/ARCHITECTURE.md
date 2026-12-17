@@ -61,7 +61,7 @@ The current scenario preview endpoint deliberately supplies an empty capability 
 
 JsonStore format v6 persists vehicle observations, driver profiles, preference signals, scenarios, Vehicle DNA, Comfort DNA, owner-entered Vehicle Care records and trip summaries. Existing v1-v5 data is migrated on startup without discarding supported data.
 
-Implemented endpoints include profile read/write, preference-signal ingestion, learned-data deletion, scenario read/write and scenario preview. See [API.md](API.md).
+Implemented endpoints include profile read/write, preference-signal ingestion, learned-data deletion, scenario read/write and scenario preview, Vehicle Care owner-history CRUD, per-vehicle data export, identity/provenance and compatibility reporting. See [API.md](API.md).
 
 The Core API binds to loopback by default and supports an optional bearer token on every /api/* route. Non-loopback binding is rejected unless a token of at least 32 characters is configured. This is service-level authentication, not per-user authorization. The native MGU app is not connected yet because secure token storage, TLS permissions and runtime network lifecycle are not verified with the genuine BMW SDK.
 
@@ -84,4 +84,4 @@ Precise route traces are not required for initial habit learning; use coarse lab
 
 ## Multi-platform compatibility
 
-The Store manifest declares ID7 and ID8 as supported targets. Core compatibility resolution classifies the configured head-unit label as ID7, ID8 or unknown. A declared Store target is not the same as a vehicle-tested integration: both platform profiles currently report `vehicleValidated: false` and an empty capability list. Vehicle model, chassis, model year and software version must be captured before a model-specific capability profile can be promoted. Unknown platforms fail closed.
+The Store catalogue currently declares ID7 as its only eligible target. ID8 can be recognized by the conservative label parser but is explicitly not Store-eligible. Neither platform is vehicle-validated, and capability lists remain empty until a trusted adapter verifies each signal/action on a specific vehicle and software version. Vehicle model, chassis, model year and software version must be captured before a model-specific capability profile can be promoted. Unknown platforms fail closed.
