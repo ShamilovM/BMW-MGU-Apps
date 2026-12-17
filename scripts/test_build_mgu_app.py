@@ -125,13 +125,13 @@ class Recorder {
                 glyphs = json.load(handle)
             for character in "АаЯяЁё·—":
                 self.assertIn(str(ord(character)), glyphs)
-                self.assertEqual(len(glyphs[str(ord(character))]["rows"]), 10)
+                self.assertEqual(len(glyphs[str(ord(character))]["rows"]), 16)
             with open(os.path.join(runtime, "canvas.js"), "r", encoding="utf-8") as handle:
                 patched_canvas = handle.read()
             self.assertIn("const CYRILLIC = require('./cyrillic-bitmap.json')", patched_canvas)
             self.assertIn("function textAdvance", patched_canvas)
             self.assertIn("bitmap.rows[row]", patched_canvas)
-            self.assertIn("column < 12", patched_canvas)
+            self.assertIn("column < 20", patched_canvas)
             with open(os.path.join(runtime, "record.js"), "r", encoding="utf-8") as handle:
                 patched_record = handle.read()
             self.assertIn("const CYRILLIC = require('./cyrillic-bitmap.json')", patched_record)
