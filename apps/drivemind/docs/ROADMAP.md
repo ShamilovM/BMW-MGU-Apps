@@ -23,7 +23,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [x] Add owner learning toggle and delete-learning-data endpoint.
 - [x] Add Fastify app factory and separate production entry point.
 - [x] Add HTTP integration test coverage for health, vehicles, observations, profile, learning, deletion, scenarios and demo-data provenance.
-- [ ] Obtain a successful CI run for all current tests; repair any failures.
+- [x] Obtain a successful CI run for all current tests; repair any failures (57 tests passed, TypeScript check and build passed on 2026-12-17).
 - [ ] Add structured decision/action audit log with correlation IDs and idempotency.
 - [ ] Add profile and settings export/import with schema validation.
 - [ ] Add configurable retention and per-category learning controls.
