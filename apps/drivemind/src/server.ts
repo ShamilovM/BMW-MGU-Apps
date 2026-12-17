@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import { timingSafeEqual } from "node:crypto";
 import { dashboardHtml } from "./web/dashboard.js";
 import { evaluateVehicleInsights } from "./domain/insights.js";
 import { ObservationBatchSchema } from "./domain/observation.js";
@@ -11,8 +12,20 @@ import { JsonStore } from "./storage/json-store.js";
 import { resolvePlatformCompatibility, PLATFORM_PROFILES } from "./domain/platform-compatibility.js";
 import { ComfortProfileBatchSchema } from "./domain/comfort-profiles.js";
 
-export function buildApp(store: JsonStore = new JsonStore(), options: { logger?: boolean } = {}) {
+export function buildApp(store: JsonStore = new JsonStore(), options: { logger?: boolean; apiToken?: string } = {}) {
 const app = Fastify({ logger: options.logger ?? true });
+
+if (options.apiToken) {
+  const expected = Buffer.from(options.apiToken, "utf8");
+  app.addHook("onRequest", async (request, reply) => {
+    if (!request.url.startsWith("/api/")) return;
+    const authorization = request.headers.authorization ?? "";
+    const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    const supplied = Buffer.from(suppliedToken, "utf8");
+    const valid = supplied.length === expected.length && timingSafeEqual(supplied, expected);
+    if (!valid) return reply.code(401).send({ error: "unauthorized" });
+  });
+}
 
 app.get("/", async (_request, reply) => reply.type("text/html; charset=utf-8").send(dashboardHtml()));
 
