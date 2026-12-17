@@ -215,6 +215,17 @@
           "Home"
         ]
       ]
+    },
+    {
+      "name": "SETTINGS",
+      "kind": "canvas",
+      "title": "Settings",
+      "buttons": [
+        [
+          "SETTINGS_HOME",
+          "Home"
+        ]
+      ]
     }
   ],
   "settings": [
