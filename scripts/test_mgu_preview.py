@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """Offline visual smoke test for DriveMind native MGU screens."""
 from __future__ import annotations
-import shutil, subprocess, sys, tempfile
+import json, shutil, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 PREVIEW = DIST / "mgu-preview.js"
 APP = DIST / "shamilov_drivemind-preview"
+FIXTURE = ROOT / "apps/drivemind/test/fixtures/g20-id7-offline.json"
 CLICKS = ["render", "BTN_PROFILE", "PROFILE_AUTOMATION", "AUTOMATION_PROFILE", "PROFILE_HISTORY", "HISTORY_PROFILE", "PROFILE_HOME", "BTN_SCENARIOS", "SCENARIOS_LEARNING", "LEARNING_HOME", "BTN_LEARNING"]
 EXPECTED = {"main_gfx", "profile_gfx", "scenarios_gfx", "learning_gfx", "automation_gfx", "history_gfx"}
 def main() -> int:
     output_arg = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
+    fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    if fixture.get("simulated") is not True or fixture.get("capabilities") != []:
+        raise RuntimeError("Offline fixture must be simulated and must not declare vehicle capabilities.")
+    if fixture.get("actionAdapter", {}).get("allowExecution") is not False:
+        raise RuntimeError("Offline fixture must never allow action execution.")
     if not PREVIEW.is_file() or not APP.is_dir():
         print("Missing preview build. Run scripts/build_mgu_app.py shamilov_drivemind first.", file=sys.stderr); return 2
     if output_arg:
