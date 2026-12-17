@@ -35,7 +35,7 @@ app.get("/", async (_request, reply) => reply.type("text/html; charset=utf-8").s
 app.get("/health", async () => ({
   status: "ok",
   service: "drivemind-api",
-  version: "0.5.1",
+  version: "0.6.0",
 }));
 
 app.get("/api/v1/platform-compatibility", async () => ({ profiles: PLATFORM_PROFILES }));
