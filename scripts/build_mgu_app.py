@@ -86,55 +86,106 @@ def make_store_package(source_tgz, destination, needs_internet):
 
 
 def enable_cyrillic_canvas_fonts(toolkit):
-    """Enable Cyrillic glyphs when the build host has Pillow and a usable font.
+    """Build and verify Cyrillic-capable canvas atlases on every Store host.
 
-    MGU Store's minimal Python environment does not promise Pillow or system
-    fonts. Missing optional font tooling must not prevent the OAP app itself
-    from building; the App Kit's stock atlas remains as a safe fallback.
+    The MGU runtime has no font rasterizer. A missing Pillow/font dependency
+    must therefore be repaired, never silently replaced with a Latin-only atlas.
     """
+    import hashlib
+    import zipfile
+
     baker = os.path.join(toolkit, "tools", "bake_fonts.py")
     if not os.path.isfile(baker):
         raise RuntimeError("Pinned App Kit font baker is missing")
 
-    # Probe the exact interpreter used for the build before invoking the baker.
-    probe = (
-        "import os; from PIL import Image, ImageDraw, ImageFont; "
-        "candidates=['/usr/share/fonts/truetype/ubuntu/Ubuntu[wdth,wght].ttf', "
-        "'/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']; "
-        "assert any(os.path.isfile(p) for p in candidates)"
-    )
-    available = subprocess.call([sys.executable, "-c", probe]) == 0
-    if not available:
-        print("WARNING: Pillow or a supported system font is unavailable; "
-              "keeping the stock App Kit font atlas so the Store build can continue.")
-        return False
+    # Install Pillow into an isolated temporary directory if the Store's
+    # minimal Python environment does not provide it.
+    dependency_dir = tempfile.mkdtemp(prefix="drivemind-font-deps-")
+    font_dir = os.path.join(toolkit, "fonts")
+    os.makedirs(font_dir, exist_ok=True)
+    try:
+        try:
+            from PIL import Image, ImageDraw, ImageFont  # noqa: F401
+        except ImportError:
+            subprocess.check_call([
+                sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
+                "--no-warn-script-location", "--target", dependency_dir, "Pillow==11.1.0"
+            ])
+            sys.path.insert(0, dependency_dir)
+            from PIL import Image, ImageDraw, ImageFont  # noqa: F401
 
-    with open(baker, "r", encoding="utf-8") as handle:
-        source = handle.read()
-    old_charset = "TEXT = ''.join(chr(c) for c in range(32, 127)) + '°μ│·–—…×±²³€↑↓→←✓✕'"
-    new_charset = ("TEXT = ''.join(chr(c) for c in range(32, 127))"
-                   " + ''.join(chr(c) for c in range(0x0400, 0x0500))"
-                   " + '°μ│·–—…×±²³€↑↓→←✓✕'")
-    if new_charset not in source:
-        if old_charset not in source:
-            raise RuntimeError("Pinned App Kit font baker changed; cannot safely extend its character set")
-        source = source.replace(old_charset, new_charset, 1)
+        font_path = os.path.join(font_dir, "DejaVuSans.ttf")
+        if not os.path.isfile(font_path):
+            font_url = "https://downloads.sourceforge.net/project/dejavu/dejavu/2.37/dejavu-sans-ttf-2.37.zip"
+            request = urllib.request.Request(font_url, headers={"User-Agent": "BMW-MGU-Apps-Builder"})
+            with urllib.request.urlopen(request, timeout=120) as response:
+                font_archive = response.read()
+            expected = "5c6e497a2f36552cb5ffb112c413a6af39c0f3c47653662b90b4fa6499822fd7"
+            actual = hashlib.sha256(font_archive).hexdigest()
+            if actual != expected:
+                raise RuntimeError("DejaVu Sans font archive SHA-256 mismatch: " + actual)
+            with zipfile.ZipFile(io.BytesIO(font_archive)) as archive:
+                matches = [name for name in archive.namelist()
+                           if name.endswith("/ttf/DejaVuSans.ttf")]
+                if len(matches) != 1:
+                    raise RuntimeError("Pinned DejaVu Sans archive has an unexpected layout")
+                payload = archive.read(matches[0])
+            with open(font_path, "wb") as handle:
+                handle.write(payload)
 
-    # Prefer the original Ubuntu variable font; use DejaVu Sans on minimal
-    # Linux images where the Ubuntu font package is not installed.
-    source = source.replace(
-        "FONTDIR = '/usr/share/fonts/truetype/ubuntu'",
-        "FONTDIR = '/usr/share/fonts/truetype/ubuntu' if os.path.isfile('/usr/share/fonts/truetype/ubuntu/Ubuntu[wdth,wght].ttf') else '/usr/share/fonts/truetype/dejavu'",
-        1
-    )
-    source = source.replace(
-        "'Ubuntu[wdth,wght].ttf'",
-        "'Ubuntu[wdth,wght].ttf' if os.path.isfile('/usr/share/fonts/truetype/ubuntu/Ubuntu[wdth,wght].ttf') else 'DejaVuSans.ttf'"
-    )
-    with open(baker, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(source)
-    subprocess.check_call([sys.executable, baker], cwd=toolkit)
-    return True
+        from PIL import ImageFont
+        font = ImageFont.truetype(font_path, 24)
+        for char in ("А", "Я", "а", "я", "Ё", "ё"):
+            if font.getmask(char).getbbox() is None:
+                raise RuntimeError("Bundled font is missing Cyrillic glyph " + char)
+
+        with open(baker, "r", encoding="utf-8") as handle:
+            source = handle.read()
+        old_charset = "TEXT = ''.join(chr(c) for c in range(32, 127)) + '°μ│·–—…×±²³€↑↓→←✓✕'"
+        new_charset = ("TEXT = ''.join(chr(c) for c in range(32, 127))"
+                       " + ''.join(chr(c) for c in range(0x0400, 0x0500))"
+                       " + '°μ│·–—…×±²³€↑↓→←✓✕'")
+        if new_charset not in source:
+            if old_charset not in source:
+                raise RuntimeError("Pinned App Kit font baker changed; cannot safely extend its character set")
+            source = source.replace(old_charset, new_charset, 1)
+
+        # Use a bundled, checksum-verified static font; this removes reliance
+        # on fonts installed by the Store host or on variable-font support.
+        source = source.replace(
+            "FONTDIR = '/usr/share/fonts/truetype/ubuntu'",
+            "FONTDIR = " + repr(font_dir), 1
+        )
+        source = source.replace("'Ubuntu[wdth,wght].ttf'", "'DejaVuSans.ttf'")
+        with open(baker, "w", encoding="utf-8", newline="\\n") as handle:
+            handle.write(source)
+
+        subprocess.check_call([sys.executable, baker], cwd=toolkit)
+
+        # A successful process exit is not enough: verify the exact glyphs
+        # used by Russian UI text exist in every generated canvas family.
+        output_dir = os.path.join(toolkit, "runtime", "fonts")
+        required = {ord(ch) for ch in "АЯаяЁё"}
+        for family in ("label", "bold", "num", "light", "gear"):
+            path = os.path.join(output_dir, family + ".json")
+            if not os.path.isfile(path):
+                raise RuntimeError("Font baker did not generate " + family + ".json")
+            with open(path, "r", encoding="utf-8") as handle:
+                atlas = json.load(handle)
+            for size in atlas.get("sizes", []):
+                missing = required.difference({int(code) for code in size.get("glyphs", {})})
+                # Numeric-only families intentionally have a restricted charset.
+                if family in ("num", "light", "gear"):
+                    continue
+                if missing:
+                    raise RuntimeError(
+                        family + " font atlas is missing Cyrillic glyphs: " +
+                        ", ".join("U+%04X" % code for code in sorted(missing))
+                    )
+        print("Verified Cyrillic canvas font atlases (DejaVu Sans).")
+        return True
+    finally:
+        shutil.rmtree(dependency_dir, ignore_errors=True)
 
 
 def main():
