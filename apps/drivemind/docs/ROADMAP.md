@@ -42,6 +42,11 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 
 ## Phase 3 — Vehicle DNA and hidden-feature explorer (read-only)
 
+- [x] Define first target vehicle profile for BMW G20 330i xDrive 2022, US market, MGU ID7; mark unconfirmed fields explicitly.
+- [x] Add an evidence-based Vehicle DNA feature schema and initial unknown-state catalogue.
+- [x] Persist the Vehicle DNA catalogue in JsonStore v3 with v1/v2 migration.
+- [x] Expose a read-only vehicle feature catalogue endpoint.
+- [x] Add schema, migration, persistence and API tests for Vehicle DNA.
 - [ ] Define vehicle identity record: VIN-derived configuration, chassis, production date, market, head unit, software/I-Step and module inventory, only from trusted sources.
 - [ ] Decode factory equipment / option codes from owner-provided build sheet or verified data.
 - [ ] Build feature catalogue with hardware dependencies, market/version constraints and provenance.
