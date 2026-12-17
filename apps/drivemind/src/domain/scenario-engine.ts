@@ -4,6 +4,7 @@ import type { DriverPreference } from "./driver-profile.js";
 export const ScenarioActionSchema = z.object({
   capability: z.string().trim().min(1).max(100),
   operation: z.string().trim().min(1).max(100),
+  preferenceKey: z.string().trim().min(1).max(80).optional(),
   value: z.union([z.string().max(160), z.number().finite(), z.boolean()]),
   category: z.enum(["climate", "media", "route", "comfort"]),
   safeWhileMoving: z.boolean(),
@@ -21,6 +22,15 @@ export const ScenarioDefinitionSchema = z.object({
 }).strict();
 
 export type ScenarioDefinition = z.infer<typeof ScenarioDefinitionSchema>;
+
+export const ScenarioBatchSchema = z.object({
+  scenarios: z.array(ScenarioDefinitionSchema).max(100),
+}).strict();
+
+export const ScenarioPreviewSchema = z.object({
+  trigger: z.enum(["usual_departure", "usual_arrival", "long_trip", "manual"]),
+  vehicleMotion: z.enum(["stationary", "moving", "unknown"]),
+}).strict();
 
 export interface VerifiedCapability {
   id: string;
@@ -61,7 +71,10 @@ export function evaluateScenario(
 
   for (const action of scenario.actions) {
     const capability = context.capabilities.find((item) => item.id === action.capability);
-    const preference = preferences.find((item) => item.enabled && item.category === action.category);
+    const preference = action.preferenceKey
+      ? preferences.find((item) => item.enabled && item.key === action.preferenceKey)
+      : undefined;
+
     if (!capability?.verified || !capability.automaticExecutionAllowed) {
       suggestedActions.push(action);
       reasons.push(`Возможность «${action.capability}» не подтверждена для автоматического выполнения.`);
@@ -96,7 +109,9 @@ export function applyPreferencesToScenario(
   preferences: DriverPreference[],
 ): ScenarioDefinition {
   const actions = scenario.actions.map((action) => {
-    const preference = preferences.find((item) => item.enabled && item.category === action.category);
+    const preference = action.preferenceKey
+      ? preferences.find((item) => item.enabled && item.key === action.preferenceKey)
+      : undefined;
     return preference ? { ...action, value: preference.value } : action;
   });
   return { ...scenario, actions };
