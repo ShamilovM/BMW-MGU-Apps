@@ -18,10 +18,10 @@ export const VehicleFeatureSchema = z.object({
   updatedAt: z.string().datetime({ offset: true }),
 }).strict().superRefine((feature, ctx) => {
   if (["detected_equipment", "read_verified", "write_verified"].includes(feature.status) && (!feature.source || !feature.evidence)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["evidence"], message: "Confirmed feature status requires evidence and a source." });
+    ctx.addIssue({ code: "custom", path: ["evidence"], message: "Confirmed feature status requires evidence and a source." });
   }
   if (feature.status === "write_verified" && feature.source !== "verified_adapter") {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["source"], message: "Write verification requires a verified adapter source." });
+    ctx.addIssue({ code: "custom", path: ["source"], message: "Write verification requires a verified adapter source." });
   }
 });
 
@@ -31,7 +31,7 @@ export const VehicleFeatureBatchSchema = z.object({
   features: z.array(VehicleFeatureSchema).max(300),
 }).strict().superRefine((batch, ctx) => {
   const ids = batch.features.map((feature) => feature.id);
-  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["features"], message: "Feature IDs must be unique within a vehicle." });
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["features"], message: "Feature IDs must be unique within a vehicle." });
 });
 
 export const initialVehicleFeatureCatalog: VehicleFeature[] = [
