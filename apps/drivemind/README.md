@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.1-64748b?style=flat-square" alt="Version 0.5.1">
+  <img src="https://img.shields.io/badge/version-0.6.0-64748b?style=flat-square" alt="Version 0.6.0">
   <img src="https://img.shields.io/badge/platform-BMW%20MGU-64748b?style=flat-square" alt="BMW MGU">
   <img src="https://img.shields.io/badge/iDrive-7-64748b?style=flat-square" alt="iDrive 7">
   <img src="https://img.shields.io/badge/language-RU%20%7C%20EN-64748b?style=flat-square" alt="Russian and English">
