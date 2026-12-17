@@ -47,7 +47,7 @@ jobs:
           if (m.id !== 'shamilov_drivemind' || !m.version || !names.length || new Set(names).size !== names.length) {
             throw new Error('Invalid DriveMind MGU manifest');
           }
-          if (!['MAIN', 'PROFILE', 'SCENARIOS', 'LEARNING', 'AUTOMATION', 'HISTORY'].every(name => names.includes(name))) {
+          if (!['MAIN', 'PROFILE', 'SCENARIOS', 'LEARNING', 'AUTOMATION', 'HISTORY', 'VEHICLE_DNA', 'COMFORT_DNA', 'VEHICLE_CARE', 'DRIVING_EXPERIENCE'].every(name => names.includes(name))) {
             throw new Error('Required DriveMind assistant screens are missing');
           }
           console.log('MGU manifest OK:', m.id, m.version, names.length, 'screens');
@@ -89,19 +89,19 @@ jobs:
           python3 scripts/build_mgu_app.py shamilov_drivemind
           python3 - <<'PY'
           import json, tarfile
-          path = "dist/shamilov_drivemind@0.4.4.tgz"
-          with tarfile.open(path, "r:gz") as archive:
+          app_spec = json.load(open("apps/drivemind/app.json", encoding="utf-8"))
+          package_path = f"dist/{app_spec['id']}@{app_spec['version']}.tgz"
+          with tarfile.open(package_path, "r:gz") as archive:
               names = archive.getnames()
               assert "package/package.json" in names
               assert "package/javascript/app.js" in names
               assert "package/rhmiData/variantGroups/Common/images/shamilov_drivemind_icon.png" in names
               assert not any("/node_modules/oap-sdk/" in ("/" + name) for name in names)
               package = json.load(archive.extractfile("package/package.json"))
-              app_spec = json.load(open("apps/drivemind/app.json", encoding="utf-8"))
               assert package.get("name") == app_spec["id"], "Store package id must stay stable"
               assert package.get("version") == app_spec["version"], "Store package version must match app manifest"
               assert package.get("mguInternet") is True
-          assert __import__("os").path.isfile("dist/shamilov_drivemind@0.4.4.mgu")
+          assert __import__("os").path.isfile(f"dist/{app_spec['id']}@{app_spec['version']}.mgu")
           print("MGU Store archive and local MGU bundle verified (placeholder SDK only).")
           PY
       - name: Offline MGU UI preview smoke test
