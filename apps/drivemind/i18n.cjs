@@ -221,6 +221,8 @@ const EN = {
   'МУЛЬТИМЕДИА / НАВИГАЦИЯ':'MEDIA / NAVIGATION',
   'Язык, единицы измерения и персональные функции.':'Language, units and personal features.',
   'ЯЗЫК / LANGUAGE':'LANGUAGE / LANGUAGE',
+  'Ручные настройки важнее':'Manual settings take priority',
+  'Последний':'Last used','Без звука':'No media','Быстрый':'Fastest','Баланс':'Balanced','Без платных':'Avoid tolls','Не задано':'Not set',
 };
 
 const SUPPORTED_LOCALES = ['ru', 'en'];
