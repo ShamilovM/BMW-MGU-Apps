@@ -77,3 +77,13 @@ ID7 and ID8 are declared Store targets. Neither platform is marked vehicle-valid
 New catalog entries start as `unknown`. Confirmed statuses require explicit evidence and provenance in the domain schema. The API does not expose a client-controlled capability registration endpoint: an app client cannot self-assert that an equipment item or vehicle command is verified. This catalogue is informational and does not perform coding or activate vehicle functions.
 
 The local JsonStore format is v3. Existing v1 and v2 data is migrated on startup; vehicle observations, profiles, preference signals and scenarios are preserved. A starter Vehicle DNA catalogue is created for the default G20 profile with every feature marked `unknown`.
+
+## Comfort DNA profiles
+
+- `GET /api/v1/vehicles/:vehicleId/comfort-profiles` — returns six local starter profiles: morning, evening, commute, long trip, seasonal and custom.
+- `PUT /api/v1/vehicles/:vehicleId/comfort-profiles` — validates and saves the owner's profile preferences.
+- `POST /api/v1/vehicles/:vehicleId/comfort-profiles/:profileId/activate` — selects one enabled preference profile; this does not execute vehicle commands.
+
+Only one profile may be active per vehicle. Disabled profiles cannot be active. Setting availability is explicit: `manual_only`, `vehicle_verified`, `recommendation_only`, `unavailable` or `unknown`. Until a trusted vehicle adapter is implemented, API writes claiming `vehicle_verified` are rejected with HTTP 409. Profile activation only changes the locally stored preference selection and never actuates the vehicle.
+
+The local JsonStore format is v4. Migrations from v1, v2 and v3 preserve existing data and initialize six default Comfort DNA profiles for each stored vehicle.
