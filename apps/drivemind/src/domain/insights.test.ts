@@ -39,6 +39,15 @@ test("reports stale observations", () => {
   assert.ok(result.some((item) => item.id === "stale-battery_voltage"));
 });
 
+test("does not mark old simulated readings as live telemetry failures", () => {
+  const result = evaluateVehicleInsights(
+    [observation({ quality: "simulated", source: "demo", observedAt: "2026-12-17T08:00:00.000Z" })],
+    { now, staleAfterMs: 15 * 60 * 1000 },
+  );
+  assert.ok(result.some((item) => item.id === "simulated-data"));
+  assert.ok(!result.some((item) => item.id === "stale-battery_voltage"));
+});
+
 test("does not describe fresh valid readings as a diagnosis", () => {
   const result = evaluateVehicleInsights([observation()], { now });
   assert.equal(result[0]?.id, "data-current");
