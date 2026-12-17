@@ -17,7 +17,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 
 ## Phase 1 — Reliable core and API
 
-- [x] Persist vehicle observations, profiles, preference signals, scenarios, Vehicle DNA and Comfort DNA in JsonStore v5.
+- [x] Persist vehicle observations, profiles, preference signals, scenarios, Vehicle DNA and Comfort DNA in JsonStore v6.
 - [x] Migrate v1 data without losing observations.
 - [x] Add profile, learning, scenario and preview endpoints.
 - [x] Add owner learning toggle and delete-learning-data endpoint.
@@ -36,7 +36,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [ ] Complete every screen's real data binding and empty/loading/error/stale states.
 - [ ] Add glanceable home summary: profile, current context, recommendations and data freshness.
 - [x] Add Comfort DNA profile model and six starter templates: morning, evening, commute, long trip, seasonal and custom.
-- [x] Persist Comfort DNA profiles in JsonStore v5 with v1-v4 migrations.
+- [x] Persist Comfort DNA profiles in JsonStore v6 with v1-v5 migrations.
 - [x] Add validated profile read/write and local activation API; activation does not actuate the vehicle.
 - [x] Add per-vehicle Comfort DNA revisions and atomic optimistic-concurrency checks; stale updates return HTTP 409 with current state.
 - [x] Reject client claims of vehicle-verified controls until a trusted adapter exists.
@@ -73,7 +73,8 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [ ] Implement vehicle identity binding and adapter health/freshness monitoring.
 - [ ] Build a read-only G20 adapter for each individually verified signal.
 - [ ] Add data quality, stale/disconnected states and restart recovery.
-- [ ] Add Vehicle Care read-only panel for only supported service/health signals.
+- [x] Add Vehicle Care read-only screen with explicit unavailable state until a trusted signal source is connected.
+- [ ] Add live Vehicle Care signals only for individually verified read-only service/health sources.
 - [ ] Verify each signal on the actual target vehicle with source, units, range and update rate.
 - [ ] Keep ID8 as a separate validation target.
 
@@ -107,14 +108,18 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [ ] Add battery/charging, tire and warning summaries only when supported by a trusted source.
 - [ ] Clearly separate informational insights from BMW diagnostic conclusions.
 - [ ] Link critical warnings to the vehicle's official guidance / professional diagnosis.
+- [x] Add owner-entered service-history records, clearly separated from diagnostic status.
+- [x] Keep client input unable to claim a verified vehicle-health source.
 - [ ] Do not clear faults, reset service counters or write module data.
 
 ### Driving Experience — ощущение автомобиля
-- [ ] Add a trip-summary domain model with source, timestamp, units, quality and freshness metadata.
-- [ ] Add read-only trip summaries only from verified trip and vehicle signals; mark unavailable metrics explicitly.
+- [x] Add a trip-summary domain model with source, timestamps, distance, quality and source provenance.
+- [x] Persist trip summaries and derive distance, duration and average speed from verified valid trips only.
+- [ ] Connect the read-only trip summary to verified trip and vehicle signals; the native screen currently shows unavailable metrics explicitly.
 - [ ] Add smoothness and efficiency trends only where valid signals and defensible calculations exist.
 - [ ] Explain documented drive-mode behavior and store owner-selected preferred modes as preferences, not vehicle commands.
-- [ ] Add a glanceable MGU overview and parked-only detailed trip history.
+- [x] Add a glanceable MGU Driving Experience overview with a truthful no-data state.
+- [ ] Add parked-only detailed trip history after signal and MGU lifecycle validation.
 - [ ] Avoid unsafe driving scores, competitive rankings, route retention by default and recommendations that encourage risky behavior.
 - [ ] Test with synthetic fixtures first, then validate each signal and calculation on the target G20 ID7.
 
