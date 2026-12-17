@@ -66,7 +66,7 @@ function base(ctx, screen, title, subtitle) {
 }
 
 function renderMain(ctx) {
-    var view = base(ctx, '01 / 06', 'Ваш персональный помощник', 'Спокойный интерфейс. Только подтверждённые данные.');
+    var view = base(ctx, '01 / 08', 'Ваш персональный помощник', 'Спокойный интерфейс. Только подтверждённые данные.');
     var cv = view.cv, p = view.p;
     cv.fillRect(64, 174, 1472, 116, p.panelAlt);
     cv.fillRect(64, 174, 4, 116, p.accent);
@@ -95,7 +95,7 @@ function renderProfile(ctx) {
 }
 
 function renderScenarios(ctx) {
-    var view = base(ctx, '03 / 06', 'Персональные сценарии', 'Сценарии будут адаптироваться к вашим привычкам.');
+    var view = base(ctx, '03 / 08', 'Персональные сценарии', 'Сценарии будут адаптироваться к вашим привычкам.');
     var cv = view.cv, p = view.p;
     card(cv, p, 64, 178, 700, 132, 'УТРЕННИЙ ВЫЕЗД', 'Не настроен', 'Ожидает предпочтений и проверенного контекста.');
     card(cv, p, 792, 178, 744, 132, 'ПОВСЕДНЕВНАЯ ПОЕЗДКА', 'Не настроена', 'Автоматическое выполнение пока недоступно.');
@@ -106,7 +106,7 @@ function renderScenarios(ctx) {
 }
 
 function renderLearning(ctx) {
-    var view = base(ctx, '04 / 06', 'Изучение привычек', 'DriveMind формирует профиль постепенно и объяснимо.');
+    var view = base(ctx, '04 / 08', 'Изучение привычек', 'DriveMind формирует профиль постепенно и объяснимо.');
     var cv = view.cv, p = view.p;
     var enabled = setting(ctx, 'learningEnabled', true);
     card(cv, p, 64, 178, 700, 132, 'СОСТОЯНИЕ ОБУЧЕНИЯ', enabled ? 'Активно' : 'Приостановлено',
@@ -120,7 +120,7 @@ function renderLearning(ctx) {
 }
 
 function renderAutomation(ctx) {
-    var view = base(ctx, '05 / 06', 'Автоматизация', 'Максимальный режим включается только в пределах проверенных возможностей.');
+    var view = base(ctx, '05 / 08', 'Автоматизация', 'Максимальный режим включается только в пределах проверенных возможностей.');
     var cv = view.cv, p = view.p;
     var enabled = setting(ctx, 'automaticExecutionEnabled', true);
     card(cv, p, 64, 178, 700, 132, 'РАЗРЕШЕНИЕ ВЛАДЕЛЬЦА', enabled ? 'Включено' : 'Отключено',
@@ -134,7 +134,7 @@ function renderAutomation(ctx) {
 }
 
 function renderHistory(ctx) {
-    var view = base(ctx, '06 / 06', 'История действий', 'Прозрачный журнал решений и результатов.');
+    var view = base(ctx, '06 / 08', 'История действий', 'Прозрачный журнал решений и результатов.');
     var cv = view.cv, p = view.p;
     cv.fillRect(64, 178, 1472, 190, p.panel);
     text(cv, 'ПОКА НЕТ ЗАПИСЕЙ', 96, 232, 15, p.dim, 'bold');
