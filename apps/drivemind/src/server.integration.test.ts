@@ -180,3 +180,28 @@ test("Comfort DNA rejects client claims of verified vehicle controls", async () 
   assert.equal(response.statusCode, 409);
   assert.equal(response.json().error, "vehicle_capability_unverified");
 });
+
+
+test("Core API bearer authentication rejects missing and invalid tokens", async () => {
+  const protectedApp = buildApp(store, { logger: false, apiToken: "a".repeat(40) });
+  await protectedApp.ready();
+  try {
+    const missing = await protectedApp.inject({ method: "GET", url: "/api/v1/vehicles" });
+    assert.equal(missing.statusCode, 401);
+    assert.equal(missing.json().error, "unauthorized");
+    const invalid = await protectedApp.inject({
+      method: "GET", url: "/api/v1/vehicles",
+      headers: { authorization: "Bearer wrong-token" },
+    });
+    assert.equal(invalid.statusCode, 401);
+    const valid = await protectedApp.inject({
+      method: "GET", url: "/api/v1/vehicles",
+      headers: { authorization: "Bearer " + "a".repeat(40) },
+    });
+    assert.equal(valid.statusCode, 200);
+    const health = await protectedApp.inject({ method: "GET", url: "/health" });
+    assert.equal(health.statusCode, 200);
+  } finally {
+    await protectedApp.close();
+  }
+});
