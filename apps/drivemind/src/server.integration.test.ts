@@ -29,7 +29,7 @@ test("health and vehicle endpoints expose the initialized local G20 profile", as
   const health = await app.inject({ method: "GET", url: "/health" });
   assert.equal(health.statusCode, 200);
   assert.equal(health.json().service, "drivemind-api");
-  assert.equal(health.json().version, "0.5.1");
+  assert.equal(health.json().version, "0.6.0");
 
   const vehicles = await app.inject({ method: "GET", url: "/api/v1/vehicles" });
   assert.equal(vehicles.statusCode, 200);
