@@ -5,6 +5,7 @@ import { DriverProfileSchema, PreferenceSignalSchema, defaultDriverProfile, type
 import { ObservationSchema, type Observation } from "../domain/observation.js";
 import { ScenarioDefinitionSchema, type ScenarioDefinition } from "../domain/scenario-engine.js";
 import { defaultVehicle, VehicleSchema, type Vehicle } from "../domain/vehicle.js";
+import { VehicleFeatureSchema, initialVehicleFeatureCatalog, type VehicleFeature } from "../domain/vehicle-features.js";
 
 const StoredScenarioSchema = z.object({
   vehicleId: z.string().trim().min(1).max(80),
@@ -14,12 +15,13 @@ const StoredScenarioSchema = z.object({
 type StoredScenario = z.infer<typeof StoredScenarioSchema>;
 
 interface StoreSnapshot {
-  version: 2;
+  version: 3;
   vehicles: Vehicle[];
   observations: Observation[];
   driverProfiles: DriverProfile[];
   preferenceSignals: PreferenceSignal[];
   scenarios: StoredScenario[];
+  vehicleFeatures: { vehicleId: string; feature: VehicleFeature }[];
 }
 
 const makeDefaultProfile = (vehicleId: string): DriverProfile => ({
@@ -36,6 +38,7 @@ const emptySnapshot = (): StoreSnapshot => ({
   driverProfiles: [makeDefaultProfile(defaultVehicle.id)],
   preferenceSignals: [],
   scenarios: [],
+  vehicleFeatures: initialVehicleFeatureCatalog.map((feature) => ({ vehicleId: defaultVehicle.id, feature })),
 });
 
 export class JsonStore {
@@ -53,7 +56,7 @@ export class JsonStore {
       const raw = await readFile(this.filePath, "utf8");
       const parsed: unknown = JSON.parse(raw);
       this.snapshot = this.parseSnapshot(parsed);
-      if (typeof parsed === "object" && parsed !== null && "version" in parsed && parsed.version === 1) {
+      if (typeof parsed === "object" && parsed !== null && "version" in parsed && parsed.version < 3) {
         await this.persist();
       }
     } catch (error) {
@@ -70,6 +73,18 @@ export class JsonStore {
   getVehicle(vehicleId: string): Vehicle | undefined {
     const vehicle = this.snapshot.vehicles.find((item) => item.id === vehicleId);
     return vehicle ? structuredClone(vehicle) : undefined;
+  }
+
+  listVehicleFeatures(vehicleId: string): VehicleFeature[] {
+    return this.snapshot.vehicleFeatures.filter((item) => item.vehicleId === vehicleId).map((item) => structuredClone(item.feature));
+  }
+
+  async saveVehicleFeatures(vehicleId: string, features: VehicleFeature[]): Promise<void> {
+    await this.enqueueWrite(async () => {
+      this.snapshot.vehicleFeatures = this.snapshot.vehicleFeatures.filter((item) => item.vehicleId !== vehicleId);
+      this.snapshot.vehicleFeatures.push(...features.map((feature) => ({ vehicleId, feature: structuredClone(feature) })));
+      await this.persist();
+    });
   }
 
   listObservations(vehicleId: string): Observation[] {
@@ -166,7 +181,7 @@ export class JsonStore {
   private parseSnapshot(value: unknown): StoreSnapshot {
     if (typeof value !== "object" || value === null || !("version" in value) ||
         !("vehicles" in value) || !("observations" in value) ||
-        (value.version !== 1 && value.version !== 2) ||
+        (value.version !== 1 && value.version !== 2 && value.version !== 3) ||
         !Array.isArray(value.vehicles) || !Array.isArray(value.observations)) {
       throw new Error("DriveMind data file has an unsupported or invalid format.");
     }
@@ -183,6 +198,14 @@ export class JsonStore {
     const scenarios = versionTwo && "scenarios" in value && Array.isArray(value.scenarios)
       ? value.scenarios.map((item) => StoredScenarioSchema.parse(item))
       : [];
+    const vehicleFeatures = value.version === 3 && "vehicleFeatures" in value && Array.isArray(value.vehicleFeatures)
+      ? value.vehicleFeatures.map((item) => {
+          if (typeof item !== "object" || item === null || !("vehicleId" in item) || !("feature" in item)) throw new Error("Invalid stored vehicle feature.");
+          return { vehicleId: z.string().min(1).max(80).parse(item.vehicleId), feature: VehicleFeatureSchema.parse(item.feature) };
+        })
+      : vehicles.flatMap((vehicle) => vehicle.id === defaultVehicle.id
+          ? initialVehicleFeatureCatalog.map((feature) => ({ vehicleId: vehicle.id, feature }))
+          : []);
 
     for (const vehicle of vehicles) {
       if (!driverProfiles.some((profile) => profile.vehicleId === vehicle.id)) {
@@ -190,6 +213,6 @@ export class JsonStore {
       }
     }
 
-    return { version: 2, vehicles, observations, driverProfiles, preferenceSignals, scenarios };
+    return { version: 3, vehicles, observations, driverProfiles, preferenceSignals, scenarios, vehicleFeatures };
   }
 }
