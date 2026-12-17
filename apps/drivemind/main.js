@@ -71,35 +71,49 @@ function base(ctx, screen, title, subtitle) {
 }
 
 function renderMain(ctx) {
-    var view = base(ctx, '01 / 11', 'Ваш персональный помощник', 'Спокойный интерфейс. Только подтверждённые данные.');
+    var view = base(ctx, '01 / 11', 'DriveMind', 'Персональный помощник для вашего BMW');
     var cv = view.cv, p = view.p;
-    cv.fillRect(64, 174, 1472, 116, p.panelAlt);
-    cv.fillRect(64, 174, 4, 116, p.accent);
-    text(cv, 'СОСТОЯНИЕ СИСТЕМЫ', 92, 210, 14, p.dim, 'bold');
-    text(cv, 'Ожидает подключения автомобиля', 92, 252, 27, p.text, 'bold');
-    text(cv, 'Данные автомобиля и доступные функции пока не подтверждены.', 92, 278, 14, p.dim);
-    card(cv, p, 64, 314, 468, 150, 'ПРОФИЛЬ ВОДИТЕЛЯ', 'Ваши предпочтения', 'Ручные настройки имеют приоритет.');
-    card(cv, p, 566, 314, 468, 150, 'ПЕРСОНАЛЬНЫЕ СЦЕНАРИИ', 'Готовы к настройке', 'Никакие команды автомобилю не отправляются.');
-    card(cv, p, 1068, 314, 468, 150, 'АВТОМАТИЗАЦИЯ', 'Под защитой', 'Исполнение ждёт проверенных адаптеров.', p.warn);
+    cv.fillRect(64, 158, 1472, 132, p.panelAlt);
+    cv.fillRect(64, 158, 5, 132, p.accent);
+    text(cv, 'ВАШ BMW', 92, 190, 13, p.dim, 'bold');
+    text(cv, 'BMW 330i xDrive', 92, 228, 29, p.text, 'bold');
+    text(cv, 'G20  ·  2022  ·  iDrive 7 / MGU', 94, 255, 17, p.dim);
+    var language = setting(ctx, 'language', 'ru');
+    var units = setting(ctx, 'units', 'metric');
+    text(cv, 'ЯЗЫК  ' + (language === 'en' ? 'ENGLISH' : language === 'system' ? 'SYSTEM' : 'РУССКИЙ'), 910, 194, 14, p.text);
+    text(cv, 'ЕДИНИЦЫ  ' + (units === 'imperial' ? 'mi · mph · °F' : 'км · км/ч · °C'), 910, 222, 14, p.dim);
+    text(cv, 'АДАПТАЦИЯ  ·  ' + 'ОЖИДАЕТ ПРОВЕРКИ', 910, 254, 14, p.warn);
+    var tiles = [
+        ['МОЙ BMW', 'Vehicle DNA', 'Комплектация и функции', p.accent],
+        ['КОМФОРТ', 'Comfort DNA', 'Профили и настройки', p.green],
+        ['ОБСЛУЖИВАНИЕ', 'Vehicle Care', 'Сервис и забота', p.accent],
+        ['ОПЫТ ВОЖДЕНИЯ', 'Driving Experience', 'Поездки и статистика', p.accent]
+    ];
+    tiles.forEach(function (item, index) {
+        var x = 64 + index * 370;
+        cv.fillRect(x, 316, 350, 144, p.panel);
+        cv.fillRect(x, 316, 350, 3, item[3]);
+        text(cv, '0' + (index + 1), x + 22, 344, 13, item[3], 'bold');
+        text(cv, item[0], x + 22, 382, 21, p.text, 'bold');
+        text(cv, item[1], x + 22, 408, 15, p.dim);
+        text(cv, item[2], x + 22, 440, 14, p.dim);
+    });
+    text(cv, 'ФУНКЦИИ ПОКАЗЫВАЮТСЯ ПОСЛЕ ПРОВЕРКИ КОМПЛЕКТАЦИИ И ВОЗМОЖНОСТЕЙ MGU', 66, 488, 12, p.dim);
     return ctx.ui.image('MAIN_GFX', cv);
-}
-
-function renderProfile(ctx) {
-    var view = base(ctx, '02 / 11', 'Профиль водителя', 'Настройки владельца и устойчивые привычки.');
+}function renderProfile(ctx) {
+    var view = base(ctx, '02 / 11', 'Профиль водителя', 'Ваши предпочтения, сценарии и индивидуальные настройки.');
     var cv = view.cv, p = view.p;
     var learning = setting(ctx, 'learningEnabled', true);
     var automation = setting(ctx, 'automaticExecutionEnabled', true);
-    card(cv, p, 64, 178, 700, 132, 'ИЗУЧЕНИЕ ПРИВЫЧЕК', learning ? 'Включено' : 'Выключено',
+    card(cv, p, 64, 174, 700, 126, 'МОЙ ПРОФИЛЬ', 'Основной водитель', 'Настройки сохраняются в профиле этого автомобиля.', p.accent);
+    card(cv, p, 792, 174, 744, 126, 'ОБУЧЕНИЕ', learning ? 'Активно' : 'Приостановлено',
         learning ? 'Учитываются только повторяющиеся наблюдения.' : 'Новые привычки не выводятся.', learning ? p.green : p.dim);
-    card(cv, p, 792, 178, 744, 132, 'РЕЖИМ АВТОМАТИЗАЦИИ', automation ? 'Максимальный' : 'Отключён',
+    card(cv, p, 64, 318, 700, 126, 'АВТОМАТИЗАЦИЯ', automation ? 'Разрешена настройкой' : 'Отключена',
         'Разрешение владельца не заменяет проверку возможностей автомобиля.', automation ? p.accent : p.dim);
-    cv.fillRect(64, 338, 1472, 112, p.panel);
-    text(cv, 'ПРИНЦИП ПРИОРИТЕТА', 90, 376, 14, p.dim, 'bold');
-    text(cv, 'Ваши ручные настройки всегда важнее автоматически изученных.', 90, 418, 23, p.text);
+    card(cv, p, 792, 318, 744, 126, 'ПРИОРИТЕТ НАСТРОЕК', 'Владелец → обучение → рекомендации',
+        'Неизвестные функции остаются скрытыми или доступны только для чтения.', p.green);
     return ctx.ui.image('PROFILE_GFX', cv);
-}
-
-function renderProfileMore(ctx) {
+}function renderProfileMore(ctx) {
     var view = base(ctx, '03 / 11', 'Дополнительные разделы', 'Автомобиль, поездки и контроль функций.');
     var cv = view.cv, p = view.p;
     card(cv, p, 64, 178, 468, 150, 'АВТОМАТИЗАЦИЯ', 'Под защитой', 'Только рекомендации до проверки адаптеров.', p.warn);
@@ -163,118 +177,89 @@ function renderHistory(ctx) {
 }
 
 function renderVehicleDna(ctx) {
-    var view = base(ctx, '08 / 11', 'Vehicle DNA · возможности BMW', 'Каталог комплектации и функций. Пока нет подтверждённых данных автомобиля.');
+    var view = base(ctx, '08 / 11', 'Мой BMW · Vehicle DNA', 'Профиль автомобиля и проверка доступных возможностей.');
     var cv = view.cv, p = view.p;
+    card(cv, p, 64, 174, 470, 126, 'АВТОМОБИЛЬ', 'BMW 330i xDrive', 'G20  ·  2022  ·  рынок США', p.accent);
+    card(cv, p, 566, 174, 470, 126, 'ПЛАТФОРМА', 'iDrive 7 / MGU', 'Конфигурация мультимедийной системы', p.accent);
+    card(cv, p, 1068, 174, 468, 126, 'СОВМЕСТИМОСТЬ', 'Проверка ожидается', 'VIN и комплектация ещё не подтверждены', p.warn);
     var items = [
-        ['КОМПЛЕКТАЦИЯ', 'Не подтверждена'],
-        ['КЛИМАТ И СИДЕНЬЯ', 'Ожидает проверки'],
-        ['МУЛЬТИМЕДИА И НАВИГАЦИЯ', 'Ожидает проверки'],
-        ['ПОДСВЕТКА И КОМФОРТ', 'Ожидает проверки'],
+        ['КОМПЛЕКТАЦИЯ', 'Требует проверки'],
+        ['ДОСТУПНЫЕ ФУНКЦИИ', 'Только подтверждённые'],
+        ['МУЛЬТИМЕДИА И НАВИГАЦИЯ', 'По конфигурации MGU'],
+        ['КЛИМАТ И СИДЕНЬЯ', 'По комплектации'],
         ['СОСТОЯНИЕ АВТОМОБИЛЯ', 'Источник не подключён'],
-        ['РЕЖИМЫ ДВИЖЕНИЯ', 'Только справочная информация']
+        ['ОБНОВЛЕНИЯ И СОВМЕСТИМОСТЬ', 'Проверка версии']
     ];
     items.forEach(function (item, index) {
         var col = index % 3, row = Math.floor(index / 3);
-        card(cv, p, 64 + col * 502, 174 + row * 142, 468, 122, item[0], item[1], 'Статус: не проверено', p.warn);
+        card(cv, p, 64 + col * 502, 318 + row * 80, 468, 66, item[0], item[1], '', p.dim);
     });
-    cv.fillRect(64, 450, 1472, 1, p.line);
-    text(cv, 'DriveMind не активирует скрытые функции и не выполняет кодирование блоков.', 66, 468, 14, p.dim);
     return ctx.ui.image('VEHICLE_DNA_GFX', cv);
-}
-
-
-
-var cbsState = {
-    enabled: false, available: false, loading: false, error: null,
-    receivedAt: null, serviceItems: [], nextService: null, subscription: null
-};
-
-function renderVehicleCare(ctx) {
+}function renderVehicleCare(ctx) {
     if (cbsState.subscription) cbsState.available = !!cbsState.subscription.available;
-    var view = base(ctx, '10 / 11', 'Vehicle Care · забота об автомобиле', 'BMW CBS — опциональный read-only источник; совместимость с вашим G20 ещё не подтверждена.');
+    var view = base(ctx, '10 / 11', 'Обслуживание · Vehicle Care', 'Сервисная история и подтверждённые данные BMW CBS.');
     var cv = view.cv, p = view.p;
     var enabled = !!setting(ctx, 'vehicleCareCbsProbe', false);
     var provider = cbsState.error ? 'Ошибка источника' :
         cbsState.receivedAt ? 'Данные получены' :
         cbsState.available ? 'Источник доступен' :
         cbsState.loading ? 'Подключение...' :
-        enabled ? 'Ожидание ответа BMW' : 'Выключено в настройках';
+        enabled ? 'Ожидание ответа BMW' : 'Не подключено';
     var summary = cbsState.nextService;
     var summaryText = summary && (summary.name || summary.distance || summary.date)
         ? [summary.name, summary.distance, summary.date].filter(Boolean).join(' · ')
-        : 'Нет данных о следующем обслуживании';
+        : 'Нет подтверждённых данных о ТО';
     var received = cbsState.receivedAt
         ? (function () { var d = new Date(cbsState.receivedAt); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); })()
         : '—';
-
-    card(cv, p, 64, 174, 468, 128, 'BMW CBS · READ ONLY', provider,
-        enabled ? (cbsState.error || 'Проба включается только вручную в настройках MGU.') : 'Подписка выключена; автомобиль не опрашивается.', enabled ? p.warn : p.dim);
-    card(cv, p, 566, 174, 468, 128, 'СЛЕДУЮЩЕЕ ОБСЛУЖИВАНИЕ', summary && summary.name ? summary.name : 'Нет данных',
-        summaryText, summary && summary.color === 1 ? p.warn : p.accent);
-    card(cv, p, 1068, 174, 468, 128, 'ЗАПИСИ ОТ ПРИБОРНОЙ ПАНЕЛИ', String(cbsState.serviceItems.length),
+    card(cv, p, 64, 174, 1472, 112, 'СЛЕДУЮЩЕЕ ТО', summary && summary.name ? summary.name : 'Нет данных',
+        summaryText, summary && summary.color === 1 ? p.warn : p.green);
+    card(cv, p, 64, 310, 700, 128, 'BMW CBS · READ ONLY', provider,
+        enabled ? (cbsState.error || 'Экспериментальный источник включён вручную.') : 'Подписка выключена; автомобиль не опрашивается.', enabled ? p.warn : p.dim);
+    card(cv, p, 792, 310, 744, 128, 'ИСТОРИЯ ОБСЛУЖИВАНИЯ', String(cbsState.serviceItems.length) + ' записей',
         cbsState.receivedAt ? 'Последний ответ: ' + received : 'Полученных CBS-записей пока нет.', p.accent);
-
-    cv.fillRect(64, 324, 1472, 132, p.panel);
-    text(cv, 'ОБСЛУЖИВАНИЕ ПО ДАННЫМ BMW CBS', 90, 358, 14, p.dim, 'bold');
-    if (!enabled) {
-        text(cv, 'Включите экспериментальный read-only опрос в настройках приложения MGU.', 90, 408, 22, p.text);
-    } else if (cbsState.error) {
-        text(cv, 'Источник недоступен: ' + cbsState.error, 90, 408, 19, p.warn);
-    } else if (!cbsState.serviceItems.length) {
-        text(cv, cbsState.available ? 'Приборная панель доступна, но список CBS ещё не получен.' : 'Нет ответа от KombiInterface_2. Проверьте результат только на неподвижном автомобиле.', 90, 408, 18, p.dim);
-    } else {
-        cbsState.serviceItems.slice(0, 3).forEach(function (item, index) {
-            var y = 390 + index * 23;
-            var status = cbsParser.statusLabel(item.color);
-            text(cv, item.name, 90, y, 17, p.text, 'bold');
-            text(cv, [item.distance, item.date, status].filter(Boolean).join('  ·  '), 1530, y, 15, item.color === 1 ? p.warn : p.dim);
-        });
-    }
-    cv.fillRect(64, 458, 1472, 1, p.line);
-    text(cv, 'Проба по KombiInterface_2 · только чтение · данные и статусы требуют проверки на G20 2022 US.', 66, 476, 13, p.dim);
+    text(cv, 'CBS — только чтение. Введённые владельцем записи будут отмечены отдельно.', 66, 478, 13, p.dim);
     return ctx.ui.image('VEHICLE_CARE_GFX', cv);
-}
-
-function renderDrivingExperience(ctx) {
-    var view = base(ctx, '11 / 11', 'Driving Experience · ощущение автомобиля', 'История поездок и динамика — только по проверенным данным.');
+}function renderDrivingExperience(ctx) {
+    var view = base(ctx, '11 / 11', 'Опыт вождения · Driving Experience', 'Поездки, статистика и персональные наблюдения.');
     var cv = view.cv, p = view.p;
-    card(cv, p, 64, 178, 468, 142, 'ПОЕЗДКИ', 'Нет данных', 'Источник поездок не подключён.', p.warn);
-    card(cv, p, 566, 178, 468, 142, 'ОБЩАЯ ДИСТАНЦИЯ', '—', 'Будет рассчитана по подтверждённым поездкам.', p.dim);
-    card(cv, p, 1068, 178, 468, 142, 'СРЕДНЯЯ СКОРОСТЬ', '—', 'Показатель пока недоступен.', p.dim);
-    cv.fillRect(64, 350, 1472, 100, p.panel);
-    text(cv, 'БЕЗ ОЦЕНОК ВОДИТЕЛЯ', 90, 388, 14, p.dim, 'bold');
-    text(cv, 'Нет рейтингов стиля вождения, опасных советов или сохранения маршрута по умолчанию.', 90, 426, 20, p.text);
+    card(cv, p, 64, 174, 700, 132, 'ПОСЛЕДНЯЯ ПОЕЗДКА', 'Нет данных', 'Источник поездок не подключён.', p.warn);
+    card(cv, p, 792, 174, 744, 132, 'СРЕДНИЙ РАСХОД', '— л / 100 км', 'Показатель появится после подключения источника.', p.dim);
+    card(cv, p, 64, 326, 700, 118, 'СТАТИСТИКА ПОЕЗДОК', 'Ожидает данных', 'Только verified vehicle adapter.', p.accent);
+    card(cv, p, 792, 326, 744, 118, 'ИСТОРИЯ', 'Пока нет записей', 'Поездки не имитируются и не создаются автоматически.', p.dim);
+    text(cv, 'Без рейтингов водителя и без сохранения маршрутов по умолчанию.', 66, 478, 13, p.dim);
     return ctx.ui.image('DRIVING_EXPERIENCE_GFX', cv);
-}
-
-function renderComfortDna(ctx) {
+}function renderComfortDna(ctx) {
     var profile = setting(ctx, 'comfortProfile', 'morning');
     var climate = setting(ctx, 'comfortClimate', 'balanced');
     var media = setting(ctx, 'comfortMedia', 'last_source');
     var navigation = setting(ctx, 'comfortNavigation', 'fastest');
-    var profileNames = {
-        morning: 'Утро', evening: 'Вечер', commute: 'Повседневная поездка',
-        long_trip: 'Длительная поездка', seasonal: 'Сезонный', custom: 'Мой профиль'
-    };
+    var profileNames = { morning: 'Утро', evening: 'Вечер', commute: 'Повседневная поездка', long_trip: 'Длительная поездка', seasonal: 'Сезонный', custom: 'Мой профиль' };
     var climateNames = { balanced: 'Сбалансированный', warm: 'Теплее', cool: 'Прохладнее', manual: 'Без предпочтения' };
     var mediaNames = { last_source: 'Последний источник', radio: 'Радио', streaming: 'Стриминг', silent: 'Без мультимедиа' };
     var navigationNames = { fastest: 'Быстрый маршрут', balanced: 'Сбалансированный', avoid_tolls: 'Без платных дорог', no_preference: 'Без предпочтения' };
-    var view = base(ctx, '09 / 11', 'Comfort DNA · ваши профили', 'Выберите предпочтения в настройках приложения MGU. Это не команды автомобилю.');
+    var view = base(ctx, '09 / 11', 'Комфорт · Comfort DNA', 'Индивидуальные профили и настройки предпочтений.');
     var cv = view.cv, p = view.p;
-    card(cv, p, 64, 174, 1472, 112, 'ВЫБРАННЫЙ ПРОФИЛЬ', profileNames[profile] || 'Неизвестный профиль',
-        'Локальная настройка приложения · без активации систем BMW', p.green);
-    card(cv, p, 64, 314, 468, 122, 'КЛИМАТ', climateNames[climate] || 'Не задано',
-        'Предпочтение владельца', p.accent);
-    card(cv, p, 566, 314, 468, 122, 'МУЛЬТИМЕДИА', mediaNames[media] || 'Не задано',
-        'Предпочтение владельца', p.accent);
-    card(cv, p, 1068, 314, 468, 122, 'НАВИГАЦИЯ', navigationNames[navigation] || 'Не задано',
-        'Предпочтение владельца', p.accent);
-    cv.fillRect(64, 444, 1472, 1, p.line);
-    text(cv, 'Настройки хранятся локально; команды автомобилю не отправляются.', 66, 462, 14, p.dim);
+    var profiles = [
+        ['УТРО', '☀', profile === 'morning'],
+        ['ВЕЧЕР', '☾', profile === 'evening'],
+        ['ПОЕЗДКА', '↗', profile === 'commute'],
+        ['ДАЛЬНЯЯ', '⇢', profile === 'long_trip']
+    ];
+    profiles.forEach(function (item, index) {
+        var x = 64 + index * 370;
+        cv.fillRect(x, 174, 350, 112, item[2] ? p.panelAlt : p.panel);
+        cv.fillRect(x, 174, 350, 3, item[2] ? p.accent : p.line);
+        text(cv, item[1], x + 24, 222, 28, item[2] ? p.accent : p.dim, 'bold');
+        text(cv, item[0], x + 76, 222, 18, p.text, 'bold');
+        if (item[2]) text(cv, 'АКТИВЕН', x + 76, 254, 12, p.green);
+    });
+    card(cv, p, 64, 310, 470, 126, 'АКТИВНЫЙ ПРОФИЛЬ', profileNames[profile] || 'Неизвестный профиль', 'Локальное предпочтение владельца.', p.green);
+    card(cv, p, 566, 310, 470, 126, 'КЛИМАТ', climateNames[climate] || 'Не задано', 'Настройка предпочтения.', p.accent);
+    card(cv, p, 1068, 310, 468, 126, 'МУЛЬТИМЕДИА / НАВИГАЦИЯ', (mediaNames[media] || '—') + ' · ' + (navigationNames[navigation] || '—'), 'Без отправки команд автомобилю.', p.accent);
+    text(cv, 'Выбор профиля сохраняется в настройках приложения MGU.', 66, 478, 13, p.dim);
     return ctx.ui.image('COMFORT_DNA_GFX', cv);
-}
-
-mgu.run({
+}mgu.run({
     async start(ctx) {
         var ui = ctx.ui;
         var cbsGeneration = 0;
