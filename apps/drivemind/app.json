@@ -40,6 +40,10 @@
       "title": "Driver Profile",
       "buttons": [
         [
+          "PROFILE_COMFORT_DNA",
+          "Comfort DNA"
+        ],
+        [
           "PROFILE_VEHICLE_DNA",
           "Vehicle DNA"
         ],
@@ -144,6 +148,21 @@
         ],
         [
           "VEHICLE_DNA_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "COMFORT_DNA",
+      "kind": "canvas",
+      "title": "Comfort DNA",
+      "buttons": [
+        [
+          "COMFORT_DNA_PROFILE",
+          "Profile"
+        ],
+        [
+          "COMFORT_DNA_HOME",
           "Home"
         ]
       ]
