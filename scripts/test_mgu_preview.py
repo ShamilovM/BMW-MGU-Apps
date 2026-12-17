@@ -8,8 +8,8 @@ DIST = ROOT / "dist"
 PREVIEW = DIST / "mgu-preview.js"
 APP = DIST / "shamilov_drivemind-preview"
 FIXTURE = ROOT / "apps/drivemind/test/fixtures/g20-id7-offline.json"
-CLICKS = ["render", "BTN_PROFILE", "render", "PROFILE_AUTOMATION", "render", "AUTOMATION_PROFILE", "render", "PROFILE_HISTORY", "render", "HISTORY_PROFILE", "render", "PROFILE_HOME", "render", "BTN_SCENARIOS", "render", "SCENARIOS_LEARNING", "render", "LEARNING_HOME", "render", "BTN_LEARNING", "render", "BTN_PROFILE", "render", "PROFILE_VEHICLE_DNA", "render", "VEHICLE_DNA_HOME", "render", "BTN_PROFILE", "render", "PROFILE_COMFORT_DNA", "render", "COMFORT_DNA_HOME", "render", "BTN_PROFILE", "render", "PROFILE_VEHICLE_CARE", "render", "VEHICLE_CARE_HOME", "render", "BTN_PROFILE", "render", "PROFILE_DRIVING_EXPERIENCE", "render", "DRIVING_EXPERIENCE_HOME", "render"]
-EXPECTED = {"main_gfx", "profile_gfx", "scenarios_gfx", "learning_gfx", "automation_gfx", "history_gfx", "vehicle_dna_gfx", "comfort_dna_gfx", "vehicle_care_gfx", "driving_experience_gfx"}
+CLICKS = ["render", "BTN_PROFILE", "render", "PROFILE_MORE", "render", "MORE_AUTOMATION", "render", "AUTOMATION_PROFILE", "render", "PROFILE_MORE", "render", "MORE_HISTORY", "render", "HISTORY_PROFILE", "render", "PROFILE_MORE", "render", "MORE_DRIVING_EXPERIENCE", "render", "DRIVING_EXPERIENCE_HOME", "render", "BTN_SCENARIOS", "render", "SCENARIOS_LEARNING", "render", "LEARNING_HOME", "render", "BTN_LEARNING", "render", "BTN_PROFILE", "render", "PROFILE_VEHICLE_DNA", "render", "VEHICLE_DNA_HOME", "render", "BTN_PROFILE", "render", "PROFILE_COMFORT_DNA", "render", "COMFORT_DNA_HOME", "render", "BTN_PROFILE", "render", "PROFILE_VEHICLE_CARE", "render", "VEHICLE_CARE_HOME", "render"]
+EXPECTED = {"main_gfx", "profile_gfx", "scenarios_gfx", "learning_gfx", "automation_gfx", "history_gfx", "vehicle_dna_gfx", "comfort_dna_gfx", "vehicle_care_gfx", "driving_experience_gfx", "profile_more_gfx"}
 def main() -> int:
     output_arg = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
     fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -38,7 +38,7 @@ def main() -> int:
         for frame in frames:
             data = frame.read_bytes()
             if len(data) < 256 or data[:8] != bytes.fromhex("89504e470d0a1a0a"): raise RuntimeError("Invalid or empty PNG frame: " + frame.name)
-        print(f"PASS: {len(frames)} PNG frames captured; all ten screens rendered.")
+        print(f"PASS: {len(frames)} PNG frames captured; all eleven screens rendered.")
         print("NOTE: PNG existence validates rendering only; review screenshots for visual quality separately.")
     finally:
         if temporary is not None:
