@@ -24,13 +24,13 @@ export const TripSummarySchema = z.object({
   quality: TripQualitySchema,
 }).strict().superRefine((trip, context) => {
   if (Date.parse(trip.endedAt) < Date.parse(trip.startedAt)) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["endedAt"], message: "Trip end must not precede trip start." });
+    context.addIssue({ code: "custom", path: ["endedAt"], message: "Trip end must not precede trip start." });
   }
   if (trip.quality === "valid" && trip.sourceType !== "verified_vehicle_adapter") {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["sourceType"], message: "A valid trip requires a verified vehicle adapter." });
+    context.addIssue({ code: "custom", path: ["sourceType"], message: "A valid trip requires a verified vehicle adapter." });
   }
   if (trip.quality === "simulated" && trip.sourceType !== "simulated_fixture") {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["sourceType"], message: "Simulated trips must be marked as simulated fixtures." });
+    context.addIssue({ code: "custom", path: ["sourceType"], message: "Simulated trips must be marked as simulated fixtures." });
   }
 });
 
