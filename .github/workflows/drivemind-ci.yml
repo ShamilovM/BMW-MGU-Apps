@@ -93,7 +93,7 @@ jobs:
           python3 scripts/build_mgu_app.py shamilov_drivemind
           python3 - <<'PY'
           import json, tarfile
-          path = "dist/shamilov_drivemind@0.4.2.tgz"
+          path = "dist/shamilov_drivemind@0.4.3.tgz"
           with tarfile.open(path, "r:gz") as archive:
               names = archive.getnames()
               assert "package/package.json" in names
@@ -105,7 +105,7 @@ jobs:
               assert package.get("name") == app_spec["id"], "Store package id must stay stable"
               assert package.get("version") == app_spec["version"], "Store package version must match app manifest"
               assert package.get("mguInternet") is True
-          assert __import__("os").path.isfile("dist/shamilov_drivemind@0.4.2.mgu")
+          assert __import__("os").path.isfile("dist/shamilov_drivemind@0.4.3.mgu")
           print("MGU Store archive and local MGU bundle verified (placeholder SDK only).")
           PY
       - name: Install dependencies
