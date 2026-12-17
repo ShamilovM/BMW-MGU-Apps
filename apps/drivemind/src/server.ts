@@ -4,6 +4,9 @@ import { evaluateVehicleInsights } from "./domain/insights.js";
 import { ObservationBatchSchema } from "./domain/observation.js";
 import { createDemoObservations } from "./demo/generator.js";
 import { defaultVehicle, VehicleSchema } from "./domain/vehicle.js";
+import { DriverProfileSchema, PreferenceSignalBatchSchema } from "./domain/driver-profile.js";
+import { inferPreferences } from "./domain/preference-learning.js";
+import { evaluateScenario, ScenarioBatchSchema, ScenarioPreviewSchema } from "./domain/scenario-engine.js";
 import { JsonStore } from "./storage/json-store.js";
 
 const app = Fastify({ logger: true });
@@ -14,7 +17,7 @@ app.get("/", async (_request, reply) => reply.type("text/html; charset=utf-8").s
 app.get("/health", async () => ({
   status: "ok",
   service: "drivemind-api",
-  version: "0.2.0",
+  version: "0.3.0",
 }));
 
 app.get("/api/v1/vehicles", async () => store.listVehicles());
@@ -39,52 +42,128 @@ app.post("/api/v1/observations", async (request, reply) => {
   if (!parsed.success) {
     return reply.code(400).send({ error: "invalid_observations", details: parsed.error.flatten() });
   }
-
   for (const observation of parsed.data.observations) {
     if (!store.getVehicle(observation.vehicleId)) {
-      return reply.code(404).send({
-        error: "vehicle_not_found",
-        vehicleId: observation.vehicleId,
-      });
+      return reply.code(404).send({ error: "vehicle_not_found", vehicleId: observation.vehicleId });
     }
   }
-
   await store.addObservations(parsed.data.observations);
-  return reply.code(202).send({
-    accepted: parsed.data.observations.length,
-    storage: "local-json",
-  });
+  return reply.code(202).send({ accepted: parsed.data.observations.length, storage: "local-json" });
 });
 
 app.get("/api/v1/vehicles/:vehicleId/observations", async (request, reply) => {
   const { vehicleId } = request.params as { vehicleId: string };
-  if (!store.getVehicle(vehicleId)) {
-    return reply.code(404).send({ error: "vehicle_not_found" });
-  }
-  return {
-    vehicleId,
-    observations: store.listObservations(vehicleId),
-  };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  return { vehicleId, observations: store.listObservations(vehicleId) };
 });
 
 app.get("/api/v1/vehicles/:vehicleId/insights", async (request, reply) => {
   const { vehicleId } = request.params as { vehicleId: string };
-  if (!store.getVehicle(vehicleId)) {
-    return reply.code(404).send({ error: "vehicle_not_found" });
-  }
-  const observations = store.listObservations(vehicleId);
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
   return {
     vehicleId,
     generatedAt: new Date().toISOString(),
-    insights: evaluateVehicleInsights(observations),
+    insights: evaluateVehicleInsights(store.listObservations(vehicleId)),
+  };
+});
+
+app.get("/api/v1/vehicles/:vehicleId/driver-profile", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  return store.getDriverProfile(vehicleId);
+});
+
+app.put("/api/v1/vehicles/:vehicleId/driver-profile", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  const parsed = DriverProfileSchema.safeParse(request.body);
+  if (!parsed.success || parsed.data.vehicleId !== vehicleId) {
+    return reply.code(400).send({ error: "invalid_driver_profile", details: parsed.success ? "vehicleId does not match route" : parsed.error.flatten() });
+  }
+  const profile = { ...parsed.data, updatedAt: new Date().toISOString() };
+  await store.saveDriverProfile(profile);
+  return profile;
+});
+
+app.post("/api/v1/vehicles/:vehicleId/preference-signals", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  const parsed = PreferenceSignalBatchSchema.safeParse(request.body);
+  if (!parsed.success || parsed.data.signals.some((signal) => signal.vehicleId !== vehicleId)) {
+    return reply.code(400).send({ error: "invalid_preference_signals", details: parsed.success ? "vehicleId does not match route" : parsed.error.flatten() });
+  }
+
+  const profile = store.getDriverProfile(vehicleId);
+  if (!profile.learningEnabled) {
+    return reply.code(409).send({ error: "learning_disabled", message: "Обучение отключено владельцем; сигналы не сохранены." });
+  }
+
+  await store.addPreferenceSignals(parsed.data.signals);
+  const allSignals = store.listPreferenceSignals(vehicleId);
+  const inferred = inferPreferences(allSignals, profile.preferences, { learningEnabled: profile.learningEnabled });
+  const preferences = new Map(profile.preferences.map((item) => [item.key, item]));
+  for (const preference of inferred) {
+    if (preferences.get(preference.key)?.source !== "manual") preferences.set(preference.key, preference);
+  }
+  const updatedProfile = {
+    ...profile,
+    preferences: [...preferences.values()],
+    updatedAt: new Date().toISOString(),
+  };
+  await store.saveDriverProfile(updatedProfile);
+  return { accepted: parsed.data.signals.length, learned: inferred.length, profile: updatedProfile };
+});
+
+app.delete("/api/v1/vehicles/:vehicleId/learning-data", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  await store.clearLearningData(vehicleId);
+  return { vehicleId, deleted: true, retained: "manual_preferences" };
+});
+
+app.get("/api/v1/vehicles/:vehicleId/scenarios", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  return { vehicleId, scenarios: store.listScenarios(vehicleId) };
+});
+
+app.put("/api/v1/vehicles/:vehicleId/scenarios", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  const parsed = ScenarioBatchSchema.safeParse(request.body);
+  if (!parsed.success) {
+    return reply.code(400).send({ error: "invalid_scenarios", details: parsed.error.flatten() });
+  }
+  await store.saveScenarios(vehicleId, parsed.data.scenarios);
+  return { vehicleId, saved: parsed.data.scenarios.length, scenarios: store.listScenarios(vehicleId) };
+});
+
+app.post("/api/v1/vehicles/:vehicleId/scenarios/:scenarioId/preview", async (request, reply) => {
+  const { vehicleId, scenarioId } = request.params as { vehicleId: string; scenarioId: string };
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
+  const parsed = ScenarioPreviewSchema.safeParse(request.body);
+  if (!parsed.success) return reply.code(400).send({ error: "invalid_scenario_context", details: parsed.error.flatten() });
+  const scenario = store.listScenarios(vehicleId).find((item) => item.id === scenarioId);
+  if (!scenario) return reply.code(404).send({ error: "scenario_not_found" });
+
+  const profile = store.getDriverProfile(vehicleId);
+  const decision = evaluateScenario(scenario, {
+    ...parsed.data,
+    automaticExecutionEnabled: profile.automaticExecutionEnabled,
+    capabilities: [],
+  }, profile.preferences);
+  return {
+    vehicleId,
+    mode: "maximum_automation",
+    executionEnabled: false,
+    decision,
+    note: "Предварительная оценка безопасна: capability registry и адаптеры команд пока не подключены, поэтому команды автомобилю не отправляются.",
   };
 });
 
 app.post("/api/v1/demo/seed/:vehicleId", async (request, reply) => {
   const { vehicleId } = request.params as { vehicleId: string };
-  if (!store.getVehicle(vehicleId)) {
-    return reply.code(404).send({ error: "vehicle_not_found" });
-  }
+  if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
   const demoObservations = createDemoObservations(vehicleId);
   await store.replaceDemoObservations(vehicleId, demoObservations);
   return {
