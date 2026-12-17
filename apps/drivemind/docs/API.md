@@ -62,3 +62,10 @@ The preview endpoint does not accept capability claims from clients. Until a tru
 - `POST /api/v1/demo/seed/:vehicleId`
 
 Demo observations are explicitly marked `simulated` and cannot authorize automation.
+
+## Platform compatibility
+
+- `GET /api/v1/platform-compatibility` — declared MGU platform profiles (ID7 and ID8), their validation status and currently available capabilities.
+- `GET /api/v1/vehicles/:vehicleId/compatibility` — resolves the vehicle's `headUnit` label to ID7, ID8 or unknown. This is a conservative label parser, not hardware attestation.
+
+ID7 and ID8 are declared Store targets. Neither platform is marked vehicle-validated, and the capability list is intentionally empty until a trusted adapter verifies each signal/action on a specific vehicle and software version. Unknown platforms fail closed.
