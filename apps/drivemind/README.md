@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.0-64748b?style=flat-square" alt="Version 0.5.0">
+  <img src="https://img.shields.io/badge/version-0.5.1-64748b?style=flat-square" alt="Version 0.5.0">
   <img src="https://img.shields.io/badge/platform-BMW%20MGU-64748b?style=flat-square" alt="BMW MGU">
   <img src="https://img.shields.io/badge/iDrive-7%20%7C%208-64748b?style=flat-square" alt="iDrive 7 and 8">
   <img src="https://img.shields.io/badge/language-RU%20%7C%20EN-64748b?style=flat-square" alt="Russian and English">
@@ -119,6 +119,10 @@ MGU Store Updater устанавливает новую версию через 
 - API статуса совместимости ID7/ID8.
 
 **Пока не подключены и не подтверждены:** полноценный Vehicle Data Adapter, аппаратная идентификация головного устройства, реальные автомобильные команды и их обратное подтверждение. Предварительная оценка сценария использует пустой реестр возможностей, поэтому не выполняет команды автомобиля.
+
+## Локальная панель Core
+
+Откройте `http://127.0.0.1:3100` после запуска Core. Панель подключается к локальному API и предоставляет обзор, Vehicle DNA, Comfort DNA, Vehicle Care, Driving Experience, сценарии и обучение. Если задан `DRIVEMIND_API_TOKEN`, введите его в поле API-токена панели; токен хранится только в памяти текущей вкладки и не записывается в Local Storage. Панель позволяет вести историю обслуживания и редактировать ручные предпочтения Comfort DNA, но не отправляет команды автомобилю.
 
 ## Разработка Core
 
