@@ -48,9 +48,10 @@ test("local dashboard serves the connected multi-section DriveMind UI", async ()
   assert.ok(html.includes("/care/records"));
   assert.ok(html.includes("/driving-experience"));
   assert.ok(html.includes("Authorization"));
-  const inlineScript = html.match(/<script>([\\s\\S]*?)<\\/script>/);
-  assert.ok(inlineScript, "dashboard inline script must exist");
-  assert.doesNotThrow(() => new Script(inlineScript[1]!, { filename: "drivemind-dashboard.js" }));
+  const scriptStart = html.indexOf("<script>") + "<script>".length;
+  const scriptEnd = html.indexOf("</script>", scriptStart);
+  assert.ok(scriptStart >= "<script>".length && scriptEnd > scriptStart, "dashboard inline script must exist");
+  assert.doesNotThrow(() => new Script(html.slice(scriptStart, scriptEnd), { filename: "drivemind-dashboard.js" }));
 });
 
 test("unknown vehicle reads return 404", async () => {
