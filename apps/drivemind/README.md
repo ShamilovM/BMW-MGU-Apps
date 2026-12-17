@@ -129,6 +129,7 @@ npm run build
 - [Интерфейс MGU](docs/MGU_INTERFACE.md)
 - [Политика автоматизации](docs/AUTOMATION_POLICY.md)
 - [План развития](docs/ROADMAP.md)
+- [Протокол проверки на реальном автомобиле](docs/DEVICE_VALIDATION.md)
 
 ## Лицензия и распространение
 
