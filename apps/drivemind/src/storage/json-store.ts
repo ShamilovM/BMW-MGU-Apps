@@ -152,6 +152,35 @@ export class JsonStore {
     });
   }
 
+  async updateVehicleCareRecord(record: VehicleCareRecord): Promise<boolean> {
+    const validated = VehicleCareRecordSchema.parse(record);
+    let updated = false;
+    await this.enqueueWrite(async () => {
+      const index = this.snapshot.vehicleCareRecords.findIndex(
+        (item) => item.vehicleId === validated.vehicleId && item.id === validated.id,
+      );
+      if (index < 0) return;
+      this.snapshot.vehicleCareRecords[index] = structuredClone(validated);
+      await this.persist();
+      updated = true;
+    });
+    return updated;
+  }
+
+  async deleteVehicleCareRecord(vehicleId: string, recordId: string): Promise<boolean> {
+    let deleted = false;
+    await this.enqueueWrite(async () => {
+      const index = this.snapshot.vehicleCareRecords.findIndex(
+        (item) => item.vehicleId === vehicleId && item.id === recordId,
+      );
+      if (index < 0) return;
+      this.snapshot.vehicleCareRecords.splice(index, 1);
+      await this.persist();
+      deleted = true;
+    });
+    return deleted;
+  }
+
   listTripSummaries(vehicleId: string): TripSummary[] {
     return this.snapshot.tripSummaries
       .filter((trip) => trip.vehicleId === vehicleId)
