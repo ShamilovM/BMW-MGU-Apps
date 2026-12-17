@@ -75,6 +75,26 @@ jobs:
       - name: Test MGU Store package sanitization
         working-directory: .
         run: python3 scripts/test_build_mgu_app.py
+      - name: Smoke-test MGU Store build with placeholder SDK
+        working-directory: .
+        run: |
+          mkdir -p oap-sdk
+          printf '{"name":"oap-sdk","version":"0.0.0"}\n' > oap-sdk/package.json
+          printf 'module.exports = {};\n' > oap-sdk/index.js
+          python3 scripts/build_mgu_app.py shamilov_drivemind
+          python3 - <<'PY'
+          import json, tarfile
+          path = "dist/shamilov_drivemind@0.4.0.tgz"
+          with tarfile.open(path, "r:gz") as archive:
+              names = archive.getnames()
+              assert "package/package.json" in names
+              assert "package/javascript/app.js" in names
+              assert not any("/node_modules/oap-sdk/" in ("/" + name) for name in names)
+              package = json.load(archive.extractfile("package/package.json"))
+              assert package.get("mguInternet") is True
+          assert __import__("os").path.isfile("dist/shamilov_drivemind@0.4.0.mgu")
+          print("MGU Store archive and local MGU bundle verified (placeholder SDK only).")
+          PY
       - name: Install dependencies
         run: npm install
       - name: Type check
