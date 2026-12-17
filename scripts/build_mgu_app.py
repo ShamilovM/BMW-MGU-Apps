@@ -180,7 +180,7 @@ function textAdvance(font, character, size) {
     const glyph = font.glyphs[code];
     if (glyph) return glyph[6] * (size / font.size);
     const bitmap = CYRILLIC[code];
-    if (bitmap) return bitmap.advance * (size / 10);
+    if (bitmap) return bitmap.advance * (size / 16);
     const fallback = font.glyphs[63];
     return fallback ? fallback[6] * (size / font.size) : 0;
 }
@@ -228,7 +228,8 @@ function textAdvance(font, character, size) {
         const family = opts.font || 'label';
         const f = fonts.get(family, size * this.textScale);
         if (!f) return 0;
-        const s = String(str), sc = size / f.size, bitmapScale = size / 10, sp = opts.spacing || 0;
+        c = rgba(c);
+        const s = String(str), sc = size / f.size, bitmapScale = size / 16, sp = opts.spacing || 0;
         let width = 0;
         for (const ch of s) width += textAdvance(f, ch, size);
         const w = width + sp * Math.max(0, s.length - 1);
@@ -255,11 +256,11 @@ function textAdvance(font, character, size) {
             if (!glyph && CYRILLIC[code]) {
                 flushGlyphs();
                 const bitmap = CYRILLIC[code];
-                for (let row = 0; row < 10; row++) {
+                for (let row = 0; row < 20; row++) {
                     const mask = bitmap.rows[row];
-                    for (let column = 0; column < 12; column++) {
-                        if (mask & (1 << (11 - column))) {
-                            this.fillRect(pen + column * bitmapScale, y + (row - 8) * bitmapScale, bitmapScale, bitmapScale, c);
+                    for (let column = 0; column < 20; column++) {
+                        if (mask & (1 << (19 - column))) {
+                            this.fillRect(pen + column * bitmapScale, y + (row - 15) * bitmapScale, bitmapScale, bitmapScale, c);
                         }
                     }
                 }
