@@ -36,7 +36,11 @@ class CyrillicFontTests(unittest.TestCase):
             )
         return baker
 
-    def fake_baker(self, args, cwd=None):
+    def fake_baker(self, args, cwd=None, env=None):
+        self.assertIsNotNone(env)
+        pythonpath = env.get("PYTHONPATH", "").split(os.pathsep)
+        self.assertTrue(pythonpath)
+        self.assertTrue(os.path.isdir(pythonpath[0]))
         output = os.path.join(cwd, "runtime", "fonts")
         os.makedirs(output, exist_ok=True)
         glyphs = {str(ord(ch)): [0, 0, 8, 12, 0, 0, 8] for ch in "АЯаяЁё"}
