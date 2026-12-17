@@ -148,6 +148,7 @@ npm run build
 - [Интерфейс MGU](docs/MGU_INTERFACE.md)
 - [Политика автоматизации](docs/AUTOMATION_POLICY.md)
 - [Безопасность, приватность и обработка данных](docs/SECURITY_PRIVACY.md)
+- [Контракт будущего MGU ↔ Core bridge](docs/CORE_BRIDGE_CONTRACT.md)
 - [План развития](docs/ROADMAP.md)
 - [Протокол проверки на реальном автомобиле](docs/DEVICE_VALIDATION.md)
 
