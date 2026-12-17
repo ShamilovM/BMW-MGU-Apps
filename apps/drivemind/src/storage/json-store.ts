@@ -191,7 +191,13 @@ export class JsonStore {
   async addTripSummaries(items: TripSummary[]): Promise<void> {
     const validated = items.map((item) => TripSummarySchema.parse(item));
     await this.enqueueWrite(async () => {
-      this.snapshot.tripSummaries.push(...validated.map((item) => structuredClone(item)));
+      for (const item of validated) {
+        const index = this.snapshot.tripSummaries.findIndex(
+          (existing) => existing.vehicleId === item.vehicleId && existing.id === item.id,
+        );
+        if (index >= 0) this.snapshot.tripSummaries[index] = structuredClone(item);
+        else this.snapshot.tripSummaries.push(structuredClone(item));
+      }
       await this.persist();
     });
   }
