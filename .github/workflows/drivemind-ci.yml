@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "apps/drivemind/**"
+      - "scripts/**"
+      - "mgu-repo.json"
       - ".github/workflows/drivemind-ci.yml"
   push:
     branches:
@@ -11,6 +13,8 @@ on:
       - feature/drivemind-foundation
     paths:
       - "apps/drivemind/**"
+      - "scripts/**"
+      - "mgu-repo.json"
       - ".github/workflows/drivemind-ci.yml"
 
 concurrency:
@@ -35,13 +39,28 @@ jobs:
           node - <<'NODE'
           const m = require('./app.json');
           const names = (m.screens || []).map(s => s.name);
-          if (m.id !== 'drivemind' || !m.version || !names.length || new Set(names).size !== names.length) {
+          if (m.id !== 'shamilov_drivemind' || !m.version || !names.length || new Set(names).size !== names.length) {
             throw new Error('Invalid DriveMind MGU manifest');
           }
-          if (!['MAIN', 'PROFILE', 'SCENARIOS', 'LEARNING', 'AUTOMATION'].every(name => names.includes(name))) {
+          if (!['MAIN', 'PROFILE', 'SCENARIOS', 'LEARNING', 'AUTOMATION', 'HISTORY'].every(name => names.includes(name))) {
             throw new Error('Required DriveMind assistant screens are missing');
           }
           console.log('MGU manifest OK:', m.id, m.version, names.length, 'screens');
+          NODE
+      - name: Validate MGU Store source
+        working-directory: .
+        run: |
+          node - <<'NODE'
+          const repo = require('./mgu-repo.json');
+          const app = repo.components?.find(x => x.id === 'shamilov_drivemind');
+          if (repo.schema !== 1 || !app || app.kind !== 'app' || app.path !== 'apps/drivemind' ||
+              JSON.stringify(app.mguHmi) !== JSON.stringify(['ID7']) ||
+              app.build?.python !== 'scripts/build_mgu_app.py' ||
+              app.build?.sdk !== 'oap-sdk' ||
+              app.build?.output !== 'dist/{id}@{version}.tgz') {
+            throw new Error('Invalid MGU Store Repo tree definition');
+          }
+          console.log('MGU Store source OK:', app.id, app.mguHmi.join(','));
           NODE
       - name: Syntax check native MGU entry point
         run: |
@@ -51,7 +70,8 @@ jobs:
             exit 1
           fi
       - name: Validate standalone MGU package helpers
-        run: python3 -m py_compile ../../scripts/build_mgu_app.py ../../scripts/extract_mgu_sdk.py ../../scripts/package_mgu_install.py
+        working-directory: .
+        run: python3 -m py_compile scripts/build_mgu_app.py scripts/extract_mgu_sdk.py scripts/package_mgu_install.py
       - name: Install dependencies
         run: npm install
       - name: Type check
