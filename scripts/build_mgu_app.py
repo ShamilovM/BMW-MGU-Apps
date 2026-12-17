@@ -62,7 +62,7 @@ def patch_cyrillic_runtime(toolkit_dir, repository_root):
     asset = os.path.join(repository_root, "apps", SOURCE_APP_DIR, "assets", "cyrillic-bitmap.json")
     with open(asset, "r", encoding="utf-8") as handle:
         glyphs = json.load(handle)
-    required = {str(ord(ch)) for ch in "АаЯяЁё"}
+    required = {str(ord(ch)) for ch in "АаЯяЁё·—"}
     if not required.issubset(glyphs):
         raise RuntimeError("Cyrillic bitmap asset is missing required Russian glyphs")
     for code, glyph in glyphs.items():
