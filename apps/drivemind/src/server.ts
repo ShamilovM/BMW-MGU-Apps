@@ -53,7 +53,7 @@ app.get("/api/v1/vehicles/:vehicleId/export", async (request, reply) => {
   const { vehicleId } = request.params as { vehicleId: string };
   const exported = store.exportVehicleData(vehicleId);
   if (!exported) return reply.code(404).send({ error: "vehicle_not_found" });
-  reply.header("Content-Disposition", `attachment; filename="drivemind-${vehicleId}-export.json"`);
+  reply.header("Content-Disposition", 'attachment; filename="drivemind-vehicle-export.json"');
   reply.header("Cache-Control", "no-store");
   return reply.type("application/json; charset=utf-8").send(exported);
 });
