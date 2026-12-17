@@ -12,7 +12,7 @@ async function withStore(run: (directory: string, file: string) => Promise<void>
   try { await run(directory, file); } finally { await rm(directory, { recursive: true, force: true }); }
 }
 
-test("creates a valid v5 store and persists observations across restart", async () => {
+test("creates a valid v6 store and persists observations across restart", async () => {
   await withStore(async (_directory, file) => {
     const store = new JsonStore(file);
     await store.init();
@@ -27,7 +27,7 @@ test("creates a valid v5 store and persists observations across restart", async 
   });
 });
 
-test("migrates v1 data to v5 without dropping vehicle observations", async () => {
+test("migrates v1 data to v6 without dropping vehicle observations", async () => {
   await withStore(async (_directory, file) => {
     const observation = {
       vehicleId: defaultVehicle.id, metric: "battery_voltage", value: 12.2, unit: "V",
@@ -45,7 +45,7 @@ test("migrates v1 data to v5 without dropping vehicle observations", async () =>
   });
 });
 
-test("migrates v2 data to v5 and initializes an unverified Vehicle DNA catalog", async () => {
+test("migrates v2 data to v6 and initializes an unverified Vehicle DNA catalog", async () => {
   await withStore(async (_directory, file) => {
     await writeFile(file, JSON.stringify({ version: 2, vehicles: [defaultVehicle], observations: [], driverProfiles: [], preferenceSignals: [], scenarios: [] }), "utf8");
     const store = new JsonStore(file);
@@ -70,7 +70,7 @@ test("persists Vehicle DNA catalog across restart", async () => {
   });
 });
 
-test("migrates v3 data to v5 and initializes default comfort profiles", async () => {
+test("migrates v3 data to v6 and initializes default comfort profiles", async () => {
   await withStore(async (_directory, file) => {
     await writeFile(file, JSON.stringify({ version: 3, vehicles: [defaultVehicle], observations: [], driverProfiles: [], preferenceSignals: [], scenarios: [], vehicleFeatures: [] }), "utf8");
     const store = new JsonStore(file);
@@ -79,6 +79,43 @@ test("migrates v3 data to v5 and initializes default comfort profiles", async ()
     assert.equal(store.listComfortProfiles(defaultVehicle.id).filter((profile) => profile.active).length, 1);
     const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
     assert.equal(persisted.version, 5);
+  });
+});
+
+test("persists Vehicle Care owner records and verified trip summaries", async () => {
+  await withStore(async (_directory, file) => {
+    const store = new JsonStore(file);
+    await store.init();
+    await store.addVehicleCareRecord({
+      id: "care-oil-1", vehicleId: defaultVehicle.id, category: "scheduled_service",
+      title: "Замена моторного масла", performedAt: "2026-12-01T10:00:00.000Z",
+      odometerKm: 60000, provider: "Owner entry", source: "owner_entry", createdAt: "2026-12-17T10:00:00.000Z",
+    });
+    await store.addTripSummaries([{
+      id: "trip-1", vehicleId: defaultVehicle.id, startedAt: "2026-12-16T08:00:00.000Z",
+      endedAt: "2026-12-16T09:00:00.000Z", distanceKm: 42.5,
+      sourceType: "verified_vehicle_adapter", source: "test-adapter", quality: "valid",
+    }]);
+    const restarted = new JsonStore(file);
+    await restarted.init();
+    assert.equal(restarted.listVehicleCareRecords(defaultVehicle.id)[0]?.title, "Замена моторного масла");
+    assert.equal(restarted.listTripSummaries(defaultVehicle.id)[0]?.distanceKm, 42.5);
+  });
+});
+
+test("migrates v5 data to v6 and initializes Vehicle Care and Driving Experience collections", async () => {
+  await withStore(async (_directory, file) => {
+    await writeFile(file, JSON.stringify({
+      version: 5, vehicles: [defaultVehicle], observations: [], driverProfiles: [], preferenceSignals: [],
+      scenarios: [], vehicleFeatures: [], comfortProfiles: [], comfortProfileRevisions: [{ vehicleId: defaultVehicle.id, revision: 3 }],
+    }), "utf8");
+    const store = new JsonStore(file);
+    await store.init();
+    const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
+    assert.equal(persisted.version, 6);
+    assert.equal(store.listVehicleCareRecords(defaultVehicle.id).length, 0);
+    assert.equal(store.listTripSummaries(defaultVehicle.id).length, 0);
+    assert.equal(store.getComfortProfilesRevision(defaultVehicle.id), 3);
   });
 });
 
