@@ -98,6 +98,8 @@ The local JsonStore format is v6. Migrations from v1-v5 preserve existing data a
 
 - `GET /api/v1/vehicles/:vehicleId/care` — list owner-entered service history and report whether live health signals are available.
 - `POST /api/v1/vehicles/:vehicleId/care/records` — create an owner-entered maintenance, repair, inspection, tire, battery or other service-history record.
+- `PUT /api/v1/vehicles/:vehicleId/care/records/:recordId` — update an existing owner-entered record.
+- `DELETE /api/v1/vehicles/:vehicleId/care/records/:recordId` — delete an owner-entered record.
 
 A record is explicitly tagged `source: "owner_entry"`. It is a historical note, not proof of current vehicle condition, service compliance, battery health, tire condition or a BMW diagnostic result. The API does not expose a client-write endpoint for live health signals. Such signals remain unavailable until an individually verified read-only adapter provides them.
 
