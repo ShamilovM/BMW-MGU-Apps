@@ -77,6 +77,47 @@ class Canvas {
 }"""
             with open(os.path.join(runtime, "canvas.js"), "w", encoding="utf-8") as handle:
                 handle.write(canvas_source)
+            record_source = """const fonts = require('./fonts');
+class Recorder {
+    text(str, x, y, size, c, opts) {
+        opts = opts || {};
+        const family = opts.font || 'label';
+        const f = fonts.get(family, size * this.textScale);
+        if (!f) return 0;
+        const s = String(str), sc = size / f.size, sp = opts.spacing || 0;
+        const w = fonts.measure(f, s) * sc + sp * Math.max(0, s.length - 1);
+        let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
+        let cnt = 0;
+        const head = this.n;
+        this._grow(4 + s.length * 8);
+        const fl = this.f, u = this.u;
+        let i = head + 4;
+        for (const ch of s) {
+            const g = f.glyphs[ch.codePointAt(0)] || f.glyphs[63];
+            if (!g) continue;
+            const gx = g[0], gy = g[1], gw = g[2], gh = g[3];
+            if (gw && gh) {
+                fl[i++] = pen + g[4] * sc; fl[i++] = y + g[5] * sc; fl[i++] = gw * sc; fl[i++] = gh * sc;
+                fl[i++] = gx; fl[i++] = gy; fl[i++] = gx + gw; fl[i++] = gy + gh;
+                cnt++;
+            }
+            pen += g[6] * sc + sp;
+        }
+        if (cnt) {
+            const aid = atlasId(f, family); this.atlases.add(aid);
+            u[head] = OP.GLYPHS; u[head + 1] = aid; u[head + 2] = pack(c); u[head + 3] = cnt;
+            this.n = i;
+        }
+        return w;
+    }
+    textWidth(str, size, opts) {
+        const f = fonts.get((opts && opts.font) || 'label', size * this.textScale);
+        const s = String(str);
+        return f ? fonts.measure(f, s) * (size / f.size) + ((opts && opts.spacing) || 0) * Math.max(0, s.length - 1) : 0;
+    }
+}"""
+            with open(os.path.join(runtime, "record.js"), "w", encoding="utf-8") as handle:
+                handle.write(record_source)
 
             BUILDER.patch_cyrillic_runtime(directory, os.path.dirname(os.path.dirname(SCRIPT)))
 
@@ -91,6 +132,11 @@ class Canvas {
             self.assertIn("function textAdvance", patched_canvas)
             self.assertIn("bitmap.rows[row]", patched_canvas)
             self.assertIn("column < 12", patched_canvas)
+            with open(os.path.join(runtime, "record.js"), "r", encoding="utf-8") as handle:
+                patched_record = handle.read()
+            self.assertIn("const CYRILLIC = require('./cyrillic-bitmap.json')", patched_record)
+            self.assertIn("function textAdvance", patched_record)
+            self.assertIn("this.fillRect(pen + column * bitmapScale", patched_record)
 
     def test_build_script_has_no_runtime_font_install_or_external_font_fetch(self):
         with open(SCRIPT, "r", encoding="utf-8") as handle:
