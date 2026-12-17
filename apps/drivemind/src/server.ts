@@ -197,12 +197,15 @@ app.get("/api/v1/vehicles/:vehicleId/driving-experience", async (request, reply)
   const { vehicleId } = request.params as { vehicleId: string };
   if (!store.getVehicle(vehicleId)) return reply.code(404).send({ error: "vehicle_not_found" });
   const trips = store.listTripSummaries(vehicleId);
+  const overview = buildDrivingExperienceOverview(trips);
   return {
     vehicleId,
     trips,
-    overview: buildDrivingExperienceOverview(trips),
-    tripSourceAvailable: false,
-    note: "Сводка рассчитывается только по поездкам с quality=valid от verified_vehicle_adapter. Источник поездок для этого автомобиля пока не подключён.",
+    overview,
+    tripSourceAvailable: overview.available,
+    note: overview.available
+      ? "Сводные показатели рассчитаны по поездкам с quality=valid от verified_vehicle_adapter."
+      : "Источник поездок для этого автомобиля пока не подключён. Симулированные, устаревшие и неподтверждённые данные не участвуют в расчётах.",
   };
 });
 
