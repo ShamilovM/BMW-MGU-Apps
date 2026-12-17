@@ -17,7 +17,7 @@ DriveMind is a personalized driver assistant for BMW MGU. It learns stable, non-
 | Capability Registry | Records adapter-confirmed operations and their safety constraints |
 | Vehicle Data Adapter | Reads only documented and permissioned signals |
 | Action Adapter | Executes only allowlisted, confirmed comfort/media/navigation operations |
-| Audit Log | Records trigger, evidence, decision, action result and failure |
+| Audit Log | Planned; records trigger, evidence, decision, action result and failure |
 
 ## Decision pipeline
 
@@ -37,6 +37,7 @@ DriveMind is a personalized driver assistant for BMW MGU. It learns stable, non-
 - Explicit owner preferences always override inferred preferences.
 - The owner can disable learning, edit a preference, or remove learned data.
 - The initial learner uses deterministic rules, not an opaque model.
+- Learning is skipped when the owner disables it; explicit signals are not treated as passive habit evidence.
 
 ## Automation boundary
 
@@ -52,17 +53,27 @@ Maximum automation is not unrestricted vehicle control. The engine requires all 
 
 Unknown motion state fails closed for stationary-only actions. Critical vehicle-control and ECU programming operations are out of scope. See [AUTOMATION_POLICY.md](AUTOMATION_POLICY.md).
 
-## Data provenance
+The current scenario preview endpoint deliberately supplies an empty capability registry. It can therefore return suggestions, but cannot authorize or execute vehicle commands.
 
-Every observation carries source, observed time, unit, quality and adapter identity. Every inferred preference records sample count, confidence and update time. Every automation decision records evidence and a reason. Simulated data never authorizes real-world action.
+## Persistence and API
 
-## Persistence and privacy
+JsonStore format v2 persists vehicle observations, driver profiles, preference signals and scenario definitions. Existing v1 data is migrated on startup without discarding vehicle observations.
 
-Profile and learning data should be stored locally by default, with explicit export and delete controls. Precise route traces are not required for initial habit learning; use coarse labels and time windows where possible. Retention and sync must be owner-configurable.
+Implemented endpoints include profile read/write, preference-signal ingestion, learned-data deletion, scenario read/write and scenario preview. See [API.md](API.md).
+
+The Core API currently has no authentication and binds to loopback by default. It is for local development only and must not be exposed to a LAN or public network until authenticated pairing, authorization and transport security are implemented.
+
+## Data provenance and privacy
+
+Every vehicle observation carries source, observed time, unit and quality. Every inferred preference records sample count, confidence and update time. Simulated data never authorizes real-world action.
+
+Precise route traces are not required for initial habit learning; use coarse labels and time windows where possible. Retention and sync must be owner-configurable. The delete-learning endpoint removes stored preference signals and inferred preferences while retaining manual preferences.
 
 ## Known integration gaps
 
 - No verified live Vehicle Data Adapter is connected to the target G20.
 - No MGU-to-Core transport is verified.
 - No climate, media, navigation or comfort write capability is confirmed.
-- The new preference learner and scenario evaluator are domain foundations; API persistence and action adapters remain future work.
+- No capability registry is populated by a trusted adapter.
+- No action adapter or automation audit log is connected.
+- MGU package signing, Store submission and on-car validation remain outstanding.
