@@ -69,3 +69,11 @@ Demo observations are explicitly marked `simulated` and cannot authorize automat
 - `GET /api/v1/vehicles/:vehicleId/compatibility` — resolves the vehicle's `headUnit` label to ID7, ID8 or unknown. This is a conservative label parser, not hardware attestation.
 
 ID7 and ID8 are declared Store targets. Neither platform is marked vehicle-validated, and the capability list is intentionally empty until a trusted adapter verifies each signal/action on a specific vehicle and software version. Unknown platforms fail closed.
+
+## Vehicle DNA (read-only catalogue)
+
+- `GET /api/v1/vehicles/:vehicleId/features` — returns the vehicle-specific feature catalogue, evidence, dependencies and verification status.
+
+New catalog entries start as `unknown`. Confirmed statuses require explicit evidence and provenance in the domain schema. The API does not expose a client-controlled capability registration endpoint: an app client cannot self-assert that an equipment item or vehicle command is verified. This catalogue is informational and does not perform coding or activate vehicle functions.
+
+The local JsonStore format is v3. Existing v1 and v2 data is migrated on startup; vehicle observations, profiles, preference signals and scenarios are preserved. A starter Vehicle DNA catalogue is created for the default G20 profile with every feature marked `unknown`.
