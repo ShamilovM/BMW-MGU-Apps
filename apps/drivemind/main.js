@@ -101,7 +101,7 @@ function renderMain(ctx) {
         text(cv, item[1], x + 22, 408, 15, p.dim);
         text(cv, item[2], x + 22, 440, 14, p.dim);
     });
-    text(cv, 'ФУНКЦИИ ПОКАЗЫВАЮТСЯ ПОСЛЕ ПРОВЕРКИ КОМПЛЕКТАЦИИ И ВОЗМОЖНОСТЕЙ MGU', 66, 488, 12, p.dim);
+    text(cv, 'ФУНКЦИИ ПОКАЗЫВАЮТСЯ ПОСЛЕ ПРОВЕРКИ СОВМЕСТИМОСТИ', 66, 474, 12, p.dim);
     return ctx.ui.image('MAIN_GFX', cv);
 }function renderProfile(ctx) {
     var view = base(ctx, '02 / 12', 'Профиль водителя', 'Ваши предпочтения, сценарии и индивидуальные настройки.');
