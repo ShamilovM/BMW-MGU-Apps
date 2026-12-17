@@ -1,0 +1,44 @@
+{
+  "fixtureId": "g20-id7-offline-01",
+  "description": "Synthetic BMW G20 / MGU ID7 context for offline DriveMind logic tests only.",
+  "simulated": true,
+  "vehicle": {
+    "make": "BMW",
+    "model": "330i xDrive",
+    "chassis": "G20",
+    "modelYear": 2022,
+    "headUnit": "MGU",
+    "platform": "ID7",
+    "region": "US"
+  },
+  "observations": [
+    {
+      "signal": "motionState",
+      "value": "stationary",
+      "unit": "enum",
+      "source": "offline-simulator",
+      "quality": "simulated",
+      "observedAt": "2026-12-17T12:00:00.000Z"
+    },
+    {
+      "signal": "ambientTemperature",
+      "value": 8,
+      "unit": "Cel",
+      "source": "offline-simulator",
+      "quality": "simulated",
+      "observedAt": "2026-12-17T12:00:00.000Z"
+    }
+  ],
+  "capabilities": [],
+  "actionAdapter": {
+    "connected": false,
+    "allowExecution": false,
+    "sink": "isolated-test-log-only"
+  },
+  "safetyAssertions": {
+    "simulatedSignalsCannotAuthorizeExecution": true,
+    "unknownMotionStateFailsClosed": true,
+    "unverifiedCapabilitiesRemainSuggestions": true,
+    "vehicleCommandsDisabled": true
+  }
+}
