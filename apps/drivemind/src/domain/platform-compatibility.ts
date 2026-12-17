@@ -14,7 +14,7 @@ export const PLATFORM_PROFILES = [
   {
     id: "ID8",
     label: "BMW MGU / iDrive 8",
-    storeDeclaredCompatible: true,
+    storeDeclaredCompatible: false,
     vehicleValidated: false,
     availableCapabilities: [],
   },
@@ -47,11 +47,15 @@ export function resolvePlatformCompatibility(headUnit?: string): PlatformCompati
       message: "Поколение MGU не определено. Функции автомобиля не активированы.",
     };
   }
+  const profile = PLATFORM_PROFILES.find((item) => item.id === platform);
+  const storeEligible = profile?.storeDeclaredCompatible ?? false;
   return {
     platform,
-    storeEligible: true,
+    storeEligible,
     validation: "not_vehicle_validated",
     capabilities: [],
-    message: "Платформа заявлена совместимой для MGU Store, но работа на этом автомобиле ещё не проверена. Автомобильные возможности не подтверждены.",
+    message: storeEligible
+      ? "Платформа указана как целевая для MGU Store, но работа на этом автомобиле ещё не проверена. Автомобильные возможности не подтверждены."
+      : "Платформа распознана, но не включена в текущий каталог MGU Store. Совместимость приложения не заявлена; автомобильные функции не активированы.",
   };
 }
