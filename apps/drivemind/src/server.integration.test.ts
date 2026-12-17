@@ -35,6 +35,20 @@ test("health and vehicle endpoints expose the initialized local G20 profile", as
   assert.ok(vehicles.json().some((vehicle: { id: string }) => vehicle.id === vehicleId));
 });
 
+test("local dashboard serves the connected multi-section DriveMind UI", async () => {
+  const response = await app.inject({ method: "GET", url: "/" });
+  assert.equal(response.statusCode, 200);
+  assert.match(response.headers["content-type"] ?? "", /text\/html/);
+  const html = response.body;
+  for (const section of ["home", "vehicle", "comfort", "care", "driving", "scenarios", "learning"]) {
+    assert.ok(html.includes('data-view="' + section + '"'), "missing dashboard navigation: " + section);
+    assert.ok(html.includes('id="view-' + section + '"'), "missing dashboard view: " + section);
+  }
+  assert.ok(html.includes("/care/records"));
+  assert.ok(html.includes("/driving-experience"));
+  assert.ok(html.includes("Authorization"));
+});
+
 test("unknown vehicle reads return 404", async () => {
   const response = await app.inject({ method: "GET", url: "/api/v1/vehicles/not-a-vehicle" });
   assert.equal(response.statusCode, 404);
