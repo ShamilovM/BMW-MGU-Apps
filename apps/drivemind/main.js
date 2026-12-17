@@ -1,5 +1,8 @@
 'use strict';
 
+var drivemindI18n = require('./i18n.cjs');
+var activeLocale = 'ru';
+
 /*
  * DriveMind native MGU UI.
  * The interface is rendered with the pinned MGU App Kit canvas API.
@@ -41,7 +44,7 @@ function palette(theme) {
 }
 
 function text(cv, value, x, y, size, color, font) {
-    cv.text(String(value), x, y, size, color, { font: font || 'label' });
+    cv.text(drivemindI18n.translate(value, activeLocale), x, y, size, color, { font: font || 'label' });
 }
 
 function card(cv, p, x, y, w, h, title, value, note, accent) {
@@ -53,6 +56,7 @@ function card(cv, p, x, y, w, h, title, value, note, accent) {
 }
 
 function base(ctx, screen, title, subtitle) {
+    activeLocale = drivemindI18n.resolveLocale(setting(ctx, 'language', 'ru'));
     var cv = ctx.canvas(WIDTH, HEIGHT);
     var p = palette(ctx.theme());
     cv.clear(p.bg);
