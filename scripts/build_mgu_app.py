@@ -7,7 +7,6 @@ artifact; the head unit's deploy tool links the app against its own donor.
 """
 from __future__ import print_function
 
-import gzip
 import io
 import json
 import os
@@ -59,98 +58,113 @@ def enable_commonjs_helpers(build_tool):
 
 
 def patch_cyrillic_runtime(toolkit_dir, repository_root):
-    """Install a pre-baked Cyrillic fallback atlas and teach App Kit to use it."""
-    asset = os.path.join(repository_root, "apps", SOURCE_APP_DIR, "assets", "cyrillic-fallback.json.gz")
-    with gzip.open(asset, "rt", encoding="utf-8") as handle:
-        families = json.load(handle)
-    if "cyrillic" not in families:
-        raise RuntimeError("Cyrillic fallback font asset is missing its regular family")
+    """Install compact bitmap glyphs and patch App Kit's text fallback."""
+    asset = os.path.join(repository_root, "apps", SOURCE_APP_DIR, "assets", "cyrillic-bitmap.json")
+    with open(asset, "r", encoding="utf-8") as handle:
+        glyphs = json.load(handle)
     required = {str(ord(ch)) for ch in "АаЯяЁё"}
-    glyphs = families["cyrillic"].get("sizes", [{}])[0].get("glyphs", {})
     if not required.issubset(glyphs):
-        raise RuntimeError("Cyrillic fallback font asset is missing required Russian glyphs")
+        raise RuntimeError("Cyrillic bitmap asset is missing required Russian glyphs")
+    for code, glyph in glyphs.items():
+        if not isinstance(glyph, dict) or len(glyph.get("rows", [])) != 10 or not isinstance(glyph.get("advance"), (int, float)):
+            raise RuntimeError("Invalid Cyrillic bitmap glyph: " + code)
 
-    kit_root = os.path.join(toolkit_dir, "runtime")
-    font_dir = os.path.join(kit_root, "fonts")
-    for name, family in families.items():
-        target = os.path.join(font_dir, name + ".json")
-        if not os.path.isfile(target):
-            raise RuntimeError("Pinned App Kit font loader path changed: " + target)
-        with open(target, "w", encoding="utf-8", newline="\n") as handle:
-            json.dump(family, handle, ensure_ascii=True, separators=(",", ":"))
-            handle.write("\n")
-
-    fonts_path = os.path.join(kit_root, "fonts.js")
-    with open(fonts_path, "r", encoding="utf-8") as handle:
-        fonts_source = handle.read()
-    old_get = """    if (!best.alpha) best.alpha = zlib.inflateSync(Buffer.from(best._alpha, 'base64'));
-    return best;"""
-    new_get = """    if (!best.alpha) best.alpha = zlib.inflateSync(Buffer.from(best._alpha, 'base64'));
-    if (name === 'label' || name === 'bold') {
-        const fallbackFamily = family('cyrillic');
-        if (fallbackFamily) {
-            const fallback = fallbackFamily[0];
-            if (!fallback.alpha) fallback.alpha = zlib.inflateSync(Buffer.from(fallback._alpha, 'base64'));
-            best.fallback = fallback;
-        }
-    }
-    return best;"""
-    if fonts_source.count(old_get) != 1:
-        raise RuntimeError("Pinned App Kit font selection changed; refusing an unreviewed Cyrillic patch")
-    fonts_source = fonts_source.replace(old_get, new_get, 1)
-
-    old_measure = """function measure(f, s) {
-    let w = 0;
-    for (const ch of s) { const g = f.glyphs[ch.codePointAt(0)] || f.glyphs[63]; if (g) w += g[6]; }
-    return w;
-}"""
-    new_measure = """function measure(f, s) {
-    let w = 0;
-    for (const ch of s) {
-        const code = ch.codePointAt(0);
-        const glyph = f.glyphs[code];
-        if (glyph) w += glyph[6];
-        else if (f.fallback && f.fallback.glyphs[code]) w += f.fallback.glyphs[code][6] * f.size / f.fallback.size;
-        else if (f.glyphs[63]) w += f.glyphs[63][6];
-    }
-    return w;
-}"""
-    if fonts_source.count(old_measure) != 1:
-        raise RuntimeError("Pinned App Kit font measurement changed; refusing an unreviewed Cyrillic patch")
-    fonts_source = fonts_source.replace(old_measure, new_measure, 1)
-    with open(fonts_path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(fonts_source)
-
-    canvas_path = os.path.join(kit_root, "canvas.js")
+    runtime_dir = os.path.join(toolkit_dir, "runtime")
+    shutil.copy2(asset, os.path.join(runtime_dir, "cyrillic-bitmap.json"))
+    canvas_path = os.path.join(runtime_dir, "canvas.js")
     with open(canvas_path, "r", encoding="utf-8") as handle:
-        canvas_source = handle.read()
-    old_text = """        for (const ch of s) {
+        source = handle.read()
+
+    old_import = "const fonts = require('./fonts');"
+    new_import = old_import + "\nconst CYRILLIC = require('./cyrillic-bitmap.json');"
+    if source.count(old_import) != 1:
+        raise RuntimeError("Pinned App Kit canvas imports changed; refusing an unreviewed Cyrillic patch")
+    source = source.replace(old_import, new_import, 1)
+
+    old_rad = "const RAD = Math.PI / 180;"
+    new_rad = """const RAD = Math.PI / 180;
+
+function textAdvance(font, character, size) {
+    const code = character.codePointAt(0);
+    const glyph = font.glyphs[code];
+    if (glyph) return glyph[6] * (size / font.size);
+    const bitmap = CYRILLIC[code];
+    if (bitmap) return bitmap.advance * (size / 10);
+    const fallback = font.glyphs[63];
+    return fallback ? fallback[6] * (size / font.size) : 0;
+}"""
+    if source.count(old_rad) != 1:
+        raise RuntimeError("Pinned App Kit canvas constants changed; refusing an unreviewed Cyrillic patch")
+    source = source.replace(old_rad, new_rad, 1)
+
+    old_text = """        const scale = size / f.size;
+        const s = String(str);
+        const w = fonts.measure(f, s) * scale + (opts.spacing || 0) * Math.max(0, s.length - 1);
+        let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
+        for (const ch of s) {
             const g = f.glyphs[ch.codePointAt(0)] || f.glyphs[63];
             if (!g) continue;
             const [gx, gy, gw, gh, ox, oy, adv] = g;
             if (gw && gh) this._blit(f, gx, gy, gw, gh, pen + ox * scale, y + oy * scale, scale, c);
             pen += adv * scale + (opts.spacing || 0);
-        }"""
-    new_text = """        for (const ch of s) {
+        }
+        return w;"""
+    new_text = """        const scale = size / f.size;
+        const bitmapScale = size / 10;
+        const s = String(str);
+        const spacing = opts.spacing || 0;
+        let width = 0;
+        for (const ch of s) width += textAdvance(f, ch, size);
+        const w = width + spacing * Math.max(0, s.length - 1);
+        let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
+        for (const ch of s) {
             const code = ch.codePointAt(0);
-            let glyphFont = f;
-            let g = f.glyphs[code];
-            if (!g && f.fallback && f.fallback.glyphs[code]) {
-                glyphFont = f.fallback;
-                g = glyphFont.glyphs[code];
+            const g = f.glyphs[code];
+            if (g) {
+                const [gx, gy, gw, gh, ox, oy, adv] = g;
+                if (gw && gh) this._blit(f, gx, gy, gw, gh, pen + ox * scale, y + oy * scale, scale, c);
+                pen += adv * scale + spacing;
+                continue;
             }
-            if (!g) g = f.glyphs[63];
-            if (!g) continue;
-            const glyphScale = size / glyphFont.size;
-            const [gx, gy, gw, gh, ox, oy, adv] = g;
-            if (gw && gh) this._blit(glyphFont, gx, gy, gw, gh, pen + ox * glyphScale, y + oy * glyphScale, glyphScale, c);
-            pen += adv * glyphScale + (opts.spacing || 0);
-        }"""
-    if canvas_source.count(old_text) != 1:
+            const bitmap = CYRILLIC[code];
+            if (bitmap) {
+                for (let row = 0; row < 10; row++) {
+                    const mask = bitmap.rows[row];
+                    for (let column = 0; column < 12; column++) {
+                        if (mask & (1 << (11 - column))) {
+                            this.fillRect(pen + column * bitmapScale, y + (row - 8) * bitmapScale, bitmapScale, bitmapScale, c);
+                        }
+                    }
+                }
+                pen += bitmap.advance * bitmapScale + spacing;
+                continue;
+            }
+            const fallback = f.glyphs[63];
+            if (fallback) {
+                const [gx, gy, gw, gh, ox, oy, adv] = fallback;
+                if (gw && gh) this._blit(f, gx, gy, gw, gh, pen + ox * scale, y + oy * scale, scale, c);
+                pen += adv * scale + spacing;
+            }
+        }
+        return w;"""
+    if source.count(old_text) != 1:
         raise RuntimeError("Pinned App Kit canvas text renderer changed; refusing an unreviewed Cyrillic patch")
-    canvas_source = canvas_source.replace(old_text, new_text, 1)
+    source = source.replace(old_text, new_text, 1)
+
+    old_width = """        const f = fonts.get((opts && opts.font) || 'label', size);
+        return f ? fonts.measure(f, String(str)) * (size / f.size) + ((opts && opts.spacing) || 0) * Math.max(0, String(str).length - 1) : 0;"""
+    new_width = """        const f = fonts.get((opts && opts.font) || 'label', size);
+        if (!f) return 0;
+        const s = String(str);
+        const spacing = (opts && opts.spacing) || 0;
+        let width = 0;
+        for (const ch of s) width += textAdvance(f, ch, size);
+        return width + spacing * Math.max(0, s.length - 1);"""
+    if source.count(old_width) != 1:
+        raise RuntimeError("Pinned App Kit canvas text-width function changed; refusing an unreviewed Cyrillic patch")
+    source = source.replace(old_width, new_width, 1)
     with open(canvas_path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(canvas_source)
+        handle.write(source)
 
 def make_store_package(source_tgz, destination, needs_internet):
     """Remove BMW's proprietary SDK from the OAP package and set Store metadata."""
