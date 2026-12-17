@@ -104,6 +104,9 @@ jobs:
           assert __import__("os").path.isfile("dist/shamilov_drivemind@0.4.4.mgu")
           print("MGU Store archive and local MGU bundle verified (placeholder SDK only).")
           PY
+      - name: Offline MGU UI preview smoke test
+        working-directory: .
+        run: python3 scripts/test_mgu_preview.py
       - name: Install dependencies
         run: npm install
       - name: Type check
