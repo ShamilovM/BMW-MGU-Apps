@@ -80,7 +80,7 @@ function renderMain(ctx) {
 }
 
 function renderProfile(ctx) {
-    var view = base(ctx, '02 / 06', 'Профиль водителя', 'Настройки владельца и устойчивые привычки.');
+    var view = base(ctx, '02 / 08', 'Профиль водителя', 'Настройки владельца и устойчивые привычки.');
     var cv = view.cv, p = view.p;
     var learning = setting(ctx, 'learningEnabled', true);
     var automation = setting(ctx, 'automaticExecutionEnabled', true);
@@ -146,7 +146,7 @@ function renderHistory(ctx) {
 }
 
 function renderVehicleDna(ctx) {
-    var view = base(ctx, '07 / 07', 'Vehicle DNA · возможности BMW', 'Каталог комплектации и функций. Пока нет подтверждённых данных автомобиля.');
+    var view = base(ctx, '07 / 08', 'Vehicle DNA · возможности BMW', 'Каталог комплектации и функций. Пока нет подтверждённых данных автомобиля.');
     var cv = view.cv, p = view.p;
     var items = [
         ['КОМПЛЕКТАЦИЯ', 'Не подтверждена'],
@@ -165,6 +165,27 @@ function renderVehicleDna(ctx) {
     return ctx.ui.image('VEHICLE_DNA_GFX', cv);
 }
 
+function renderComfortDna(ctx) {
+    var view = base(ctx, '08 / 08', 'Comfort DNA · ваши профили', 'Персональные предпочтения. Переключение профиля не отправляет команды автомобилю.');
+    var cv = view.cv, p = view.p;
+    var items = [
+        ['УТРО', 'Начало поездки'],
+        ['ВЕЧЕР', 'Возвращение домой'],
+        ['ПОВСЕДНЕВНАЯ', 'Регулярные маршруты'],
+        ['ДЛИТЕЛЬНАЯ ПОЕЗДКА', 'Комфорт в дороге'],
+        ['СЕЗОННЫЙ', 'Зима / лето'],
+        ['МОЙ ПРОФИЛЬ', 'Индивидуальные настройки']
+    ];
+    items.forEach(function (item, index) {
+        var col = index % 3, row = Math.floor(index / 3);
+        card(cv, p, 64 + col * 502, 174 + row * 142, 468, 122, item[0], index === 0 ? 'Активный' : 'Готов к настройке',
+            item[1] + ' · Только предпочтения', index === 0 ? p.green : p.accent);
+    });
+    cv.fillRect(64, 468, 1472, 1, p.line);
+    text(cv, 'Управление климатом, мультимедиа и другими системами появится только после проверки интерфейсов.', 66, 496, 14, p.dim);
+    return ctx.ui.image('COMFORT_DNA_GFX', cv);
+}
+
 mgu.run({
     async start(ctx) {
         var ui = ctx.ui;
@@ -176,7 +197,8 @@ mgu.run({
             LEARNING: renderLearning,
             AUTOMATION: renderAutomation,
             HISTORY: renderHistory,
-            VEHICLE_DNA: renderVehicleDna
+            VEHICLE_DNA: renderVehicleDna,
+            COMFORT_DNA: renderComfortDna
         };
 
         Object.keys(renderers).forEach(function (screen) {
@@ -193,6 +215,9 @@ mgu.run({
         navigate('BTN_SCENARIOS', 'SCENARIOS');
         navigate('BTN_LEARNING', 'LEARNING');
 
+        navigate('PROFILE_COMFORT_DNA', 'COMFORT_DNA');
+        navigate('COMFORT_DNA_PROFILE', 'PROFILE');
+        navigate('COMFORT_DNA_HOME', 'MAIN');
         navigate('PROFILE_VEHICLE_DNA', 'VEHICLE_DNA');
         navigate('VEHICLE_DNA_PROFILE', 'PROFILE');
         navigate('VEHICLE_DNA_HOME', 'MAIN');
