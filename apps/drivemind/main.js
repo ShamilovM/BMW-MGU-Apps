@@ -173,8 +173,8 @@ function renderVehicleDna(ctx) {
         var col = index % 3, row = Math.floor(index / 3);
         card(cv, p, 64 + col * 502, 174 + row * 142, 468, 122, item[0], item[1], 'Статус: не проверено', p.warn);
     });
-    cv.fillRect(64, 468, 1472, 1, p.line);
-    text(cv, 'DriveMind не активирует скрытые функции и не выполняет кодирование блоков.', 66, 496, 14, p.dim);
+    cv.fillRect(64, 450, 1472, 1, p.line);
+    text(cv, 'DriveMind не активирует скрытые функции и не выполняет кодирование блоков.', 66, 468, 14, p.dim);
     return ctx.ui.image('VEHICLE_DNA_GFX', cv);
 }
 
@@ -226,8 +226,8 @@ function renderVehicleCare(ctx) {
             text(cv, [item.distance, item.date, status].filter(Boolean).join('  ·  '), 1530, y, 15, item.color === 1 ? p.warn : p.dim);
         });
     }
-    cv.fillRect(64, 468, 1472, 1, p.line);
-    text(cv, 'Проба по KombiInterface_2 · только чтение · данные и статусы требуют проверки на G20 2022 US.', 66, 496, 13, p.dim);
+    cv.fillRect(64, 458, 1472, 1, p.line);
+    text(cv, 'Проба по KombiInterface_2 · только чтение · данные и статусы требуют проверки на G20 2022 US.', 66, 476, 13, p.dim);
     return ctx.ui.image('VEHICLE_CARE_GFX', cv);
 }
 
@@ -265,8 +265,8 @@ function renderComfortDna(ctx) {
         'Предпочтение владельца', p.accent);
     card(cv, p, 1068, 314, 468, 122, 'НАВИГАЦИЯ', navigationNames[navigation] || 'Не задано',
         'Предпочтение владельца', p.accent);
-    cv.fillRect(64, 458, 1472, 1, p.line);
-    text(cv, 'Настройки хранятся в параметрах MGU-приложения. Синхронизация с Core и автомобилем пока не подключена.', 66, 486, 14, p.dim);
+    cv.fillRect(64, 444, 1472, 1, p.line);
+    text(cv, 'Настройки хранятся локально; команды автомобилю не отправляются.', 66, 462, 14, p.dim);
     return ctx.ui.image('COMFORT_DNA_GFX', cv);
 }
 
