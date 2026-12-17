@@ -346,6 +346,8 @@ test("Core API bearer authentication rejects missing and invalid tokens", async 
   try {
     const missing = await protectedApp.inject({ method: "GET", url: "/api/v1/vehicles" });
     assert.equal(missing.statusCode, 401);
+    const exportMissing = await protectedApp.inject({ method: "GET", url: `/api/v1/vehicles/${vehicleId}/export` });
+    assert.equal(exportMissing.statusCode, 401);
     assert.equal(missing.json().error, "unauthorized");
     const invalid = await protectedApp.inject({
       method: "GET", url: "/api/v1/vehicles",
