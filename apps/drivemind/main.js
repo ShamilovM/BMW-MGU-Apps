@@ -2,10 +2,8 @@
 
 /*
  * DriveMind native MGU application entry point.
- *
- * This is an independent OAP/RHMI application. It deliberately starts with
- * an honest no-data state until a verified DriveMind Core transport and
- * Vehicle Data Adapter are configured. It never imports DriveMedia modules.
+ * The selected autonomy mode is maximum automation, but no real vehicle
+ * action is enabled until a verified adapter and capability registry exist.
  */
 
 var mgu = require('./kit/mgu');
@@ -18,60 +16,57 @@ function safeLog(ctx, level, message) {
 mgu.run({
     async start(ctx) {
         var ui = ctx.ui;
-        var activeScreen = 'MAIN';
 
         async function open(screen) {
-            activeScreen = screen;
             return ui.open(screen);
         }
 
-        async function showOverview() {
-            await ui.text('OVERVIEW_STATUS', 'Нет подключённого источника данных');
-            await ui.text('OVERVIEW_UPDATED', 'Последнее обновление: нет данных');
-            return open('OVERVIEW');
+        async function showProfile() {
+            await ui.text('PROFILE_STATUS', 'Профиль будет заполнен после настройки предпочтений.');
+            await ui.text('PROFILE_LEARNING', 'Обучение привычкам: включено');
+            await ui.text('PROFILE_AUTOMATION', 'Режим: максимальная автоматизация');
+            return open('PROFILE');
         }
 
-        async function showMetrics() {
-            await ui.text('METRICS_INFO', 'Показатели появятся после подключения источника.');
-            for (var i = 1; i <= 4; i += 1) {
-                await ui.cells('METRIC_' + i, 0, {
-                    Text1stRow: 'Нет данных',
-                    Text2ndRow: 'Источник не подключён'
-                });
-            }
-            return open('METRICS');
+        async function showScenarios() {
+            await ui.text('SCENARIOS_STATUS', 'Персональные сценарии ещё не настроены.');
+            await ui.text('SCENARIOS_MORNING', 'Утренний выезд — ожидает подтверждённых возможностей.');
+            await ui.text('SCENARIOS_TRIP', 'Обычная поездка — ожидает контекстных данных.');
+            return open('SCENARIOS');
+        }
+
+        async function showLearning() {
+            await ui.text('LEARNING_STATUS', 'DriveMind учитывает только повторяющиеся и согласованные действия.');
+            await ui.text('LEARNING_THRESHOLD', 'Минимум 3 наблюдения за 7 дней.');
+            await ui.text('LEARNING_PRIVACY', 'Ручные настройки имеют приоритет над изученными.');
+            return open('LEARNING');
+        }
+
+        async function showAutomation() {
+            await ui.text('AUTOMATION_MODE', 'Выбран режим максимальной автоматизации.');
+            await ui.text('AUTOMATION_STATUS', 'Автоматическое выполнение пока недоступно: адаптеры автомобиля не подтверждены.');
+            await ui.text('AUTOMATION_SAFETY', 'Неподтверждённые действия не выполняются.');
+            return open('AUTOMATION');
         }
 
         async function showHistory() {
-            await ui.text('HISTORY_INFO', 'История пока пуста.');
+            await ui.text('HISTORY_INFO', 'История сценариев появится после подключения Core и адаптеров.');
             return open('HISTORY');
         }
 
-        async function showService() {
-            await ui.text('SERVICE_INFO', 'Записи об обслуживании пока не добавлены.');
-            return open('SERVICE');
-        }
-
-        async function showInsights() {
-            await ui.text('INSIGHTS_INFO', 'Нет подтверждённых рекомендаций.');
-            return open('INSIGHTS');
-        }
-
-        ui.onClick('BTN_OVERVIEW', showOverview);
-        ui.onClick('BTN_METRICS', showMetrics);
+        ui.onClick('BTN_PROFILE', showProfile);
+        ui.onClick('BTN_SCENARIOS', showScenarios);
+        ui.onClick('BTN_LEARNING', showLearning);
+        ui.onClick('BTN_AUTOMATION', showAutomation);
         ui.onClick('BTN_HISTORY', showHistory);
-        ui.onClick('BTN_SERVICE', showService);
-        ui.onClick('BTN_INSIGHTS', showInsights);
         ui.onClick('BTN_SETTINGS', function () { return open('SETTINGS'); });
 
-        ['OVERVIEW_BACK', 'METRICS_BACK', 'HISTORY_BACK',
-            'SERVICE_BACK', 'INSIGHTS_BACK', 'SETTINGS_BACK'].forEach(function (id) {
+        ['PROFILE_BACK', 'SCENARIOS_BACK', 'LEARNING_BACK',
+            'AUTOMATION_BACK', 'HISTORY_BACK', 'SETTINGS_BACK'].forEach(function (id) {
             ui.onClick(id, function () { return open('MAIN'); });
         });
 
-        ui.onClick('OVERVIEW_REFRESH', showOverview);
-
-        safeLog(ctx, 'info', 'DriveMind native MGU app started; no vehicle data adapter is configured.');
+        safeLog(ctx, 'info', 'DriveMind started in maximum-autonomy mode; no verified vehicle action adapter is configured.');
         await open('MAIN');
     }
 });
