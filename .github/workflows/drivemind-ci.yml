@@ -29,6 +29,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate native MGU manifest
+        run: node -e "const m = require('./app.json'); if (m.id !== 'drivemind' || !Array.isArray(m.screens) || !m.screens.length) process.exit(1); console.log('MGU manifest OK:', m.id, m.version)"
+      - name: Syntax check native MGU entry point
+        run: node --check main.js
       - name: Install dependencies
         run: npm install
       - name: Type check
