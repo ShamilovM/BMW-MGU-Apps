@@ -45,48 +45,52 @@ class StoreBuildDependencyTests(unittest.TestCase):
             self.assertIn("if f.endswith(('.js', '.cjs')) and not f.endswith('.test.cjs'):", patched)
             self.assertNotIn("\\r", patched)
 
-    def test_installs_cyrillic_fallback_and_patches_pinned_runtime(self):
+    def test_installs_cyrillic_bitmap_and_patches_pinned_canvas(self):
         with tempfile.TemporaryDirectory() as directory:
             runtime = os.path.join(directory, "runtime")
-            font_dir = os.path.join(runtime, "fonts")
-            os.makedirs(font_dir)
-            for family in ("label", "bold"):
-                with open(os.path.join(font_dir, family + ".json"), "w", encoding="utf-8") as handle:
-                    json.dump({"sizes": [{"size": 18, "glyphs": {"63": [0, 0, 0, 0, 0, 0, 8]}}]}, handle)
-            fonts_source = """    if (!best.alpha) best.alpha = zlib.inflateSync(Buffer.from(best._alpha, 'base64'));
-    return best;
-}
-function measure(f, s) {
-    let w = 0;
-    for (const ch of s) { const g = f.glyphs[ch.codePointAt(0)] || f.glyphs[63]; if (g) w += g[6]; }
-    return w;
-}"""
-            with open(os.path.join(runtime, "fonts.js"), "w", encoding="utf-8") as handle:
-                handle.write(fonts_source)
-            canvas_source = """        for (const ch of s) {
+            os.makedirs(runtime)
+            canvas_source = """const fonts = require('./fonts');
+const RAD = Math.PI / 180;
+class Canvas {
+    text(str, x, y, size, c, opts) {
+        opts = opts || {};
+        const f = fonts.get(opts.font || 'label', size);
+        if (!f) return 0;
+        c = rgba(c);
+        const scale = size / f.size;
+        const s = String(str);
+        const w = fonts.measure(f, s) * scale + (opts.spacing || 0) * Math.max(0, s.length - 1);
+        let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
+        for (const ch of s) {
             const g = f.glyphs[ch.codePointAt(0)] || f.glyphs[63];
             if (!g) continue;
             const [gx, gy, gw, gh, ox, oy, adv] = g;
             if (gw && gh) this._blit(f, gx, gy, gw, gh, pen + ox * scale, y + oy * scale, scale, c);
             pen += adv * scale + (opts.spacing || 0);
-        }"""
+        }
+        return w;
+    }
+    textWidth(str, size, opts) {
+        const f = fonts.get((opts && opts.font) || 'label', size);
+        return f ? fonts.measure(f, String(str)) * (size / f.size) + ((opts && opts.spacing) || 0) * Math.max(0, String(str).length - 1) : 0;
+    }
+}"""
             with open(os.path.join(runtime, "canvas.js"), "w", encoding="utf-8") as handle:
                 handle.write(canvas_source)
 
             BUILDER.patch_cyrillic_runtime(directory, os.path.dirname(os.path.dirname(SCRIPT)))
 
-            with open(os.path.join(font_dir, "cyrillic.json"), "r", encoding="utf-8") as handle:
-                family = json.load(handle)
-            glyphs = family["sizes"][0]["glyphs"]
+            with open(os.path.join(runtime, "cyrillic-bitmap.json"), "r", encoding="utf-8") as handle:
+                glyphs = json.load(handle)
             for character in "АаЯяЁё":
                 self.assertIn(str(ord(character)), glyphs)
-            with open(os.path.join(runtime, "fonts.js"), "r", encoding="utf-8") as handle:
-                patched_fonts = handle.read()
+                self.assertEqual(len(glyphs[str(ord(character))]["rows"]), 10)
             with open(os.path.join(runtime, "canvas.js"), "r", encoding="utf-8") as handle:
                 patched_canvas = handle.read()
-            self.assertIn("fallbackFamily", patched_fonts)
-            self.assertIn("f.fallback", patched_fonts)
-            self.assertIn("glyphFont", patched_canvas)
+            self.assertIn("const CYRILLIC = require('./cyrillic-bitmap.json')", patched_canvas)
+            self.assertIn("function textAdvance", patched_canvas)
+            self.assertIn("bitmap.rows[row]", patched_canvas)
+            self.assertIn("column < 12", patched_canvas)
 
     def test_build_script_has_no_runtime_font_install_or_external_font_fetch(self):
         with open(SCRIPT, "r", encoding="utf-8") as handle:
