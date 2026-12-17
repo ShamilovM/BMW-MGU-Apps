@@ -6,6 +6,10 @@ To bind Core to a non-loopback interface, set HOST and provide DRIVEMIND_API_TOK
 
 The MGU runtime's secure secret storage, TLS/network permissions and lifecycle behavior have not yet been verified against the genuine BMW SDK. Therefore the native app is not connected to this API yet. Do not copy the token into main.js or app.json.
 
+## Local Core dashboard
+
+Open `http://127.0.0.1:3100` in a browser while Core is running. The dashboard reads the same local API and exposes overview, vehicle compatibility and feature catalogue, Comfort DNA profile activation and manual preference editing, Vehicle Care record CRUD, Driving Experience overview, scenarios and learning data. If `DRIVEMIND_API_TOKEN` is configured, enter it in the dashboard token field. It is held in page memory only and is not persisted in browser storage. The dashboard does not send vehicle commands.
+
 ## Driver profile
 
 - `GET /api/v1/vehicles/:vehicleId/driver-profile` — read profile.
