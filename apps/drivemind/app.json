@@ -2,7 +2,7 @@
   "id": "shamilov_drivemind",
   "title": "DriveMind",
   "description": "Personalized BMW MGU driver assistant with guarded scenario automation.",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "vendor": "custom",
   "loggingId": "DM02",
   "iconGlyph": "DM",
@@ -54,6 +54,14 @@
         [
           "PROFILE_HISTORY",
           "History"
+        ],
+        [
+          "PROFILE_VEHICLE_CARE",
+          "Vehicle Care"
+        ],
+        [
+          "PROFILE_DRIVING_EXPERIENCE",
+          "Driving Experience"
         ]
       ]
     },
@@ -159,6 +167,36 @@
         ],
         [
           "COMFORT_DNA_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "VEHICLE_CARE",
+      "kind": "canvas",
+      "title": "Vehicle Care",
+      "buttons": [
+        [
+          "VEHICLE_CARE_PROFILE",
+          "Profile"
+        ],
+        [
+          "VEHICLE_CARE_HOME",
+          "Home"
+        ]
+      ]
+    },
+    {
+      "name": "DRIVING_EXPERIENCE",
+      "kind": "canvas",
+      "title": "Driving Experience",
+      "buttons": [
+        [
+          "DRIVING_EXPERIENCE_PROFILE",
+          "Profile"
+        ],
+        [
+          "DRIVING_EXPERIENCE_HOME",
           "Home"
         ]
       ]
