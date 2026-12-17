@@ -2,7 +2,7 @@
   "id": "drivemind",
   "title": "DriveMind",
   "description": "Personalized BMW MGU driver assistant with guarded scenario automation.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "vendor": "custom",
   "loggingId": "DM02",
   "iconGlyph": "DM",
@@ -13,181 +13,63 @@
   "screens": [
     {
       "name": "MAIN",
-      "kind": "menu",
+      "kind": "canvas",
       "title": "DriveMind",
-      "items": [
-        [
-          "tworow",
-          "BTN_PROFILE",
-          "Профиль водителя"
-        ],
-        [
-          "tworow",
-          "BTN_SCENARIOS",
-          "Мои сценарии"
-        ],
-        [
-          "tworow",
-          "BTN_LEARNING",
-          "Изучение привычек"
-        ],
-        [
-          "tworow",
-          "BTN_AUTOMATION",
-          "Автоматизация"
-        ],
-        [
-          "tworow",
-          "BTN_HISTORY",
-          "История"
-        ],
-        [
-          "tworow",
-          "BTN_SETTINGS",
-          "Настройки"
-        ]
+      "buttons": [
+        ["BTN_PROFILE", "Профиль"],
+        ["BTN_SCENARIOS", "Сценарии"],
+        ["BTN_LEARNING", "Обучение"],
+        ["BTN_SETTINGS", "Настройки"]
       ]
     },
     {
       "name": "PROFILE",
-      "kind": "list",
+      "kind": "canvas",
       "title": "Профиль водителя",
-      "items": [
-        [
-          "text3",
-          "PROFILE_STATUS",
-          "Профиль будет заполнен после настройки предпочтений."
-        ],
-        [
-          "text3",
-          "PROFILE_LEARNING",
-          "Обучение привычкам: включено"
-        ],
-        [
-          "text3",
-          "PROFILE_AUTOMATION",
-          "Режим: максимальная автоматизация"
-        ],
-        [
-          "button",
-          "PROFILE_BACK",
-          "Назад"
-        ]
+      "buttons": [
+        ["PROFILE_AUTOMATION", "Автоматизация"],
+        ["PROFILE_HISTORY", "История"],
+        ["PROFILE_HOME", "Главная"]
       ]
     },
     {
       "name": "SCENARIOS",
-      "kind": "list",
-      "title": "Мои сценарии",
-      "items": [
-        [
-          "text3",
-          "SCENARIOS_STATUS",
-          "Персональные сценарии ещё не настроены."
-        ],
-        [
-          "text3",
-          "SCENARIOS_MORNING",
-          "Утренний выезд — ожидает подтверждённых возможностей."
-        ],
-        [
-          "text3",
-          "SCENARIOS_TRIP",
-          "Обычная поездка — ожидает контекстных данных."
-        ],
-        [
-          "button",
-          "SCENARIOS_BACK",
-          "Назад"
-        ]
+      "kind": "canvas",
+      "title": "Сценарии",
+      "buttons": [
+        ["SCENARIOS_PROFILE", "Профиль"],
+        ["SCENARIOS_LEARNING", "Обучение"],
+        ["SCENARIOS_HOME", "Главная"]
       ]
     },
     {
       "name": "LEARNING",
-      "kind": "list",
+      "kind": "canvas",
       "title": "Изучение привычек",
-      "items": [
-        [
-          "text3",
-          "LEARNING_STATUS",
-          "DriveMind учитывает только повторяющиеся и согласованные действия."
-        ],
-        [
-          "text3",
-          "LEARNING_THRESHOLD",
-          "Минимум 3 наблюдения за 7 дней."
-        ],
-        [
-          "text3",
-          "LEARNING_PRIVACY",
-          "Ручные настройки имеют приоритет над изученными."
-        ],
-        [
-          "button",
-          "LEARNING_BACK",
-          "Назад"
-        ]
+      "buttons": [
+        ["LEARNING_PROFILE", "Профиль"],
+        ["LEARNING_SCENARIOS", "Сценарии"],
+        ["LEARNING_HOME", "Главная"]
       ]
     },
     {
       "name": "AUTOMATION",
-      "kind": "list",
+      "kind": "canvas",
       "title": "Автоматизация",
-      "items": [
-        [
-          "text3",
-          "AUTOMATION_MODE",
-          "Выбран режим максимальной автоматизации."
-        ],
-        [
-          "text3",
-          "AUTOMATION_STATUS",
-          "Автоматическое выполнение пока недоступно: адаптеры автомобиля не подтверждены."
-        ],
-        [
-          "text3",
-          "AUTOMATION_SAFETY",
-          "Неподтверждённые действия не выполняются."
-        ],
-        [
-          "button",
-          "AUTOMATION_BACK",
-          "Назад"
-        ]
+      "buttons": [
+        ["AUTOMATION_PROFILE", "Профиль"],
+        ["AUTOMATION_HISTORY", "История"],
+        ["AUTOMATION_HOME", "Главная"]
       ]
     },
     {
       "name": "HISTORY",
-      "kind": "list",
+      "kind": "canvas",
       "title": "История",
-      "items": [
-        [
-          "text3",
-          "HISTORY_INFO",
-          "История сценариев появится после подключения Core и адаптеров."
-        ],
-        [
-          "button",
-          "HISTORY_BACK",
-          "Назад"
-        ]
-      ]
-    },
-    {
-      "name": "SETTINGS",
-      "kind": "list",
-      "title": "Настройки DriveMind",
-      "items": [
-        [
-          "text3",
-          "SETTINGS_INFO",
-          "Управление обучением, автоматизацией и данными профиля."
-        ],
-        [
-          "button",
-          "SETTINGS_BACK",
-          "Назад"
-        ]
+      "buttons": [
+        ["HISTORY_AUTOMATION", "Автоматизация"],
+        ["HISTORY_PROFILE", "Профиль"],
+        ["HISTORY_HOME", "Главная"]
       ]
     }
   ],
@@ -198,18 +80,9 @@
       "type": "choice",
       "default": "ru",
       "options": [
-        [
-          "ru",
-          "Русский"
-        ],
-        [
-          "en",
-          "English"
-        ],
-        [
-          "system",
-          "Системный"
-        ]
+        ["ru", "Русский"],
+        ["en", "English"],
+        ["system", "Системный"]
       ]
     },
     {
@@ -218,14 +91,8 @@
       "type": "choice",
       "default": "metric",
       "options": [
-        [
-          "metric",
-          "Метрические"
-        ],
-        [
-          "imperial",
-          "Имперские"
-        ]
+        ["metric", "Метрические"],
+        ["imperial", "Имперские"]
       ]
     },
     {
