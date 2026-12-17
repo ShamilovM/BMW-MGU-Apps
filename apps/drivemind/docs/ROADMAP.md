@@ -38,7 +38,8 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [x] Add validated profile read/write and local activation API; activation does not actuate the vehicle.
 - [x] Reject client claims of vehicle-verified controls until a trusted adapter exists.
 - [x] Add native MGU Comfort DNA screen and offline preview coverage.
-- [ ] Bind native Comfort DNA controls to live local profile data and implement editing/selection UX.
+- [x] Bind native Comfort DNA display to owner-configurable MGU app settings for profile, climate, media and navigation preferences.
+- [ ] Synchronize MGU settings with Core profile persistence and implement editing/selection UX backed by the profile API.
 - [ ] Add per-category preferences: climate, media, navigation, cabin comfort and driving-mode preference.
 - [ ] Add evidence and confidence explanation for learned preferences.
 - [ ] Add one-tap pause, per-scenario disable, manual override and reset.
