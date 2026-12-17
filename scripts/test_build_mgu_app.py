@@ -11,6 +11,26 @@ BUILDER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BUILDER)
 
 
+class CyrillicFontTests(unittest.TestCase):
+    def test_font_baker_is_extended_with_cyrillic_block(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "tools"))
+            baker = os.path.join(tmp, "tools", "bake_fonts.py")
+            with open(baker, "w", encoding="utf-8") as handle:
+                handle.write("TEXT = ''.join(chr(c) for c in range(32, 127)) + '°μ│·–—…×±²³€↑↓→←✓✕'\\n")
+            original = BUILDER.subprocess.check_call
+            calls = []
+            BUILDER.subprocess.check_call = lambda args, cwd=None: calls.append((args, cwd))
+            try:
+                BUILDER.enable_cyrillic_canvas_fonts(tmp)
+            finally:
+                BUILDER.subprocess.check_call = original
+            with open(baker, "r", encoding="utf-8") as handle:
+                content = handle.read()
+            self.assertIn("range(0x0400, 0x0500)", content)
+            self.assertEqual(len(calls), 1)
+
+
 class StorePackageTests(unittest.TestCase):
     def make_source(self, path, include_sdk=True):
         with tarfile.open(path, "w:gz") as archive:
