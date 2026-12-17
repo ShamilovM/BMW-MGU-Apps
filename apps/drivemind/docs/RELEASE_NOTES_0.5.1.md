@@ -9,6 +9,9 @@
 - Added verified-trip history rendering and clearer no-data states.
 - Added an in-memory Bearer token field for dashboard API access; the token is not persisted in browser storage.
 - Added integration coverage for dashboard navigation and Core-backed sections.
+- Added Cyrillic and Russian punctuation fallback to the native MGU text recorder; the offline preview verifies glyph rendering and all eleven screens.
+- Fixed footer-note collisions on Vehicle DNA, Vehicle Care and Comfort DNA screens.
+- Included the DejaVu-derived glyph attribution and license notice.
 
 ## Safety and limitations
 - The dashboard and Core API do not send commands to the vehicle.
@@ -18,6 +21,5 @@
 - No ECU coding, programming, fault clearing, service reset or vehicle-control operation is implemented.
 
 ## Validation
-- The previous CI run passed the build-helper regression fix, TypeScript checks, tests, production build, package smoke build and eleven-screen offline preview.
-- CI for 0.5.1 must pass before treating this revision as source-validated.
+- CI for the latest source revision must pass before treating it as source-validated. The CI pipeline includes Python builder tests, Cyrillic recorder probe, eleven-screen offline preview, TypeScript checks, unit/API/integration tests, production build and npm audit.
 - BMW G20 ID7 installation and hardware validation remain outstanding.
