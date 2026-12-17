@@ -1,0 +1,38 @@
+name: DriveMind CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/drivemind/**"
+      - ".github/workflows/drivemind-ci.yml"
+  push:
+    branches:
+      - main
+      - "feature/drivemind-foundation"
+    paths:
+      - "apps/drivemind/**"
+      - ".github/workflows/drivemind-ci.yml"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/drivemind
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/drivemind/package-lock.json
+      - name: Install dependencies
+        run: npm install
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
