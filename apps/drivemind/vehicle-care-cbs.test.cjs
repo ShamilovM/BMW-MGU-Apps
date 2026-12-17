@@ -23,14 +23,18 @@ test('parses nested SOME/IP union wrappers and enum-valued statuses', () => {
     const records = cbs.parseServiceList({
         cbsDataServiceList: {
             value: [
-                { result: { cBSIdentifier: { value: 17 }, cBSColor: { GREEN: 3 }, cBSServiceName: { value: 'Vehicle check' }, cBSServiceWay: { value: '9 800 km' } } }
+                { result: { cBSIdentifier: { value: 17 }, cBSColor: { GREEN: 3 }, cBSServiceName: { value: 'Vehicle check' }, cBSServiceWay: { value: '9 800 km' } } },
+                { result: { cBSIdentifier: { value: 18 }, cBSServiceName: { value: 'Rear brakes' }, cBSServiceDate: { value: '07/2027' } } }
             ]
         }
     });
-    assert.equal(records.length, 1);
+    assert.equal(records.length, 2);
     assert.equal(records[0].id, '17');
     assert.equal(records[0].color, 3);
     assert.equal(records[0].name, 'Vehicle check');
+    assert.equal(records[1].id, '18');
+    assert.equal(records[1].color, null);
+    assert.equal(records[1].date, '07/2027');
 });
 
 test('parses CBS next-service summary without fabricating missing fields', () => {
