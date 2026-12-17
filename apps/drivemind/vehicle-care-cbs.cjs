@@ -25,18 +25,33 @@ function scalar(value) {
 
 function color(value) {
     var raw = scalar(value).toUpperCase();
+    if (!raw) return null;
     var names = { DEFAULT: 0, RED: 1, YELLOW: 2, GREEN: 3, ORANGE: 4 };
     if (Object.prototype.hasOwnProperty.call(names, raw)) return names[raw];
     var n = Number(raw);
     return Number.isInteger(n) && n >= 0 && n <= 4 ? n : null;
 }
 
-function parseServiceList(value) {
-    var items = Array.isArray(value) ? value : null;
-    if (!items && value && typeof value === 'object') {
-        if (Array.isArray(value.cbsDataServiceList)) items = value.cbsDataServiceList;
-        else if (Array.isArray(value.value)) items = value.value;
+function findArrayContainingKey(value, key) {
+    if (Array.isArray(value)) {
+        if (value.some(function (item) { return !!findObjectWithKey(item, key); })) return value;
+        for (var i = 0; i < value.length; i++) {
+            var nested = findArrayContainingKey(value[i], key);
+            if (nested) return nested;
+        }
+        return null;
     }
+    if (!value || typeof value !== 'object') return null;
+    var keys = Object.keys(value);
+    for (var j = 0; j < keys.length; j++) {
+        var found = findArrayContainingKey(value[keys[j]], key);
+        if (found) return found;
+    }
+    return null;
+}
+
+function parseServiceList(value) {
+    var items = findArrayContainingKey(value, 'cBSIdentifier');
     if (!items) {
         var one = findObjectWithKey(value, 'cBSIdentifier');
         items = one ? [one] : [];
