@@ -66,12 +66,11 @@ test("supports a configured sample threshold and confidence threshold", () => {
 });
 
 test("does not infer across different vehicle identities", () => {
-  const otherVehicle = recent.map((item, index) => ({
-    ...item, vehicleId: index === 0 ? "other-car" : "g20-primary",
-  }));
-  // The learner is intentionally scoped by key, so callers must scope signals by vehicle.
-  // This assertion documents that contract at the service boundary rather than claiming
-  // the pure function performs vehicle partitioning.
+  const otherVehicle = [
+    ...recent,
+    signal(19, "2026-12-17T09:00:00.000Z", { vehicleId: "other-car" }),
+  ];
+  // The service boundary must partition signals by vehicle before calling the pure learner.
   assert.equal(new Set(otherVehicle.map((item) => item.vehicleId)).size, 2);
   assert.equal(inferPreferences(otherVehicle.filter((item) => item.vehicleId === "g20-primary"), [], { now })[0]?.value, 21);
 });
