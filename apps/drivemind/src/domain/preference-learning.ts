@@ -5,6 +5,7 @@ export interface LearningOptions {
   windowMs?: number;
   minimumSamples?: number;
   minimumConfidence?: number;
+  learningEnabled?: boolean;
 }
 
 const DEFAULT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -13,28 +14,27 @@ function sameValue(a: string | number | boolean, b: string | number | boolean): 
   return typeof a === typeof b && a === b;
 }
 
-/**
- * Learns only repeated, consistent choices. A single interaction never
- * becomes an inferred preference. Explicit owner preferences always win.
- */
+/** Infer only repeated, consistent choices. Manual preferences always win. */
 export function inferPreferences(
   signals: PreferenceSignal[],
   existing: DriverPreference[],
   options: LearningOptions = {},
 ): DriverPreference[] {
+  if (options.learningEnabled === false) return [];
+
   const now = options.now ?? new Date();
   const windowMs = options.windowMs ?? DEFAULT_WINDOW_MS;
   const minimumSamples = options.minimumSamples ?? 3;
   const minimumConfidence = options.minimumConfidence ?? 0.6;
   const inferred: DriverPreference[] = [];
-
   const keys = new Set(signals.map((signal) => signal.key));
+
   for (const key of keys) {
     const current = existing.find((item) => item.key === key);
     if (current?.source === "manual") continue;
 
     const candidates = signals
-      .filter((signal) => signal.key === key)
+      .filter((signal) => signal.key === key && !signal.explicit)
       .filter((signal) => {
         const timestamp = Date.parse(signal.observedAt);
         return Number.isFinite(timestamp) && timestamp <= now.getTime() &&
@@ -60,6 +60,5 @@ export function inferPreferences(
       enabled: true,
     });
   }
-
   return inferred;
 }
