@@ -115,6 +115,14 @@ Example request:
 }
 ```
 
+## Native MGU BMW CBS probe
+
+The native MGU client has an experimental, opt-in read-only probe for `de.bmw.infotainment.KombiInterface_2`:
+- `cbsDataServiceList: "rs"`
+- `cbsDataSBA: "rs"`
+
+The `vehicleCareCbsProbe` setting defaults to false. When enabled in the MGU app settings, the app subscribes to the two read/subscribe fields only; it does not call service-hint methods or any write/setter operation. Disabling the setting shuts down the proxy. The values are shown as BMW CBS data, with last-received time, not as an independent diagnosis. Availability and payload interpretation have not yet been verified on the target 2022 US G20. This native signal path does not currently synchronize records or signals to Core JsonStore.
+
 ## Driving Experience — verified trip summaries
 
 - `GET /api/v1/vehicles/:vehicleId/driving-experience` — return stored trip summaries and a derived overview.
