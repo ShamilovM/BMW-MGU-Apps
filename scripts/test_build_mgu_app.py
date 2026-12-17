@@ -31,6 +31,23 @@ class CyrillicFontTests(unittest.TestCase):
             self.assertEqual(len(calls), 1)
 
 
+    def test_missing_optional_font_dependencies_do_not_abort_store_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "tools"))
+            baker = os.path.join(tmp, "tools", "bake_fonts.py")
+            with open(baker, "w", encoding="utf-8") as handle:
+                handle.write("TEXT = ''.join(chr(c) for c in range(32, 127)) + '°μ│·–—…×±²³€↑↓→←✓✕'\\n")
+            original_call = BUILDER.subprocess.call
+            original_check_call = BUILDER.subprocess.check_call
+            BUILDER.subprocess.call = lambda *args, **kwargs: 1
+            BUILDER.subprocess.check_call = lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("font baker must be skipped"))
+            try:
+                result = BUILDER.enable_cyrillic_canvas_fonts(tmp)
+            finally:
+                BUILDER.subprocess.call = original_call
+                BUILDER.subprocess.check_call = original_check_call
+            self.assertIs(result, False)
+
 class StorePackageTests(unittest.TestCase):
     def make_source(self, path, include_sdk=True):
         with tarfile.open(path, "w:gz") as archive:
