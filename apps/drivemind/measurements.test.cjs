@@ -26,6 +26,8 @@ test('fuel consumption uses US miles per US gallon for imperial units', () => {
 
 test('missing and invalid measurements retain their selected unit', () => {
   assert.equal(measurements.formatDistanceKm(null, 'en', 'imperial'), '— mi');
+  assert.equal(measurements.formatDistanceKm(-1, 'en', 'metric'), '— km');
+  assert.equal(measurements.formatSpeedKmh(-1, 'en', 'metric'), '— km/h');
   assert.equal(measurements.formatSpeedKmh(NaN, 'en', 'metric'), '— km/h');
   assert.equal(measurements.formatTemperatureC(undefined, 'en', 'imperial'), '— °F');
   assert.equal(measurements.formatFuelConsumptionLPer100Km(0, 'en', 'imperial'), '— mpg');
