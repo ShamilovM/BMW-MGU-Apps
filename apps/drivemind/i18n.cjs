@@ -230,6 +230,10 @@ const EN = {
   'Не задано':'Not set',
   'ФУНКЦИИ ПОКАЗЫВАЮТСЯ ПОСЛЕ ПРОВЕРКИ СОВМЕСТИМОСТИ':'Features appear after compatibility is verified.',
   'Форматирование применяется только к показателям с подтверждёнными исходными единицами.':'Formatting is applied only to measurements with verified source units.',
+  'ЦЕЛЕВОЙ ПРОФИЛЬ':'REFERENCE VEHICLE PROFILE',
+  'G20  ·  2022  ·  iDrive 7 / MGU  ·  VIN не подтверждён':'G20  ·  2022  ·  iDrive 7 / MGU  ·  VIN not verified',
+  'ЭТАЛОННЫЙ ПРОФИЛЬ':'REFERENCE PROFILE',
+  'G20 · 2022 · рынок США · не VIN-проверен':'G20 · 2022 · US market · VIN not verified',
 };
 
 const SUPPORTED_LOCALES = ['ru', 'en'];
