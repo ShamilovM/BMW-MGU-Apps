@@ -62,3 +62,17 @@ Core API по умолчанию слушает `127.0.0.1:3100`. Этот ло�
 
 Полная карта интерфейса и ограничений: [MGU_INTERFACE.md](docs/MGU_INTERFACE.md).
 Архитектура: [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+
+## Сборка отдельного пакета MGU Store
+
+Сборка выполняется из корня репозитория после локального извлечения закрытого BMW OAP SDK:
+
+```powershell
+python scripts/extract_mgu_sdk.py "C:\path\to\your-own-mgu-app.js"
+python scripts/build_mgu_app.py drivemind
+```
+
+Результат: `dist/drivemind@0.1.0.tgz` (npm/preinstalled_apps package) и `dist/drivemind@0.1.0.mgu` (bundle для поддерживаемого deploy-процесса MGU App Kit).
+
+SDK должен быть извлечён из приложения, скопированного с собственного головного устройства. Каталог `oap-sdk` локальный, исключён из Git и не должен публиковаться или передаваться третьим лицам. Для сборки требуется доступ к закреплённой версии MGU App Kit.
