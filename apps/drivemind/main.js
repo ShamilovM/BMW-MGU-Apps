@@ -7,7 +7,7 @@
  */
 
 var mgu = require('./kit/mgu');
-var cbsParser = require('./vehicle-care-cbs');
+var cbsParser = require('./vehicle-care-cbs.cjs');
 
 var WIDTH = 1600;
 var HEIGHT = 520;
