@@ -34,7 +34,7 @@ The first release establishes a reliable vehicle profile, accepts explicitly con
 
 ### Deferred
 
-- Direct vehicle-bus access and control.
+- Direct vehicle-bus access and control. MGU-specific capabilities are documented separately and are not assumed until verified on the target head unit.
 - Remote commands, coding and ECU programming.
 - Predictive failure probability until supported by validated datasets.
 - Cloud accounts, multi-vehicle sharing and commercial integrations.
@@ -59,7 +59,7 @@ Vehicle / OBD adapter / manual entries / demo generator
                Future MGU client
 ```
 
-The backend owns normalization, history and insight generation. Input adapters are replaceable and each reading preserves its origin. The MGU client is a presentation layer and must degrade gracefully when a data source is unavailable.
+The backend owns normalization, history and insight generation. Input adapters are replaceable and each reading preserves its origin. The optional MGU client is a presentation-only layer with its own narrow interface contract. It does not import DriveMedia and must degrade gracefully when a data source or HMI capability is unavailable. See [MGU interface capability matrix](docs/MGU_INTERFACE.md).
 
 ## Data contract
 
