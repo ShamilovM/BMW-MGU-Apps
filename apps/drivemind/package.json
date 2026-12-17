@@ -1,6 +1,6 @@
 {
   "name": "@bmw-mgu-apps/drivemind",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "Personalized BMW MGU driver assistant with guarded scenario automation.",
   "type": "module",
