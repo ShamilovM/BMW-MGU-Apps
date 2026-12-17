@@ -38,7 +38,6 @@ export const ComfortProfileBatchSchema = z.object({
   if (batch.profiles.filter((profile) => profile.active).length > 1) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["profiles"], message: "Only one comfort profile can be active per vehicle." });
 });
 
-const now = "2026-12-17T00:00:00.000Z";
 const templates: Array<{ id: string; kind: z.infer<typeof ComfortProfileKindSchema>; title: string; description: string }> = [
   { id: "morning", kind: "morning", title: "Утро", description: "Спокойное начало поездки и привычный комфорт." },
   { id: "evening", kind: "evening", title: "Вечер", description: "Предпочтения для возвращения домой." },
@@ -49,6 +48,7 @@ const templates: Array<{ id: string; kind: z.infer<typeof ComfortProfileKindSche
 ];
 
 export function createDefaultComfortProfiles(vehicleId: string): ComfortProfile[] {
+  const now = new Date().toISOString();
   return templates.map((template, index) => ({
     ...template, vehicleId, enabled: true, active: index === 0, settings: [], updatedAt: now,
   }));
