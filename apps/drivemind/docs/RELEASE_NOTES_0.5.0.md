@@ -9,6 +9,7 @@
 - Added native MGU Vehicle Care and Driving Experience screens and navigation.
 - Extended offline MGU preview coverage to all eleven screens.
 - Made the CI package check derive archive names from the MGU manifest version.
+- Upgraded the direct Zod dependency to patched 4.6.7; the npm audit reports zero vulnerabilities.
 - Added domain, storage, migration and HTTP integration tests for the new modules.
 
 ## Explicit limitations
@@ -22,4 +23,4 @@
 
 ## Validation
 
-Automated validation is tracked in the DriveMind GitHub Actions workflow. Passing CI proves source-level checks, tests, package smoke build and offline UI rendering only. Hardware validation must be completed and recorded separately in DEVICE_VALIDATION.md.
+CI passed on 2026-12-17: 71/71 tests, typecheck, production build, MGU package smoke build with placeholder SDK, eleven-screen offline preview and npm audit (0 vulnerabilities). Passing CI proves source-level checks, tests, package smoke build and offline UI rendering only. Hardware validation must be completed and recorded separately in DEVICE_VALIDATION.md.
