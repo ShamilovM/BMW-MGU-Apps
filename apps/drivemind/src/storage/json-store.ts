@@ -90,6 +90,38 @@ export class JsonStore {
     return this.snapshot.vehicleFeatures.filter((item) => item.vehicleId === vehicleId).map((item) => structuredClone(item.feature));
   }
 
+  exportVehicleData(vehicleId: string): {
+    schemaVersion: 1;
+    exportedAt: string;
+    vehicle: Vehicle;
+    driverProfile: DriverProfile;
+    preferenceSignals: PreferenceSignal[];
+    observations: Observation[];
+    scenarios: ScenarioDefinition[];
+    vehicleFeatures: VehicleFeature[];
+    comfortProfiles: ComfortProfile[];
+    comfortProfilesRevision: number;
+    vehicleCareRecords: VehicleCareRecord[];
+    tripSummaries: TripSummary[];
+  } | undefined {
+    const vehicle = this.getVehicle(vehicleId);
+    if (!vehicle) return undefined;
+    return {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      vehicle,
+      driverProfile: this.getDriverProfile(vehicleId),
+      preferenceSignals: this.listPreferenceSignals(vehicleId),
+      observations: this.listObservations(vehicleId),
+      scenarios: this.listScenarios(vehicleId),
+      vehicleFeatures: this.listVehicleFeatures(vehicleId),
+      comfortProfiles: this.listComfortProfiles(vehicleId),
+      comfortProfilesRevision: this.getComfortProfilesRevision(vehicleId),
+      vehicleCareRecords: this.listVehicleCareRecords(vehicleId),
+      tripSummaries: this.listTripSummaries(vehicleId),
+    };
+  }
+
   async saveVehicleFeatures(vehicleId: string, features: VehicleFeature[]): Promise<void> {
     await this.enqueueWrite(async () => {
       this.snapshot.vehicleFeatures = this.snapshot.vehicleFeatures.filter((item) => item.vehicleId !== vehicleId);
