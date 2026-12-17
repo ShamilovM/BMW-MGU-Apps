@@ -106,7 +106,13 @@ jobs:
           PY
       - name: Offline MGU UI preview smoke test
         working-directory: .
-        run: python3 scripts/test_mgu_preview.py
+        run: python3 scripts/test_mgu_preview.py dist/preview-screenshots
+      - name: Upload offline UI preview screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: drivemind-offline-ui-preview
+          path: dist/preview-screenshots/*.png
+          if-no-files-found: error
       - name: Install dependencies
         run: npm install
       - name: Type check
