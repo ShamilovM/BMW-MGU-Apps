@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.1-64748b?style=flat-square" alt="Version 0.5.0">
+  <img src="https://img.shields.io/badge/version-0.5.1-64748b?style=flat-square" alt="Version 0.5.1">
   <img src="https://img.shields.io/badge/platform-BMW%20MGU-64748b?style=flat-square" alt="BMW MGU">
   <img src="https://img.shields.io/badge/iDrive-7%20%7C%208-64748b?style=flat-square" alt="iDrive 7 and 8">
   <img src="https://img.shields.io/badge/language-RU%20%7C%20EN-64748b?style=flat-square" alt="Russian and English">
@@ -35,7 +35,7 @@ DriveMind — самостоятельное приложение для гол�
 
 ## Интерфейс приложения
 
-DriveMind использует спокойный тёмный интерфейс с графитовой основой, приглушёнными синими акцентами и крупными элементами управления. Навигация включает главную, профиль водителя, сценарии, обучение, автоматизацию, историю, Vehicle DNA, Comfort DNA, Vehicle Care и Driving Experience.
+DriveMind использует спокойный тёмный интерфейс с графитовой основой, приглушёнными синими акцентами и крупными элементами управления. Навигация включает главную, профиль водителя, сценарии, обучение, автоматизацию, историю, Vehicle DNA, Comfort DNA, Vehicle Care и Driving Experience. Для MGU App Kit добавлен локальный bitmap-fallback русской кириллицы и используемой пунктуации; проверка всех экранов выполняется в offline preview. Лицензионное уведомление шрифтового источника находится в `assets/DEJAVU-LICENSE.txt`.
 
 ### Скриншоты
 
