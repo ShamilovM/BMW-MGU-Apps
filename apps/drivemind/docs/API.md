@@ -1,6 +1,10 @@
 # DriveMind Core API v1
 
-The API currently runs locally at `http://127.0.0.1:3100`. It has no authentication yet and must not be exposed to a LAN or the internet.
+The API defaults to http://127.0.0.1:3100 and loopback-only access. When DRIVEMIND_API_TOKEN is configured, every /api/* endpoint requires Authorization: Bearer <token>; /health remains available for health checks. Token comparison uses a constant-time byte comparison.
+
+To bind Core to a non-loopback interface, set HOST and provide DRIVEMIND_API_TOKEN with at least 32 characters. Startup fails closed if a non-loopback host is configured without a sufficiently long token. Keep the token secret; do not commit it, put it in the MGU manifest, or expose Core directly to the public internet. Use a trusted TLS-terminating reverse proxy and firewall before any remote connection.
+
+The MGU runtime's secure secret storage, TLS/network permissions and lifecycle behavior have not yet been verified against the genuine BMW SDK. Therefore the native app is not connected to this API yet. Do not copy the token into main.js or app.json.
 
 ## Driver profile
 
