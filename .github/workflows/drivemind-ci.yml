@@ -101,6 +101,9 @@ jobs:
               assert "package/rhmiData/variantGroups/Common/images/shamilov_drivemind_icon.png" in names
               assert not any("/node_modules/oap-sdk/" in ("/" + name) for name in names)
               package = json.load(archive.extractfile("package/package.json"))
+              app_spec = json.load(open("apps/drivemind/app.json", encoding="utf-8"))
+              assert package.get("name") == app_spec["id"], "Store package id must stay stable"
+              assert package.get("version") == app_spec["version"], "Store package version must match app manifest"
               assert package.get("mguInternet") is True
           assert __import__("os").path.isfile("dist/shamilov_drivemind@0.4.1.mgu")
           print("MGU Store archive and local MGU bundle verified (placeholder SDK only).")
