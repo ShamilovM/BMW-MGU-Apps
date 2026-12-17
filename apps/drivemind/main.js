@@ -248,8 +248,8 @@ function renderVehicleCare(ctx) {
     var navigation = setting(ctx, 'comfortNavigation', 'fastest');
     var profileNames = { morning: 'Утро', evening: 'Вечер', commute: 'Повседневная поездка', long_trip: 'Длительная поездка', seasonal: 'Сезонный', custom: 'Мой профиль' };
     var climateNames = { balanced: 'Сбалансированный', warm: 'Теплее', cool: 'Прохладнее', manual: 'Без предпочтения' };
-    var mediaNames = { last_source: 'Последний источник', radio: 'Радио', streaming: 'Стриминг', silent: 'Без мультимедиа' };
-    var navigationNames = { fastest: 'Быстрый маршрут', balanced: 'Сбалансированный', avoid_tolls: 'Без платных дорог', no_preference: 'Без предпочтения' };
+    var mediaNames = { last_source: 'Последний', radio: 'Радио', streaming: 'Стриминг', silent: 'Без звука' };
+    var navigationNames = { fastest: 'Быстрый', balanced: 'Баланс', avoid_tolls: 'Без платных', no_preference: 'Не задано' };
     var view = base(ctx, '09 / 12', 'Комфорт · Comfort DNA', 'Индивидуальные профили и настройки предпочтений.');
     var cv = view.cv, p = view.p;
     var profiles = [
