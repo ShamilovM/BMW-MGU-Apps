@@ -13,6 +13,7 @@ import { resolvePlatformCompatibility, PLATFORM_PROFILES } from "./domain/platfo
 import { ComfortProfileBatchSchema } from "./domain/comfort-profiles.js";
 import { VehicleCareRecordInputSchema } from "./domain/vehicle-care.js";
 import { buildDrivingExperienceOverview } from "./domain/driving-experience.js";
+import { resolveReferenceVehicleIdentity, summarizeCapabilityStatuses } from "./domain/vehicle-identity.js";
 
 export function buildApp(store: JsonStore = new JsonStore(), options: { logger?: boolean; apiToken?: string } = {}) {
 const app = Fastify({ logger: options.logger ?? true });
@@ -46,6 +47,21 @@ app.get("/api/v1/vehicles/:vehicleId", async (request, reply) => {
   const vehicle = store.getVehicle(vehicleId);
   if (!vehicle) return reply.code(404).send({ error: "vehicle_not_found" });
   return vehicle;
+});
+
+app.get("/api/v1/vehicles/:vehicleId/identity", async (request, reply) => {
+  const { vehicleId } = request.params as { vehicleId: string };
+  const vehicle = store.getVehicle(vehicleId);
+  if (!vehicle) return reply.code(404).send({ error: "vehicle_not_found" });
+  const identity = resolveReferenceVehicleIdentity(vehicle);
+  const features = store.listVehicleFeatures(vehicleId);
+  return {
+    identity,
+    capabilities: summarizeCapabilityStatuses(features),
+    capabilityCount: features.length,
+    adapter: { connected: false, verified: false },
+    note: "Это данные локального профиля владельца, а не автоматическое распознавание автомобиля. Для verified identity и live capabilities требуется проверенный адаптер BMW.",
+  };
 });
 
 app.post("/api/v1/vehicles/validate", async (request, reply) => {
