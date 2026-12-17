@@ -260,6 +260,7 @@ function cbsStatusLabel(code) {
 }
 
 function renderVehicleCare(ctx) {
+    if (cbsState.subscription) cbsState.available = !!cbsState.subscription.available;
     var view = base(ctx, '10 / 11', 'Vehicle Care · забота об автомобиле', 'BMW CBS — опциональный read-only источник; совместимость с вашим G20 ещё не подтверждена.');
     var cv = view.cv, p = view.p;
     var enabled = !!setting(ctx, 'vehicleCareCbsProbe', false);
@@ -346,6 +347,70 @@ function renderComfortDna(ctx) {
 mgu.run({
     async start(ctx) {
         var ui = ctx.ui;
+        var cbsGeneration = 0;
+        var cbsSubscription = null;
+        cbsState = {
+            enabled: false, available: false, loading: false, error: null,
+            receivedAt: null, serviceItems: [], nextService: null, subscription: null
+        };
+
+        async function configureCbsProbe(enabled) {
+            var generation = ++cbsGeneration;
+            if (cbsSubscription && typeof cbsSubscription.shutdown === 'function') {
+                try { await cbsSubscription.shutdown(); } catch (_) {}
+            }
+            cbsSubscription = null;
+            cbsState = {
+                enabled: !!enabled, available: false, loading: !!enabled, error: null,
+                receivedAt: null, serviceItems: [], nextService: null, subscription: null
+            };
+            if (!enabled) return;
+            if (!ctx.signals || typeof ctx.signals.watch !== 'function') {
+                cbsState.loading = false;
+                cbsState.error = 'SOME/IP API недоступен в этом runtime';
+                return;
+            }
+            try {
+                var subscription = await ctx.signals.watch(
+                    'de.bmw.infotainment.KombiInterface_2',
+                    '1',
+                    {
+                        cbsDataServiceList: function (value) {
+                            if (generation !== cbsGeneration) return;
+                            cbsState.serviceItems = parseCbsServiceList(value);
+                            cbsState.receivedAt = Date.now();
+                        },
+                        cbsDataSBA: function (value) {
+                            if (generation !== cbsGeneration) return;
+                            cbsState.nextService = parseCbsNextService(value);
+                            cbsState.receivedAt = Date.now();
+                        }
+                    },
+                    ctx.log
+                );
+                if (generation !== cbsGeneration) {
+                    if (subscription && typeof subscription.shutdown === 'function') await subscription.shutdown();
+                    return;
+                }
+                cbsSubscription = subscription;
+                cbsState.subscription = subscription;
+                cbsState.available = !!(subscription && subscription.available);
+                cbsState.error = subscription && subscription.error ? String(subscription.error) : null;
+                cbsState.loading = false;
+            } catch (error) {
+                if (generation !== cbsGeneration) return;
+                cbsState.loading = false;
+                cbsState.error = String(error);
+                safeLog(ctx, 'warn', 'BMW CBS read-only probe: ' + error);
+            }
+        }
+
+        if (ctx.settings && typeof ctx.settings.onChange === 'function') {
+            ctx.settings.onChange(function (key, value) {
+                if (key === 'vehicleCareCbsProbe') configureCbsProbe(!!value);
+            });
+        }
+        configureCbsProbe(!!setting(ctx, 'vehicleCareCbsProbe', false));
 
         var renderers = {
             MAIN: renderMain,
