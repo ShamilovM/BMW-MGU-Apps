@@ -30,9 +30,9 @@ export interface PlatformCompatibility {
 
 export function detectHmiGeneration(headUnit?: string): HmiGeneration {
   if (!headUnit) return "unknown";
-  const normalized = headUnit.toUpperCase().replace(/\\s+/g, " ");
-  if (/(^|\\b)ID\\s*7(\\b|$)/.test(normalized)) return "ID7";
-  if (/(^|\\b)ID\\s*8(\\b|$)/.test(normalized)) return "ID8";
+  const normalized = headUnit.toUpperCase().replace(/\s+/g, " ");
+  if (/(^|\\b)ID\\s*7(\b|$)/.test(normalized)) return "ID7";
+  if (/(^|\\b)ID\\s*8(\b|$)/.test(normalized)) return "ID8";
   return "unknown";
 }
 
