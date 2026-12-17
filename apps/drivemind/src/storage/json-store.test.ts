@@ -12,7 +12,7 @@ async function withStore(run: (directory: string, file: string) => Promise<void>
   try { await run(directory, file); } finally { await rm(directory, { recursive: true, force: true }); }
 }
 
-test("creates a valid v4 store and persists observations across restart", async () => {
+test("creates a valid v5 store and persists observations across restart", async () => {
   await withStore(async (_directory, file) => {
     const store = new JsonStore(file);
     await store.init();
@@ -27,7 +27,7 @@ test("creates a valid v4 store and persists observations across restart", async 
   });
 });
 
-test("migrates v1 data to v4 without dropping vehicle observations", async () => {
+test("migrates v1 data to v5 without dropping vehicle observations", async () => {
   await withStore(async (_directory, file) => {
     const observation = {
       vehicleId: defaultVehicle.id, metric: "battery_voltage", value: 12.2, unit: "V",
@@ -39,13 +39,13 @@ test("migrates v1 data to v4 without dropping vehicle observations", async () =>
     const store = new JsonStore(file);
     await store.init();
     const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
-    assert.equal(persisted.version, 4);
+    assert.equal(persisted.version, 5);
     assert.deepEqual(store.listObservations(defaultVehicle.id), [observation]);
     assert.equal(store.getDriverProfile(defaultVehicle.id).vehicleId, defaultVehicle.id);
   });
 });
 
-test("migrates v2 data to v4 and initializes an unverified Vehicle DNA catalog", async () => {
+test("migrates v2 data to v5 and initializes an unverified Vehicle DNA catalog", async () => {
   await withStore(async (_directory, file) => {
     await writeFile(file, JSON.stringify({ version: 2, vehicles: [defaultVehicle], observations: [], driverProfiles: [], preferenceSignals: [], scenarios: [] }), "utf8");
     const store = new JsonStore(file);
@@ -70,7 +70,7 @@ test("persists Vehicle DNA catalog across restart", async () => {
   });
 });
 
-test("migrates v3 data to v4 and initializes default comfort profiles", async () => {
+test("migrates v3 data to v5 and initializes default comfort profiles", async () => {
   await withStore(async (_directory, file) => {
     await writeFile(file, JSON.stringify({ version: 3, vehicles: [defaultVehicle], observations: [], driverProfiles: [], preferenceSignals: [], scenarios: [], vehicleFeatures: [] }), "utf8");
     const store = new JsonStore(file);
@@ -93,6 +93,27 @@ test("persists comfort profiles and active selection across restart", async () =
     await restarted.init();
     assert.equal(restarted.listComfortProfiles(defaultVehicle.id).find((profile) => profile.active)?.id, "commute");
     assert.equal(restarted.listComfortProfiles(defaultVehicle.id)[2]?.settings[0]?.value, 21);
+  });
+});
+
+
+test("atomically accepts only one concurrent Comfort DNA update at a given revision", async () => {
+  await withStore(async (_directory, file) => {
+    const store = new JsonStore(file);
+    await store.init();
+    const revision = store.getComfortProfilesRevision(defaultVehicle.id);
+    const base = store.listComfortProfiles(defaultVehicle.id);
+    const first = base.map((profile) => ({ ...profile, title: profile.title + " A" }));
+    const second = base.map((profile) => ({ ...profile, title: profile.title + " B" }));
+    const results = await Promise.all([
+      store.replaceComfortProfilesIfRevision(defaultVehicle.id, first, revision),
+      store.replaceComfortProfilesIfRevision(defaultVehicle.id, second, revision),
+    ]);
+    assert.equal(results.filter((result) => result.saved).length, 1);
+    assert.equal(results.filter((result) => !result.saved).length, 1);
+    assert.equal(store.getComfortProfilesRevision(defaultVehicle.id), revision + 1);
+    const persisted = JSON.parse(await readFile(file, "utf8")) as { comfortProfileRevisions: { vehicleId: string; revision: number }[] };
+    assert.equal(persisted.comfortProfileRevisions.find((item) => item.vehicleId === defaultVehicle.id)?.revision, revision + 1);
   });
 });
 
