@@ -266,7 +266,6 @@ mgu.run({
         navigate('COMFORT_DNA_HOME', 'MAIN');
         navigate('PROFILE_VEHICLE_DNA', 'VEHICLE_DNA');
         navigate('PROFILE_VEHICLE_CARE', 'VEHICLE_CARE');
-        navigate('PROFILE_DRIVING_EXPERIENCE', 'DRIVING_EXPERIENCE');
         navigate('VEHICLE_CARE_PROFILE', 'PROFILE');
         navigate('VEHICLE_CARE_HOME', 'MAIN');
         navigate('DRIVING_EXPERIENCE_PROFILE', 'PROFILE');
