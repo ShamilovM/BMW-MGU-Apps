@@ -52,7 +52,7 @@ def enable_commonjs_helpers(build_tool):
     new = "if f.endswith(('.js', '.cjs')):"
     if source.count(old) != 1:
         raise RuntimeError("Pinned App Kit source-copy rule changed; refusing an unreviewed patch")
-    with open(build_tool, "w", encoding="utf-8", newline="\\n") as handle:
+    with open(build_tool, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(source.replace(old, new, 1))
 
 
