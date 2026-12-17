@@ -12,8 +12,8 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [x] Add driver profile, preference schemas and deterministic inference.
 - [x] Add scenario decision engine and unit tests.
 - [x] Add native MGU navigation foundation.
-- [ ] Complete threat model, privacy/retention review and data export policy.
-- [ ] Establish feature truth labels: available, equipped, requires hardware, requires verified interface, unavailable, unknown.
+- [ ] Complete threat model and configurable retention review.\n- [x] Add owner-initiated per-vehicle JSON data export and document handling of exported personal data.
+- [x] Establish evidence-gated feature truth labels: detected equipment, read/write verified, requires hardware, unsupported and unknown.
 
 ## Phase 1 — Reliable core and API
 
@@ -27,7 +27,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [ ] Add structured decision/action audit log with correlation IDs and idempotency.
 - [x] Add optional bearer authentication for Core API; require a strong token before non-loopback binding.
 - [ ] Verify secure MGU credential storage, TLS permissions and network lifecycle against the genuine BMW SDK before client connection.
-- [ ] Add profile and settings export/import with schema validation.
+- [x] Add per-vehicle JSON export with explicit schema version, timestamp, no-store response and integration coverage.\n- [ ] Add validated profile/settings import with conflict handling.
 - [ ] Add configurable retention and per-category learning controls.
 
 ## Phase 2 — Comfort-first MGU experience
@@ -58,7 +58,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [x] Persist the Vehicle DNA catalogue in JsonStore v3 with v1/v2 migration.
 - [x] Expose a read-only vehicle feature catalogue endpoint.
 - [x] Add schema, migration, persistence and API tests for Vehicle DNA.
-- [ ] Define vehicle identity record: VIN-derived configuration, chassis, production date, market, head unit, software/I-Step and module inventory, only from trusted sources.
+- [x] Define a provenance-aware vehicle identity record with verified/reference/unknown states; owner profile data is never promoted to verified identity.\n- [ ] Add trusted VIN-derived configuration, production date, market, head unit, software/I-Step and module inventory only after a validated adapter or owner-supplied source is available.
 - [ ] Decode factory equipment / option codes from owner-provided build sheet or verified data.
 - [ ] Build feature catalogue with hardware dependencies, market/version constraints and provenance.
 - [ ] Classify each feature: equipped, software/region dependent, hardware required, interface unverified, unavailable or unknown.
