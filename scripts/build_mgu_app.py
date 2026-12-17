@@ -100,7 +100,7 @@ def enable_cyrillic_canvas_fonts(toolkit):
         if old_charset not in source:
             raise RuntimeError("Pinned App Kit font baker changed; refusing to publish without Cyrillic glyphs")
         source = source.replace(old_charset, new_charset, 1)
-        with open(baker, "w", encoding="utf-8", newline="\\n") as handle:
+        with open(baker, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(source)
     subprocess.check_call([sys.executable, baker], cwd=toolkit)
 
