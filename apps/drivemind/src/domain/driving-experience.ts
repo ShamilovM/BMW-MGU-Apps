@@ -78,7 +78,7 @@ export function buildDrivingExperienceOverview(
     available: true,
     verifiedTripCount: trusted.length,
     totalDistanceKm: Math.round(totalDistanceKm * 10) / 10,
-    totalDurationMinutes: Math.round(totalDurationMinutes / 60) * 60,
+    totalDurationMinutes: Math.round(totalDurationMinutes * 10) / 10,
     averageSpeedKmh: totalDurationMs > 0
       ? Math.round((totalDistanceKm / (totalDurationMs / 3_600_000)) * 10) / 10
       : null,
