@@ -7,6 +7,7 @@
  */
 
 var mgu = require('./kit/mgu');
+var cbsParser = require('./vehicle-care-cbs');
 
 var WIDTH = 1600;
 var HEIGHT = 520;
@@ -181,83 +182,8 @@ function renderVehicleDna(ctx) {
 
 var cbsState = {
     enabled: false, available: false, loading: false, error: null,
-    receivedAt: null, serviceItems: [], nextService: null
+    receivedAt: null, serviceItems: [], nextService: null, subscription: null
 };
-
-function findObjectWithKey(value, key) {
-    if (!value || typeof value !== 'object') return null;
-    if (Object.prototype.hasOwnProperty.call(value, key)) return value;
-    var keys = Object.keys(value);
-    for (var i = 0; i < keys.length; i++) {
-        var found = findObjectWithKey(value[keys[i]], key);
-        if (found) return found;
-    }
-    return null;
-}
-
-function cbsScalar(value) {
-    if (value === undefined || value === null) return '';
-    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
-    if (Array.isArray(value)) return value.length ? cbsScalar(value[0]) : '';
-    if (typeof value === 'object') {
-        if (Object.prototype.hasOwnProperty.call(value, 'value')) return cbsScalar(value.value);
-        var keys = Object.keys(value);
-        if (keys.length === 1) return cbsScalar(value[keys[0]]);
-    }
-    return '';
-}
-
-function cbsColor(value) {
-    var raw = cbsScalar(value).toUpperCase();
-    var names = { DEFAULT: 0, RED: 1, YELLOW: 2, GREEN: 3, ORANGE: 4 };
-    if (Object.prototype.hasOwnProperty.call(names, raw)) return names[raw];
-    var n = Number(raw);
-    return Number.isInteger(n) && n >= 0 && n <= 4 ? n : null;
-}
-
-function parseCbsServiceList(value) {
-    var items = Array.isArray(value) ? value : null;
-    if (!items && value && typeof value === 'object') {
-        if (Array.isArray(value.cbsDataServiceList)) items = value.cbsDataServiceList;
-        else if (Array.isArray(value.value)) items = value.value;
-    }
-    if (!items) {
-        var one = findObjectWithKey(value, 'cBSIdentifier');
-        items = one ? [one] : [];
-    }
-    return items.map(function (entry) {
-        var source = findObjectWithKey(entry, 'cBSIdentifier') || entry || {};
-        var name = cbsScalar(source.cBSServcieName || source.cBSServiceName);
-        if (!name) {
-            var nameOwner = findObjectWithKey(entry, 'cBSServiceName') || findObjectWithKey(entry, 'cBSServcieName');
-            if (nameOwner) name = cbsScalar(nameOwner.cBSServiceName || nameOwner.cBSServcieName);
-        }
-        return {
-            id: cbsScalar(source.cBSIdentifier),
-            name: name,
-            distance: cbsScalar(source.cBSServiceWay),
-            date: cbsScalar(source.cBSServiceDate),
-            color: cbsColor(source.cBSColor)
-        };
-    }).filter(function (item) { return item.name.length > 0; }).slice(0, 40);
-}
-
-function parseCbsNextService(value) {
-    var source = findObjectWithKey(value, 'cBSDataSBAText') || {};
-    return {
-        name: cbsScalar(source.cBSDataSBAText),
-        distance: cbsScalar(source.cBSDataSBADistance),
-        date: cbsScalar(source.cBSDataSBADate),
-        color: cbsColor(source.cBSDataSBAColor)
-    };
-}
-
-function cbsStatusLabel(code) {
-    if (code === 1) return 'ТРЕБУЕТСЯ СЕЙЧАС';
-    if (code === 2 || code === 4) return 'СКОРО';
-    if (code === 3) return 'OK · ПО ДАННЫМ CBS';
-    return 'СТАТУС НЕИЗВЕСТЕН';
-}
 
 function renderVehicleCare(ctx) {
     if (cbsState.subscription) cbsState.available = !!cbsState.subscription.available;
@@ -295,7 +221,7 @@ function renderVehicleCare(ctx) {
     } else {
         cbsState.serviceItems.slice(0, 3).forEach(function (item, index) {
             var y = 390 + index * 23;
-            var status = cbsStatusLabel(item.color);
+            var status = cbsParser.statusLabel(item.color);
             text(cv, item.name, 90, y, 17, p.text, 'bold');
             text(cv, [item.distance, item.date, status].filter(Boolean).join('  ·  '), 1530, y, 15, item.color === 1 ? p.warn : p.dim);
         });
@@ -377,12 +303,12 @@ mgu.run({
                     {
                         cbsDataServiceList: function (value) {
                             if (generation !== cbsGeneration) return;
-                            cbsState.serviceItems = parseCbsServiceList(value);
+                            cbsState.serviceItems = cbsParser.parseServiceList(value);
                             cbsState.receivedAt = Date.now();
                         },
                         cbsDataSBA: function (value) {
                             if (generation !== cbsGeneration) return;
-                            cbsState.nextService = parseCbsNextService(value);
+                            cbsState.nextService = cbsParser.parseNextService(value);
                             cbsState.receivedAt = Date.now();
                         }
                     },
