@@ -113,7 +113,7 @@ function renderMain(ctx) {
         learning ? 'Учитываются только повторяющиеся наблюдения.' : 'Новые привычки не выводятся.', learning ? p.green : p.dim);
     card(cv, p, 64, 318, 700, 126, 'АВТОМАТИЗАЦИЯ', automation ? 'Разрешена настройкой' : 'Отключена',
         'Разрешение владельца не заменяет проверку возможностей автомобиля.', automation ? p.accent : p.dim);
-    card(cv, p, 792, 318, 744, 126, 'ПРИОРИТЕТ НАСТРОЕК', 'Владелец → обучение → рекомендации',
+    card(cv, p, 792, 318, 744, 126, 'ПРИОРИТЕТ НАСТРОЕК', 'Ручные настройки важнее',
         'Неизвестные функции остаются скрытыми или доступны только для чтения.', p.green);
     return ctx.ui.image('PROFILE_GFX', cv);
 }function renderProfileMore(ctx) {
@@ -195,7 +195,11 @@ function renderVehicleDna(ctx) {
     ];
     items.forEach(function (item, index) {
         var col = index % 3, row = Math.floor(index / 3);
-        card(cv, p, 64 + col * 502, 318 + row * 80, 468, 66, item[0], item[1], '', p.dim);
+        var x = 64 + col * 502, y = 318 + row * 80;
+        cv.fillRect(x, y, 468, 66, p.panel);
+        cv.fillRect(x, y, 4, 66, p.dim);
+        text(cv, item[0], x + 24, y + 25, 14, p.dim);
+        text(cv, item[1], x + 24, y + 51, 18, p.text, 'bold');
     });
     return ctx.ui.image('VEHICLE_DNA_GFX', cv);
 }var cbsState = {
@@ -264,7 +268,7 @@ function renderVehicleCare(ctx) {
     });
     card(cv, p, 64, 310, 470, 126, 'АКТИВНЫЙ ПРОФИЛЬ', profileNames[profile] || 'Неизвестный профиль', 'Локальное предпочтение владельца.', p.green);
     card(cv, p, 566, 310, 470, 126, 'КЛИМАТ', climateNames[climate] || 'Не задано', 'Настройка предпочтения.', p.accent);
-    card(cv, p, 1068, 310, 468, 126, 'МУЛЬТИМЕДИА / НАВИГАЦИЯ', (mediaNames[media] || '—') + ' · ' + (navigationNames[navigation] || '—'), 'Без отправки команд автомобилю.', p.accent);
+    card(cv, p, 1068, 310, 468, 126, 'МУЛЬТИМЕДИА / НАВИГАЦИЯ', (mediaNames[media] || '—') + ' / ' + (navigationNames[navigation] || '—'), 'Без отправки команд автомобилю.', p.accent);
     text(cv, 'Выбор профиля сохраняется в настройках приложения MGU.', 66, 478, 13, p.dim);
     return ctx.ui.image('COMFORT_DNA_GFX', cv);
 }function renderSettings(ctx) {
