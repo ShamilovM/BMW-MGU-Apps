@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Offline visual smoke test for DriveMind native MGU screens."""
+from __future__ import annotations
+import subprocess, sys, tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "dist"
+PREVIEW = DIST / "mgu-preview.js"
+APP = DIST / "shamilov_drivemind-preview"
+CLICKS = ["render", "BTN_PROFILE", "PROFILE_AUTOMATION", "AUTOMATION_PROFILE", "PROFILE_HISTORY", "HISTORY_PROFILE", "PROFILE_HOME", "BTN_SCENARIOS", "SCENARIOS_LEARNING", "LEARNING_HOME", "BTN_LEARNING"]
+EXPECTED = {"main_gfx", "profile_gfx", "scenarios_gfx", "learning_gfx", "automation_gfx", "history_gfx"}
+def main() -> int:
+    if not PREVIEW.is_file() or not APP.is_dir():
+        print("Missing preview build. Run scripts/build_mgu_app.py shamilov_drivemind first.", file=sys.stderr); return 2
+    with tempfile.TemporaryDirectory(prefix="drivemind-preview-") as tmp:
+        command = ["node", str(PREVIEW), str(APP), tmp, *CLICKS]
+        print("Running:", " ".join(command))
+        subprocess.run(command, cwd=ROOT, check=True, timeout=90)
+        frames = sorted(Path(tmp).glob("*.png"))
+        found = {p.name.rsplit("-", 1)[0] for p in frames}
+        missing = EXPECTED - found
+        if missing: raise RuntimeError("Preview did not render required screens: " + ", ".join(sorted(missing)))
+        for frame in frames:
+            data = frame.read_bytes()
+            if len(data) < 256 or data[:8] != bytes.fromhex("89504e470d0a1a0a"): raise RuntimeError("Invalid or empty PNG frame: " + frame.name)
+        print(f"PASS: {len(frames)} PNG frames captured; all six screens rendered.")
+        print("NOTE: PNG existence validates rendering only; review screenshots for visual quality separately.")
+    return 0
+if __name__ == "__main__": raise SystemExit(main())
