@@ -75,11 +75,13 @@ Pinned App Kit: {1}
         with open(os.path.join(stage, "README-INSTALL.txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(readme)
         sums = []
-        for name in sorted(os.listdir(stage)):
-            path = os.path.join(stage, name)
-            if os.path.isfile(path):
+        for current, dirs, files in os.walk(stage):
+            dirs.sort()
+            for name in sorted(files):
+                path = os.path.join(current, name)
+                rel = os.path.relpath(path, stage).replace(os.sep, "/")
                 with open(path, "rb") as f:
-                    sums.append(hashlib.sha256(f.read()).hexdigest() + "  " + name)
+                    sums.append(hashlib.sha256(f.read()).hexdigest() + "  " + rel)
         with open(os.path.join(stage, "KIT_SHA256SUMS"), "w", encoding="ascii", newline="\n") as f:
             f.write("\n".join(sums) + "\n")
         target = os.path.join(dist, "mgu-install-kit")
