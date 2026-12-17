@@ -21,7 +21,7 @@ DriveMind is one application with a per-vehicle presentation profile. The interf
 | Vehicle ID | Core requests are scoped to the selected vehicle ID. |
 | Verified MGU / vehicle profile | Feature cards and actions are gated by the compatibility registry; unknown capabilities stay hidden or read-only. |
 | Display geometry | Native rendering follows the App Kit canvas contract; web layout reflows for narrow screens. |
-| Units | Displayed measurements must use the selected vehicle profile's unit preference; do not infer units from the market alone. |
+| Units | Web dashboard has a per-vehicle metric/imperial selector and converts odometer input to the Core API's km unit. Native MGU unit-aware rendering remains pending. |
 
 ## Safety and fallback
 
@@ -35,7 +35,8 @@ DriveMind is one application with a per-vehicle presentation profile. The interf
 
 - Native MGU screens use the host theme and the app's per-installation language setting. The manifest exposes a unit preference, but unit-aware rendering is not implemented yet.
 - Native language selection resolves `ru`, `en`, and `system`.
-- Unit preference is present in the settings manifest but is not yet applied to measurements; this remains an implementation gate.
+- Web dashboard supports per-vehicle metric/imperial display for odometer, trip distance, and average speed; odometer writes are normalized to km for the Core API.
+- The native MGU app's manifest exposes a unit preference, but native MGU measurement rendering does not consume it yet.
 - Web dashboard now supports per-vehicle language persistence and a vehicle ID selected by URL or remembered locally.
 - Web dashboard language translation is an initial RU/EN coverage layer. Unmapped content remains in its source language; it is not yet a complete professional translation catalogue.
 - Real vehicle-specific layouts and capabilities still depend on verified SDK context and adapter data. The concept mockup is not a claim that every shown tile is already supported on every BMW.
