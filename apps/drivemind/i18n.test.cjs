@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const i18n = require('./i18n.cjs');
 
 test('RU and EN are supported and stable', () => {
@@ -25,4 +26,13 @@ test('unknown strings are preserved rather than replaced with question marks', (
   const value = 'Łódź · Ёж — 42';
   assert.equal(i18n.translate(value, 'en'), value);
   assert.ok(!i18n.translate(value, 'en').includes('?'));
+});
+
+test('all Russian native MGU source strings have English catalogue entries', () => {
+  const source = fs.readFileSync(require.resolve('./main.js'), 'utf8');
+  const literals = [...source.matchAll(/'([^'\\n]{2,})'/g)]
+    .map((match) => match[1])
+    .filter((value) => /[А-Яа-яЁё]/.test(value));
+  const missing = [...new Set(literals.filter((value) => !Object.hasOwn(i18n.EN, value)))];
+  assert.deepEqual(missing, [], 'native MGU strings must not silently fall back to Russian in English mode');
 });
