@@ -72,6 +72,8 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [ ] Confirm exact G20 ID7 signals and permissions; do not infer availability from generic model lists.
 - [ ] Implement vehicle identity binding and adapter health/freshness monitoring.
 - [ ] Build a read-only G20 adapter for each individually verified signal.
+- [x] Add an opt-in, read-only BMW CBS probe for `KombiInterface_2` service list and next-service summary; setting defaults off and the interface has read/subscribe permissions only.
+- [ ] Verify CBS signal availability, payload shape, language, freshness and interpretation on the target 2022 US G20 before calling it vehicle-supported.
 - [ ] Add data quality, stale/disconnected states and restart recovery.
 - [x] Add Vehicle Care read-only screen with explicit unavailable state until a trusted signal source is connected.
 - [ ] Add live Vehicle Care signals only for individually verified read-only service/health sources.
