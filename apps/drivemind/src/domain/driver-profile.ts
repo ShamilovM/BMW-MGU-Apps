@@ -28,6 +28,7 @@ export const DriverProfileSchema = z.object({
 export type DriverProfile = z.infer<typeof DriverProfileSchema>;
 
 export const PreferenceSignalSchema = z.object({
+  vehicleId: z.string().trim().min(1).max(80),
   key: z.string().trim().min(1).max(80),
   category: PreferenceCategorySchema,
   value: z.union([z.string().max(160), z.number().finite(), z.boolean()]),
@@ -38,11 +39,15 @@ export const PreferenceSignalSchema = z.object({
 
 export type PreferenceSignal = z.infer<typeof PreferenceSignalSchema>;
 
+export const PreferenceSignalBatchSchema = z.object({
+  signals: z.array(PreferenceSignalSchema).min(1).max(500),
+}).strict();
+
 export const defaultDriverProfile: DriverProfile = {
   id: "driver-primary",
   vehicleId: "g20-primary",
   learningEnabled: true,
-  automaticExecutionEnabled: false,
+  automaticExecutionEnabled: true,
   preferences: [],
   updatedAt: new Date(0).toISOString(),
 };
