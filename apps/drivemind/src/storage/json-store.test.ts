@@ -78,7 +78,7 @@ test("migrates v3 data to v5 and initializes default comfort profiles", async ()
     assert.equal(store.listComfortProfiles(defaultVehicle.id).length, 6);
     assert.equal(store.listComfortProfiles(defaultVehicle.id).filter((profile) => profile.active).length, 1);
     const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
-    assert.equal(persisted.version, 4);
+    assert.equal(persisted.version, 5);
   });
 });
 
