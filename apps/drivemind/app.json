@@ -16,94 +16,94 @@
       "kind": "canvas",
       "title": "DriveMind",
       "buttons": [
-        ["BTN_PROFILE", "Профиль"],
-        ["BTN_SCENARIOS", "Сценарии"],
-        ["BTN_LEARNING", "Обучение"],
-        ["BTN_SETTINGS", "Настройки"]
+        ["BTN_PROFILE", "Profile"],
+        ["BTN_SCENARIOS", "Scenarios"],
+        ["BTN_LEARNING", "Learning"],
+        ["BTN_SETTINGS", "Settings"]
       ]
     },
     {
       "name": "PROFILE",
       "kind": "canvas",
-      "title": "Профиль водителя",
+      "title": "Driver Profile",
       "buttons": [
-        ["PROFILE_AUTOMATION", "Автоматизация"],
-        ["PROFILE_HISTORY", "История"],
-        ["PROFILE_HOME", "Главная"]
+        ["PROFILE_AUTOMATION", "Automation"],
+        ["PROFILE_HISTORY", "History"],
+        ["PROFILE_HOME", "Home"]
       ]
     },
     {
       "name": "SCENARIOS",
       "kind": "canvas",
-      "title": "Сценарии",
+      "title": "Scenarios",
       "buttons": [
-        ["SCENARIOS_PROFILE", "Профиль"],
-        ["SCENARIOS_LEARNING", "Обучение"],
-        ["SCENARIOS_HOME", "Главная"]
+        ["SCENARIOS_PROFILE", "Profile"],
+        ["SCENARIOS_LEARNING", "Learning"],
+        ["SCENARIOS_HOME", "Home"]
       ]
     },
     {
       "name": "LEARNING",
       "kind": "canvas",
-      "title": "Изучение привычек",
+      "title": "Learning",
       "buttons": [
-        ["LEARNING_PROFILE", "Профиль"],
-        ["LEARNING_SCENARIOS", "Сценарии"],
-        ["LEARNING_HOME", "Главная"]
+        ["LEARNING_PROFILE", "Profile"],
+        ["LEARNING_SCENARIOS", "Scenarios"],
+        ["LEARNING_HOME", "Home"]
       ]
     },
     {
       "name": "AUTOMATION",
       "kind": "canvas",
-      "title": "Автоматизация",
+      "title": "Automation",
       "buttons": [
-        ["AUTOMATION_PROFILE", "Профиль"],
-        ["AUTOMATION_HISTORY", "История"],
-        ["AUTOMATION_HOME", "Главная"]
+        ["AUTOMATION_PROFILE", "Profile"],
+        ["AUTOMATION_HISTORY", "History"],
+        ["AUTOMATION_HOME", "Home"]
       ]
     },
     {
       "name": "HISTORY",
       "kind": "canvas",
-      "title": "История",
+      "title": "History",
       "buttons": [
-        ["HISTORY_AUTOMATION", "Автоматизация"],
-        ["HISTORY_PROFILE", "Профиль"],
-        ["HISTORY_HOME", "Главная"]
+        ["HISTORY_AUTOMATION", "Automation"],
+        ["HISTORY_PROFILE", "Profile"],
+        ["HISTORY_HOME", "Home"]
       ]
     }
   ],
   "settings": [
     {
       "key": "language",
-      "label": "Язык интерфейса",
+      "label": "Interface language",
       "type": "choice",
       "default": "ru",
       "options": [
-        ["ru", "Русский"],
+        ["ru", "Russian"],
         ["en", "English"],
-        ["system", "Системный"]
+        ["system", "System"]
       ]
     },
     {
       "key": "units",
-      "label": "Единицы измерения",
+      "label": "Units",
       "type": "choice",
       "default": "metric",
       "options": [
-        ["metric", "Метрические"],
-        ["imperial", "Имперские"]
+        ["metric", "Metric"],
+        ["imperial", "Imperial"]
       ]
     },
     {
       "key": "learningEnabled",
-      "label": "Изучать привычки водителя",
+      "label": "Learn driver habits",
       "type": "bool",
       "default": true
     },
     {
       "key": "automaticExecutionEnabled",
-      "label": "Максимальная автоматизация",
+      "label": "Maximum automation",
       "type": "bool",
       "default": true
     }
