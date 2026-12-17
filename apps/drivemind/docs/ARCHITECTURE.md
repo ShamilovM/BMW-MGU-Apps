@@ -77,3 +77,7 @@ Precise route traces are not required for initial habit learning; use coarse lab
 - No capability registry is populated by a trusted adapter.
 - No action adapter or automation audit log is connected.
 - MGU package signing, Store submission and on-car validation remain outstanding.
+
+## Multi-platform compatibility
+
+The Store manifest declares ID7 and ID8 as supported targets. Core compatibility resolution classifies the configured head-unit label as ID7, ID8 or unknown. A declared Store target is not the same as a vehicle-tested integration: both platform profiles currently report `vehicleValidated: false` and an empty capability list. Vehicle model, chassis, model year and software version must be captured before a model-specific capability profile can be promoted. Unknown platforms fail closed.
