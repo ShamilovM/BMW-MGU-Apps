@@ -72,6 +72,9 @@ jobs:
       - name: Validate standalone MGU package helpers
         working-directory: .
         run: python3 -m py_compile scripts/build_mgu_app.py scripts/extract_mgu_sdk.py scripts/package_mgu_install.py
+      - name: Test MGU Store package sanitization
+        working-directory: .
+        run: python3 scripts/test_build_mgu_app.py
       - name: Install dependencies
         run: npm install
       - name: Type check
