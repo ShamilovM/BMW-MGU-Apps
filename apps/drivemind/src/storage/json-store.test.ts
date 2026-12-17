@@ -12,7 +12,7 @@ async function withStore(run: (directory: string, file: string) => Promise<void>
   try { await run(directory, file); } finally { await rm(directory, { recursive: true, force: true }); }
 }
 
-test("creates a valid v2 store and persists observations across restart", async () => {
+test("creates a valid v3 store and persists observations across restart", async () => {
   await withStore(async (_directory, file) => {
     const store = new JsonStore(file);
     await store.init();
@@ -39,9 +39,34 @@ test("migrates v1 data to v2 without dropping vehicle observations", async () =>
     const store = new JsonStore(file);
     await store.init();
     const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
-    assert.equal(persisted.version, 2);
+    assert.equal(persisted.version, 3);
     assert.deepEqual(store.listObservations(defaultVehicle.id), [observation]);
     assert.equal(store.getDriverProfile(defaultVehicle.id).vehicleId, defaultVehicle.id);
+  });
+});
+
+test("migrates v2 data to v3 and initializes an unverified Vehicle DNA catalog", async () => {
+  await withStore(async (_directory, file) => {
+    await writeFile(file, JSON.stringify({ version: 2, vehicles: [defaultVehicle], observations: [], driverProfiles: [], preferenceSignals: [], scenarios: [] }), "utf8");
+    const store = new JsonStore(file);
+    await store.init();
+    assert.ok(store.listVehicleFeatures(defaultVehicle.id).length >= 5);
+    assert.ok(store.listVehicleFeatures(defaultVehicle.id).every((feature) => feature.status === "unknown"));
+    const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
+    assert.equal(persisted.version, 3);
+  });
+});
+
+test("persists Vehicle DNA catalog across restart", async () => {
+  await withStore(async (_directory, file) => {
+    const store = new JsonStore(file);
+    await store.init();
+    const features = store.listVehicleFeatures(defaultVehicle.id);
+    features[0] = { ...features[0]!, evidence: "Owner-provided factory build sheet received", source: "owner_build_sheet", status: "detected_equipment" };
+    await store.saveVehicleFeatures(defaultVehicle.id, features);
+    const restarted = new JsonStore(file);
+    await restarted.init();
+    assert.equal(restarted.listVehicleFeatures(defaultVehicle.id)[0]?.status, "detected_equipment");
   });
 });
 
