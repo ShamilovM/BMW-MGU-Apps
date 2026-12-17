@@ -1,22 +1,33 @@
 # BMW MGU Apps
 
-Private workspace for custom applications for BMW MGU / iDrive.
+Private workspace for independent applications targeting BMW MGU / iDrive.
 
-## Projects
+## Independent projects
 
-### DriveMind
-An intelligent companion for BMW vehicles. DriveMind combines vehicle telemetry, maintenance history, driver preferences and contextual recommendations into one carefully scoped experience.
+### DriveMedia — native multimedia client
 
-**Initial target:** BMW G20 330i xDrive (2022), MGU / iDrive 7.
+DriveMedia is a standalone MGU multimedia application with provider-specific experiences for YouTube, Rutube, VK Видео, Media Station X and ZONA. It owns its HMI, provider adapters, media session and playback integration.
 
-Project documentation and starter implementation: [apps/drivemind](apps/drivemind/README.md).
+- Source: `apps/drivemedia/`
+- Specification: `docs/DRIVEMEDIA_SPEC.md`
+- Dedicated development branch: `feature/drivemedia-runtime-foundation`
 
-## Repository principles
+### DriveMind — vehicle intelligence companion
 
-- Treat vehicle signals as read-only unless a future feature is explicitly designed, reviewed and proven safe.
-- Never claim a diagnosis from a single sensor or an unverified data source.
-- Clearly identify the source, timestamp, units and freshness of every vehicle measurement.
-- Keep the in-car UI glanceable; detailed configuration belongs in a companion interface.
-- Do not assume that MGU apps can access arbitrary vehicle buses or private BMW APIs.
+DriveMind is a separate vehicle-data and ownership assistant. It owns telemetry ingestion, event history, maintenance records, insight rules and its companion dashboard. An optional MGU client is only a presentation surface; it does not depend on DriveMedia.
 
-See each application directory for its architecture, setup and roadmap.
+- Source: `apps/drivemind/`
+- Architecture: `apps/drivemind/docs/ARCHITECTURE.md`
+- Dedicated development branch: `feature/drivemind-foundation`
+
+## Separation rules
+
+- DriveMedia and DriveMind have independent application IDs, manifests, build pipelines, runtime dependencies, release versions and product roadmaps.
+- DriveMedia does not import DriveMind code or telemetry storage.
+- DriveMind does not import DriveMedia provider, playback or account modules.
+- Shared code may be introduced only through a separately versioned neutral package with explicit ownership and tests.
+- No project may assume unrestricted access to BMW private APIs, CAN, ECU, coding or programming interfaces.
+- MGU-facing components must use capabilities verified on the target head unit and fail closed when a capability is absent.
+- Vehicle measurements must preserve source, timestamp, units and quality. Unknown values remain unknown.
+
+See each application's README for scope and setup.
