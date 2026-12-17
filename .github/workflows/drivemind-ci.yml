@@ -94,7 +94,7 @@ jobs:
           const repo = require('./mgu-repo.json');
           const app = repo.components?.find(x => x.id === 'shamilov_drivemind');
           if (repo.schema !== 1 || !app || app.kind !== 'app' || app.path !== 'apps/drivemind' ||
-              JSON.stringify(app.mguHmi) !== JSON.stringify(['ID7', 'ID8']) ||
+              JSON.stringify(app.mguHmi) !== JSON.stringify(['ID7']) ||
               app.build?.python !== 'scripts/build_mgu_app.py' ||
               app.build?.sdk !== 'oap-sdk' ||
               app.build?.output !== 'dist/{id}@{version}.tgz') {
