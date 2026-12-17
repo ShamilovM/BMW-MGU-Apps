@@ -7,6 +7,7 @@
 - Core web dashboard language selector (RU / EN / system) with a preference stored per selected vehicle.
 - Core web dashboard vehicle selection through `?vehicle=<id>`, with the last selected ID remembered locally.
 - Per-vehicle metric / imperial display in the web dashboard. Odometer values are converted to and from the Core API's canonical km unit; trip distance and average speed follow the selected unit.
+- Reworked native MGU home and detail screens to follow the supplied BMW-style reference: vehicle identity header, four primary tiles, and matching Vehicle DNA, Comfort DNA, Vehicle Care, and Driving Experience layouts.
 - Adaptive vehicle profile contract documenting MGU theme, locale, vehicle identity, verified capabilities, responsive geometry, units, and conservative fallback behavior.
 - Regression tests for native locale selection, translation, formatting, and preservation of unknown Unicode strings.
 
@@ -17,6 +18,7 @@ This is an incremental foundation, not a finished multilingual or universally ad
 - Native MGU unit-aware measurement rendering is not yet wired to the manifest's unit preference.
 - The MGU App Kit renderer still uses a limited Cyrillic bitmap fallback; this is not a full Unicode font engine. Preserving Unicode strings in JavaScript does not guarantee that all glyphs render on screen.
 - Vehicle ID selection in the dashboard selects a Core profile; it does not verify VIN or hardware identity.
+- The current native hero uses the G20 330i xDrive reference vehicle label. It is not yet populated from an automatic verified vehicle-identity provider.
 - Feature visibility depends on verified compatibility evidence and a real vehicle adapter. The mockup must not be interpreted as proof that every tile is available on every BMW.
 - Genuine BMW OAP SDK and target-vehicle testing remain release gates.
 
