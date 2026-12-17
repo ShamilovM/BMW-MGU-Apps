@@ -160,7 +160,19 @@ def enable_cyrillic_canvas_fonts(toolkit):
         with open(baker, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(source)
 
-        subprocess.check_call([sys.executable, baker], cwd=toolkit)
+        # The font baker runs as a child interpreter. Packages installed with
+        # pip --target are not inherited from this process's sys.path, so pass
+        # the isolated dependency directory explicitly to the child.
+        build_env = os.environ.copy()
+        inherited_pythonpath = build_env.get("PYTHONPATH", "")
+        build_env["PYTHONPATH"] = dependency_dir + (
+            os.pathsep + inherited_pythonpath if inherited_pythonpath else ""
+        )
+        subprocess.check_call(
+            [sys.executable, baker],
+            cwd=toolkit,
+            env=build_env
+        )
 
         # A successful process exit is not enough: verify the exact glyphs
         # used by Russian UI text exist in every generated canvas family.
