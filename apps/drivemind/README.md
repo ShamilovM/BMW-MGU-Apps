@@ -134,3 +134,13 @@ npm run build
 ## Лицензия и распространение
 
 Проект распространяется из репозитория [BMW-MGU-Apps](https://github.com/ShamilovM/BMW-MGU-Apps) в ветке [feature/drivemind-foundation](https://github.com/ShamilovM/BMW-MGU-Apps/tree/feature/drivemind-foundation). Условия использования определяются лицензией и правилами репозитория.
+
+
+## Cyrillic display on MGU
+
+DriveMind 0.4.1 extends the App Kit bitmap font atlas with the Unicode Cyrillic block
+(U+0400–U+04FF) during the Store build. This is required because the stock App Kit
+font atlases contain Latin glyphs only; missing glyphs are rendered as question marks.
+Native RHMI navigation and settings labels remain ASCII/English for compatibility
+with head units whose native text renderer does not reliably display Cyrillic.
+The main canvas UI remains Russian.
