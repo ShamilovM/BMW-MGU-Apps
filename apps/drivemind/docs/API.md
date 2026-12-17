@@ -77,6 +77,14 @@ The preview endpoint does not accept capability claims from clients. Until a tru
 
 Demo observations are explicitly marked `simulated` and cannot authorize automation.
 
+## Vehicle identity and capability status
+
+- `GET /api/v1/vehicles/:vehicleId/identity` — returns the identity record, provenance, inferred HMI label, per-status capability counts and adapter state.
+- Owner-entered profile data is returned with `status: "reference"` and `source: "owner_profile"`; it is not hardware identification.
+- A missing profile returns HTTP 404. The public response does not include a VIN.
+- The current adapter state is explicitly disconnected/unverified. A future `verified` identity requires a verified adapter, evidence and observation timestamp; conflicting fields are rejected.
+- Capability counts summarize the existing catalogue. A count is not proof that the corresponding capability works.
+
 ## Platform compatibility
 
 - `GET /api/v1/platform-compatibility` — declared MGU platform profiles (ID7 and ID8), their validation status and currently available capabilities.
