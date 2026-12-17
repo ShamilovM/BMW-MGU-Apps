@@ -20,10 +20,22 @@ test("creates a valid v6 store and persists observations across restart", async 
       vehicleId: defaultVehicle.id, metric: "battery_voltage", value: 12.4, unit: "V",
       observedAt: "2026-12-17T10:00:00.000Z", source: "offline-test", quality: "simulated",
     }]);
+    const driverProfile = store.getDriverProfile(defaultVehicle.id);
+    driverProfile.preferences = [{
+      key: "manual_climate", category: "climate", value: 21, source: "manual",
+      confidence: 1, sampleCount: 0, updatedAt: "2026-12-17T10:00:00.000Z", enabled: true,
+    }];
+    await store.saveDriverProfile(driverProfile);
+    await store.addPreferenceSignals([{
+      vehicleId: defaultVehicle.id, key: "climate_signal", category: "climate", value: 21,
+      observedAt: "2026-12-17T10:00:00.000Z", context: "climate_change", explicit: false,
+    }]);
     const restarted = new JsonStore(file);
     await restarted.init();
     assert.equal(restarted.listObservations(defaultVehicle.id).length, 1);
     assert.equal(restarted.listObservations(defaultVehicle.id)[0]?.quality, "simulated");
+    assert.equal(restarted.getDriverProfile(defaultVehicle.id).preferences[0]?.key, "manual_climate");
+    assert.equal(restarted.listPreferenceSignals(defaultVehicle.id).length, 1);
   });
 });
 
