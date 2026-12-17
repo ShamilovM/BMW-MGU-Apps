@@ -1,72 +1,198 @@
 'use strict';
 
 /*
- * DriveMind native MGU application entry point.
- * The selected autonomy mode is maximum automation, but no real vehicle
- * action is enabled until a verified adapter and capability registry exist.
+ * DriveMind native MGU UI.
+ * The interface is rendered with the pinned MGU App Kit canvas API.
+ * No live vehicle values or write capabilities are assumed here.
  */
 
 var mgu = require('./kit/mgu');
+
+var WIDTH = 1600;
+var HEIGHT = 520;
 
 function safeLog(ctx, level, message) {
     var log = ctx && ctx.log;
     if (log && typeof log[level] === 'function') log[level](message);
 }
 
+function setting(ctx, key, fallback) {
+    try {
+        var value = ctx.settings.get(key);
+        return value === undefined || value === null ? fallback : value;
+    } catch (_) {
+        return fallback;
+    }
+}
+
+function palette(theme) {
+    return {
+        bg: theme.bg || '#101316',
+        panel: '#1b2227',
+        panelAlt: '#202a30',
+        text: theme.text || '#edf2f4',
+        dim: theme.dim || '#91a0a8',
+        accent: theme.accent || '#79bde7',
+        line: '#344149',
+        warn: theme.warn || '#d8b77c',
+        green: '#8ebca4'
+    };
+}
+
+function text(cv, value, x, y, size, color, font) {
+    cv.text(String(value), x, y, size, color, { font: font || 'label' });
+}
+
+function card(cv, p, x, y, w, h, title, value, note, accent) {
+    cv.fillRect(x, y, w, h, p.panel);
+    cv.fillRect(x, y, 4, h, accent || p.accent);
+    text(cv, title, x + 24, y + 34, 17, p.dim);
+    text(cv, value, x + 24, y + 82, 27, p.text, 'bold');
+    if (note) text(cv, note, x + 24, y + h - 22, 14, p.dim);
+}
+
+function base(ctx, screen, title, subtitle) {
+    var cv = ctx.canvas(WIDTH, HEIGHT);
+    var p = palette(ctx.theme());
+    cv.clear(p.bg);
+    cv.fillRect(0, 0, WIDTH, HEIGHT, p.bg);
+    text(cv, 'DRIVEMIND', 64, 48, 18, p.accent, 'bold');
+    text(cv, title, 64, 96, 31, p.text, 'bold');
+    text(cv, subtitle, 66, 126, 15, p.dim);
+    cv.fillRect(64, 146, 1472, 1, p.line);
+    text(cv, 'BMW MGU  ·  iDRIVE 7', 64, 496, 12, p.dim);
+    text(cv, screen, 1536, 496, 12, p.dim);
+    return { cv: cv, p: p };
+}
+
+function renderMain(ctx) {
+    var view = base(ctx, '01 / 06', 'Ваш персональный помощник', 'Спокойный интерфейс. Только подтверждённые данные.');
+    var cv = view.cv, p = view.p;
+    cv.fillRect(64, 174, 1472, 116, p.panelAlt);
+    cv.fillRect(64, 174, 4, 116, p.accent);
+    text(cv, 'СОСТОЯНИЕ СИСТЕМЫ', 92, 210, 14, p.dim, 'bold');
+    text(cv, 'Ожидает подключения автомобиля', 92, 252, 27, p.text, 'bold');
+    text(cv, 'Данные автомобиля и доступные функции пока не подтверждены.', 92, 278, 14, p.dim);
+    card(cv, p, 64, 314, 468, 150, 'ПРОФИЛЬ ВОДИТЕЛЯ', 'Ваши предпочтения', 'Ручные настройки имеют приоритет.');
+    card(cv, p, 566, 314, 468, 150, 'ПЕРСОНАЛЬНЫЕ СЦЕНАРИИ', 'Готовы к настройке', 'Никакие команды автомобилю не отправляются.');
+    card(cv, p, 1068, 314, 468, 150, 'АВТОМАТИЗАЦИЯ', 'Под защитой', 'Исполнение ждёт проверенных адаптеров.', p.warn);
+    return ctx.ui.image('MAIN_GFX', cv);
+}
+
+function renderProfile(ctx) {
+    var view = base(ctx, '02 / 06', 'Профиль водителя', 'Настройки владельца и устойчивые привычки.');
+    var cv = view.cv, p = view.p;
+    var learning = setting(ctx, 'learningEnabled', true);
+    var automation = setting(ctx, 'automaticExecutionEnabled', true);
+    card(cv, p, 64, 178, 700, 132, 'ИЗУЧЕНИЕ ПРИВЫЧЕК', learning ? 'Включено' : 'Выключено',
+        learning ? 'Учитываются только повторяющиеся наблюдения.' : 'Новые привычки не выводятся.', learning ? p.green : p.dim);
+    card(cv, p, 792, 178, 744, 132, 'РЕЖИМ АВТОМАТИЗАЦИИ', automation ? 'Максимальный' : 'Отключён',
+        'Разрешение владельца не заменяет проверку возможностей автомобиля.', automation ? p.accent : p.dim);
+    cv.fillRect(64, 338, 1472, 112, p.panel);
+    text(cv, 'ПРИНЦИП ПРИОРИТЕТА', 90, 376, 14, p.dim, 'bold');
+    text(cv, 'Ваши ручные настройки всегда важнее автоматически изученных.', 90, 418, 23, p.text);
+    return ctx.ui.image('PROFILE_GFX', cv);
+}
+
+function renderScenarios(ctx) {
+    var view = base(ctx, '03 / 06', 'Персональные сценарии', 'Сценарии будут адаптироваться к вашим привычкам.');
+    var cv = view.cv, p = view.p;
+    card(cv, p, 64, 178, 700, 132, 'УТРЕННИЙ ВЫЕЗД', 'Не настроен', 'Ожидает предпочтений и проверенного контекста.');
+    card(cv, p, 792, 178, 744, 132, 'ПОВСЕДНЕВНАЯ ПОЕЗДКА', 'Не настроена', 'Автоматическое выполнение пока недоступно.');
+    cv.fillRect(64, 338, 1472, 112, p.panel);
+    text(cv, 'БЕЗОПАСНОСТЬ', 90, 376, 14, p.dim, 'bold');
+    text(cv, 'Если источник данных или действие не подтверждены — только рекомендация.', 90, 418, 22, p.text);
+    return ctx.ui.image('SCENARIOS_GFX', cv);
+}
+
+function renderLearning(ctx) {
+    var view = base(ctx, '04 / 06', 'Изучение привычек', 'DriveMind формирует профиль постепенно и объяснимо.');
+    var cv = view.cv, p = view.p;
+    var enabled = setting(ctx, 'learningEnabled', true);
+    card(cv, p, 64, 178, 700, 132, 'СОСТОЯНИЕ ОБУЧЕНИЯ', enabled ? 'Активно' : 'Приостановлено',
+        enabled ? 'Нужны повторяющиеся согласованные наблюдения.' : 'Обучение отключено в настройках.', enabled ? p.green : p.dim);
+    card(cv, p, 792, 178, 744, 132, 'ПОРОГ ДОВЕРИЯ', '3 наблюдения / 7 дней',
+        'Минимум для первичного вывода устойчивого предпочтения.', p.accent);
+    cv.fillRect(64, 338, 1472, 112, p.panel);
+    text(cv, 'КОНТРОЛЬ ВЛАДЕЛЬЦА', 90, 376, 14, p.dim, 'bold');
+    text(cv, 'Обучение можно отключить, а изученные данные — удалить.', 90, 418, 23, p.text);
+    return ctx.ui.image('LEARNING_GFX', cv);
+}
+
+function renderAutomation(ctx) {
+    var view = base(ctx, '05 / 06', 'Автоматизация', 'Максимальный режим включается только в пределах проверенных возможностей.');
+    var cv = view.cv, p = view.p;
+    var enabled = setting(ctx, 'automaticExecutionEnabled', true);
+    card(cv, p, 64, 178, 700, 132, 'РАЗРЕШЕНИЕ ВЛАДЕЛЬЦА', enabled ? 'Включено' : 'Отключено',
+        'Это настройка предпочтения, а не подтверждение доступности команд.', enabled ? p.accent : p.dim);
+    card(cv, p, 792, 178, 744, 132, 'АДАПТЕРЫ АВТОМОБИЛЯ', 'Не подтверждены',
+        'Реальные команды не отправляются.', p.warn);
+    cv.fillRect(64, 338, 1472, 112, p.panel);
+    text(cv, 'ЗАЩИТНЫЕ ОГРАНИЧЕНИЯ', 90, 376, 14, p.dim, 'bold');
+    text(cv, 'Неизвестное состояние движения или неподтверждённая функция блокируют действие.', 90, 418, 21, p.text);
+    return ctx.ui.image('AUTOMATION_GFX', cv);
+}
+
+function renderHistory(ctx) {
+    var view = base(ctx, '06 / 06', 'История действий', 'Прозрачный журнал решений и результатов.');
+    var cv = view.cv, p = view.p;
+    cv.fillRect(64, 178, 1472, 190, p.panel);
+    text(cv, 'ПОКА НЕТ ЗАПИСЕЙ', 96, 232, 15, p.dim, 'bold');
+    text(cv, 'История появится после подключения Core и подтверждённых адаптеров.', 96, 282, 24, p.text);
+    text(cv, 'Каждая запись будет содержать причину, источник данных и результат адаптера.', 96, 326, 16, p.dim);
+    cv.fillRect(64, 394, 1472, 56, p.panelAlt);
+    text(cv, 'Демонстрационные события не выдаются за реальные действия автомобиля.', 90, 430, 16, p.dim);
+    return ctx.ui.image('HISTORY_GFX', cv);
+}
+
 mgu.run({
     async start(ctx) {
         var ui = ctx.ui;
 
-        async function open(screen) {
-            return ui.open(screen);
-        }
+        var renderers = {
+            MAIN: renderMain,
+            PROFILE: renderProfile,
+            SCENARIOS: renderScenarios,
+            LEARNING: renderLearning,
+            AUTOMATION: renderAutomation,
+            HISTORY: renderHistory
+        };
 
-        async function showProfile() {
-            await ui.text('PROFILE_STATUS', 'Профиль будет заполнен после настройки предпочтений.');
-            await ui.text('PROFILE_LEARNING', 'Обучение привычкам: включено');
-            await ui.text('PROFILE_AUTOMATION', 'Режим: максимальная автоматизация');
-            return open('PROFILE');
-        }
-
-        async function showScenarios() {
-            await ui.text('SCENARIOS_STATUS', 'Персональные сценарии ещё не настроены.');
-            await ui.text('SCENARIOS_MORNING', 'Утренний выезд — ожидает подтверждённых возможностей.');
-            await ui.text('SCENARIOS_TRIP', 'Обычная поездка — ожидает контекстных данных.');
-            return open('SCENARIOS');
-        }
-
-        async function showLearning() {
-            await ui.text('LEARNING_STATUS', 'DriveMind учитывает только повторяющиеся и согласованные действия.');
-            await ui.text('LEARNING_THRESHOLD', 'Минимум 3 наблюдения за 7 дней.');
-            await ui.text('LEARNING_PRIVACY', 'Ручные настройки имеют приоритет над изученными.');
-            return open('LEARNING');
-        }
-
-        async function showAutomation() {
-            await ui.text('AUTOMATION_MODE', 'Выбран режим максимальной автоматизации.');
-            await ui.text('AUTOMATION_STATUS', 'Автоматическое выполнение пока недоступно: адаптеры автомобиля не подтверждены.');
-            await ui.text('AUTOMATION_SAFETY', 'Неподтверждённые действия не выполняются.');
-            return open('AUTOMATION');
-        }
-
-        async function showHistory() {
-            await ui.text('HISTORY_INFO', 'История сценариев появится после подключения Core и адаптеров.');
-            return open('HISTORY');
-        }
-
-        ui.onClick('BTN_PROFILE', showProfile);
-        ui.onClick('BTN_SCENARIOS', showScenarios);
-        ui.onClick('BTN_LEARNING', showLearning);
-        ui.onClick('BTN_AUTOMATION', showAutomation);
-        ui.onClick('BTN_HISTORY', showHistory);
-        ui.onClick('BTN_SETTINGS', function () { return open('SETTINGS'); });
-
-        ['PROFILE_BACK', 'SCENARIOS_BACK', 'LEARNING_BACK',
-            'AUTOMATION_BACK', 'HISTORY_BACK', 'SETTINGS_BACK'].forEach(function (id) {
-            ui.onClick(id, function () { return open('MAIN'); });
+        Object.keys(renderers).forEach(function (screen) {
+            ctx.loop(screen, 10, function () {
+                return renderers[screen](ctx);
+            });
         });
 
-        safeLog(ctx, 'info', 'DriveMind started in maximum-autonomy mode; no verified vehicle action adapter is configured.');
-        await open('MAIN');
+        function navigate(buttonId, screen) {
+            ui.onClick(buttonId, function () { return ui.open(screen); });
+        }
+
+        navigate('BTN_PROFILE', 'PROFILE');
+        navigate('BTN_SCENARIOS', 'SCENARIOS');
+        navigate('BTN_LEARNING', 'LEARNING');
+
+        navigate('PROFILE_AUTOMATION', 'AUTOMATION');
+        navigate('PROFILE_HISTORY', 'HISTORY');
+        navigate('PROFILE_HOME', 'MAIN');
+
+        navigate('SCENARIOS_PROFILE', 'PROFILE');
+        navigate('SCENARIOS_LEARNING', 'LEARNING');
+        navigate('SCENARIOS_HOME', 'MAIN');
+
+        navigate('LEARNING_PROFILE', 'PROFILE');
+        navigate('LEARNING_SCENARIOS', 'SCENARIOS');
+        navigate('LEARNING_HOME', 'MAIN');
+
+        navigate('AUTOMATION_PROFILE', 'PROFILE');
+        navigate('AUTOMATION_HISTORY', 'HISTORY');
+        navigate('AUTOMATION_HOME', 'MAIN');
+
+        navigate('HISTORY_AUTOMATION', 'AUTOMATION');
+        navigate('HISTORY_PROFILE', 'PROFILE');
+        navigate('HISTORY_HOME', 'MAIN');
+
+        safeLog(ctx, 'info', 'DriveMind native canvas UI started. Vehicle telemetry and action adapters remain unconfigured.');
+        await ui.open('MAIN');
     }
 });
