@@ -17,7 +17,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 
 ## Phase 1 — Reliable core and API
 
-- [x] Persist vehicle observations, profiles, preference signals, scenarios, Vehicle DNA and Comfort DNA in JsonStore v4.
+- [x] Persist vehicle observations, profiles, preference signals, scenarios, Vehicle DNA and Comfort DNA in JsonStore v5.
 - [x] Migrate v1 data without losing observations.
 - [x] Add profile, learning, scenario and preview endpoints.
 - [x] Add owner learning toggle and delete-learning-data endpoint.
@@ -36,8 +36,9 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [ ] Complete every screen's real data binding and empty/loading/error/stale states.
 - [ ] Add glanceable home summary: profile, current context, recommendations and data freshness.
 - [x] Add Comfort DNA profile model and six starter templates: morning, evening, commute, long trip, seasonal and custom.
-- [x] Persist Comfort DNA profiles in JsonStore v4 with v1/v2/v3 migrations.
+- [x] Persist Comfort DNA profiles in JsonStore v5 with v1-v4 migrations.
 - [x] Add validated profile read/write and local activation API; activation does not actuate the vehicle.
+- [x] Add per-vehicle Comfort DNA revisions and atomic optimistic-concurrency checks; stale updates return HTTP 409 with current state.
 - [x] Reject client claims of vehicle-verified controls until a trusted adapter exists.
 - [x] Add native MGU Comfort DNA screen and offline preview coverage.
 - [x] Bind native Comfort DNA display to owner-configurable MGU app settings for profile, climate, media and navigation preferences.
