@@ -10,13 +10,14 @@
 
 ## Phase 1 — Local MVP
 
-- [ ] TypeScript service skeleton.
-- [ ] Validated telemetry ingestion endpoint.
-- [ ] Local persistence for vehicles and observations.
-- [ ] Demo data generator.
-- [ ] Vehicle status and history endpoints.
-- [ ] First explainable rules: stale-data detection, voltage trend, temperature threshold using configurable validated limits.
+- [x] TypeScript service skeleton.
+- [x] Validated telemetry ingestion endpoint.
+- [x] Local JSON persistence for vehicles and observations.
+- [x] Demo data generator with explicit simulated-data labelling.
+- [x] Vehicle status and history endpoints.
+- [x] Initial explainable rules for missing, stale, invalid-time and simulated data.
 - [ ] Minimal Russian companion dashboard.
+- [ ] Run build, typecheck and unit tests in the local development environment.
 
 ## Phase 2 — Real data sources
 
