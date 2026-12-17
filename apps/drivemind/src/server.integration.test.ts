@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Script } from "node:vm";
 import { after, before, test } from "node:test";
 import { buildApp } from "./server.js";
 import { JsonStore } from "./storage/json-store.js";
@@ -47,6 +48,9 @@ test("local dashboard serves the connected multi-section DriveMind UI", async ()
   assert.ok(html.includes("/care/records"));
   assert.ok(html.includes("/driving-experience"));
   assert.ok(html.includes("Authorization"));
+  const inlineScript = html.match(/<script>([\\s\\S]*?)<\\/script>/);
+  assert.ok(inlineScript, "dashboard inline script must exist");
+  assert.doesNotThrow(() => new Script(inlineScript[1]!, { filename: "drivemind-dashboard.js" }));
 });
 
 test("unknown vehicle reads return 404", async () => {
