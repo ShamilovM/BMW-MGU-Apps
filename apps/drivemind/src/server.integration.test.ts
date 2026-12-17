@@ -40,6 +40,51 @@ test("unknown vehicle reads return 404", async () => {
   assert.equal(response.json().error, "vehicle_not_found");
 });
 
+test("Vehicle Care stores owner-entered service history without claiming live health", async () => {
+  const saved = await app.inject({
+    method: "POST",
+    url: `/api/v1/vehicles/${vehicleId}/care/records`,
+    payload: {
+      category: "scheduled_service",
+      title: "Замена моторного масла",
+      performedAt: "2026-12-01T10:00:00.000Z",
+      odometerKm: 60000,
+      provider: "Сервис",
+    },
+  });
+  assert.equal(saved.statusCode, 201);
+  assert.equal(saved.json().record.source, "owner_entry");
+  assert.match(saved.json().note, /не является подтверждением текущего состояния/i);
+
+  const read = await app.inject({ method: "GET", url: `/api/v1/vehicles/${vehicleId}/care` });
+  assert.equal(read.statusCode, 200);
+  assert.equal(read.json().liveHealthAvailable, false);
+  assert.ok(read.json().records.some((record: { title: string }) => record.title === "Замена моторного масла"));
+
+  const invalid = await app.inject({
+    method: "POST",
+    url: `/api/v1/vehicles/${vehicleId}/care/records`,
+    payload: {
+      category: "scheduled_service", title: "Подмена статуса", performedAt: "2026-12-01T10:00:00.000Z",
+      status: "healthy",
+    },
+  });
+  assert.equal(invalid.statusCode, 400);
+});
+
+test("Driving Experience exposes an honest empty state until verified trip data exists", async () => {
+  const response = await app.inject({
+    method: "GET",
+    url: `/api/v1/vehicles/${vehicleId}/driving-experience`,
+  });
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().tripSourceAvailable, false);
+  assert.equal(response.json().overview.available, false);
+  assert.equal(response.json().overview.totalDistanceKm, null);
+  assert.equal(response.json().overview.averageSpeedKmh, null);
+  assert.match(response.json().note, /verified_vehicle_adapter/);
+});
+
 test("invalid observations are rejected and valid observations persist", async () => {
   const invalid = await app.inject({
     method: "POST",
