@@ -12,7 +12,7 @@ Target for the first vehicle-validated release: BMW G20 330i xDrive 2022, US mar
 - [x] Add driver profile, preference schemas and deterministic inference.
 - [x] Add scenario decision engine and unit tests.
 - [x] Add native MGU navigation foundation.
-- [ ] Complete threat model and configurable retention review.\n- [x] Add owner-initiated per-vehicle JSON data export and document handling of exported personal data.
+- [x] Document initial threat model, data classification, current mitigations and release security gates.\n- [ ] Independent security review and configurable retention controls.\n- [x] Add owner-initiated per-vehicle JSON data export and document handling of exported personal data.
 - [x] Establish evidence-gated feature truth labels: detected equipment, read/write verified, requires hardware, unsupported and unknown.
 
 ## Phase 1 — Reliable core and API
