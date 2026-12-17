@@ -155,9 +155,11 @@ npm run build
 
 ## Cyrillic display on MGU
 
-DriveMind 0.4.1 extends the App Kit bitmap font atlas with the Unicode Cyrillic block
-(U+0400–U+04FF) during the Store build. This is required because the stock App Kit
-font atlases contain Latin glyphs only; missing glyphs are rendered as question marks.
+DriveMind 0.5.1 includes a compact bitmap fallback in the App Kit recorder for
+Russian letters (А–Я, а–я, Ё/ё), the number sign, middle dot and em dash. The stock
+App Kit recorder falls back to a question mark for glyphs absent from its Latin
+font atlases; the fallback renders the supported Russian characters through native
+rectangle primitives. CI checks the recorder output and captures all eleven screens.
+Other Unicode characters outside this supported set may still use the stock fallback.
 Native RHMI navigation and settings labels remain ASCII/English for compatibility
 with head units whose native text renderer does not reliably display Cyrillic.
-The main canvas UI remains Russian.
