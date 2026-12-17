@@ -2,7 +2,7 @@
   "id": "shamilov_drivemind",
   "title": "DriveMind",
   "description": "Personalized BMW MGU driver assistant with guarded scenario automation.",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "vendor": "custom",
   "loggingId": "DM02",
   "iconGlyph": "DM",
