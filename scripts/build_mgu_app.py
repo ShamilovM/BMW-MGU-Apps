@@ -123,7 +123,7 @@ def main():
         spec["id"] = app_id
         with open(spec_path, "w", encoding="utf-8", newline="\n") as handle:
             json.dump(spec, handle, ensure_ascii=False, indent=2)
-            handle.write("\\n")
+            handle.write("\n")
 
         shutil.copytree(sdk, os.path.join(temp_root, "oap-sdk"))
         shutil.copytree(toolkit, os.path.join(temp_root, "kit"))
