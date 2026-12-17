@@ -241,10 +241,10 @@ function renderVehicleDna(ctx) {
     var view = base(ctx, '09 / 11', 'Комфорт · Comfort DNA', 'Индивидуальные профили и настройки предпочтений.');
     var cv = view.cv, p = view.p;
     var profiles = [
-        ['УТРО', '☀', profile === 'morning'],
-        ['ВЕЧЕР', '☾', profile === 'evening'],
-        ['ПОЕЗДКА', '↗', profile === 'commute'],
-        ['ДАЛЬНЯЯ', '⇢', profile === 'long_trip']
+        ['УТРО', '01', profile === 'morning'],
+        ['ВЕЧЕР', '02', profile === 'evening'],
+        ['ПОЕЗДКА', '03', profile === 'commute'],
+        ['ДАЛЬНЯЯ', '04', profile === 'long_trip']
     ];
     profiles.forEach(function (item, index) {
         var x = 64 + index * 370;
