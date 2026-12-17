@@ -94,6 +94,18 @@ function renderProfile(ctx) {
     return ctx.ui.image('PROFILE_GFX', cv);
 }
 
+function renderProfileMore(ctx) {
+    var view = base(ctx, '03 / 11', 'Дополнительные разделы', 'Автомобиль, поездки и контроль функций.');
+    var cv = view.cv, p = view.p;
+    card(cv, p, 64, 178, 468, 150, 'АВТОМАТИЗАЦИЯ', 'Под защитой', 'Только рекомендации до проверки адаптеров.', p.warn);
+    card(cv, p, 566, 178, 468, 150, 'ИСТОРИЯ', 'Журнал решений', 'Прозрачность источников и результатов.', p.accent);
+    card(cv, p, 1068, 178, 468, 150, 'DRIVING EXPERIENCE', 'Ощущение автомобиля', 'Поездки появятся после подключения источника.', p.dim);
+    cv.fillRect(64, 358, 1472, 92, p.panel);
+    text(cv, 'НАВИГАЦИЯ', 90, 394, 14, p.dim, 'bold');
+    text(cv, 'Выберите нужный раздел штатными кнопками MGU.', 90, 428, 21, p.text);
+    return ctx.ui.image('PROFILE_MORE_GFX', cv);
+}
+
 function renderScenarios(ctx) {
     var view = base(ctx, '03 / 08', 'Персональные сценарии', 'Сценарии будут адаптироваться к вашим привычкам.');
     var cv = view.cv, p = view.p;
@@ -224,6 +236,7 @@ mgu.run({
         var renderers = {
             MAIN: renderMain,
             PROFILE: renderProfile,
+            PROFILE_MORE: renderProfileMore,
             SCENARIOS: renderScenarios,
             LEARNING: renderLearning,
             AUTOMATION: renderAutomation,
@@ -260,8 +273,11 @@ mgu.run({
         navigate('DRIVING_EXPERIENCE_HOME', 'MAIN');
         navigate('VEHICLE_DNA_PROFILE', 'PROFILE');
         navigate('VEHICLE_DNA_HOME', 'MAIN');
-        navigate('PROFILE_AUTOMATION', 'AUTOMATION');
-        navigate('PROFILE_HISTORY', 'HISTORY');
+        navigate('PROFILE_MORE', 'PROFILE_MORE');
+        navigate('MORE_AUTOMATION', 'AUTOMATION');
+        navigate('MORE_HISTORY', 'HISTORY');
+        navigate('MORE_DRIVING_EXPERIENCE', 'DRIVING_EXPERIENCE');
+        navigate('MORE_PROFILE', 'PROFILE');
         navigate('PROFILE_HOME', 'MAIN');
 
         navigate('SCENARIOS_PROFILE', 'PROFILE');
