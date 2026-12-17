@@ -30,8 +30,7 @@ test('unknown strings are preserved rather than replaced with question marks', (
 
 test('all Russian native MGU source strings have English catalogue entries', () => {
   const source = fs.readFileSync(require.resolve('./main.js'), 'utf8');
-  const literals = [...source.matchAll(/'([^'\\n]{2,})'/g)]
-    .map((match) => match[1])
+  const literals = source.split('\n').flatMap((line) => [...line.matchAll(/'([^']{2,})'/g)].map((match) => match[1]));
     .filter((value) => /[А-Яа-яЁё]/.test(value));
   const missing = [...new Set(literals.filter((value) => !Object.hasOwn(i18n.EN, value)))];
   assert.deepEqual(missing, [], 'native MGU strings must not silently fall back to Russian in English mode');
