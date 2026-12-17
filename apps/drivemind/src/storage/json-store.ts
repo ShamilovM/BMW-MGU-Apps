@@ -7,6 +7,8 @@ import { ScenarioDefinitionSchema, type ScenarioDefinition } from "../domain/sce
 import { defaultVehicle, VehicleSchema, type Vehicle } from "../domain/vehicle.js";
 import { VehicleFeatureSchema, initialVehicleFeatureCatalog, type VehicleFeature } from "../domain/vehicle-features.js";
 import { ComfortProfileSchema, createDefaultComfortProfiles, type ComfortProfile } from "../domain/comfort-profiles.js";
+import { VehicleCareRecordSchema, type VehicleCareRecord } from "../domain/vehicle-care.js";
+import { TripSummarySchema, type TripSummary } from "../domain/driving-experience.js";
 
 const StoredScenarioSchema = z.object({
   vehicleId: z.string().trim().min(1).max(80),
@@ -16,7 +18,7 @@ const StoredScenarioSchema = z.object({
 type StoredScenario = z.infer<typeof StoredScenarioSchema>;
 
 interface StoreSnapshot {
-  version: 5;
+  version: 6;
   vehicles: Vehicle[];
   observations: Observation[];
   driverProfiles: DriverProfile[];
@@ -25,6 +27,8 @@ interface StoreSnapshot {
   vehicleFeatures: { vehicleId: string; feature: VehicleFeature }[];
   comfortProfiles: ComfortProfile[];
   comfortProfileRevisions: { vehicleId: string; revision: number }[];
+  vehicleCareRecords: VehicleCareRecord[];
+  tripSummaries: TripSummary[];
 }
 
 const makeDefaultProfile = (vehicleId: string): DriverProfile => ({
@@ -35,7 +39,7 @@ const makeDefaultProfile = (vehicleId: string): DriverProfile => ({
 });
 
 const emptySnapshot = (): StoreSnapshot => ({
-  version: 5,
+  version: 6,
   vehicles: [defaultVehicle],
   observations: [],
   driverProfiles: [makeDefaultProfile(defaultVehicle.id)],
@@ -44,6 +48,8 @@ const emptySnapshot = (): StoreSnapshot => ({
   vehicleFeatures: initialVehicleFeatureCatalog.map((feature) => ({ vehicleId: defaultVehicle.id, feature })),
   comfortProfiles: createDefaultComfortProfiles(defaultVehicle.id),
   comfortProfileRevisions: [{ vehicleId: defaultVehicle.id, revision: 0 }],
+  vehicleCareRecords: [],
+  tripSummaries: [],
 });
 
 export class JsonStore {
@@ -61,7 +67,7 @@ export class JsonStore {
       const raw = await readFile(this.filePath, "utf8");
       const parsed: unknown = JSON.parse(raw);
       this.snapshot = this.parseSnapshot(parsed);
-      if (typeof parsed === "object" && parsed !== null && "version" in parsed && typeof parsed.version === "number" && parsed.version < 5) {
+      if (typeof parsed === "object" && parsed !== null && "version" in parsed && typeof parsed.version === "number" && parsed.version < 6) {
         await this.persist();
       }
     } catch (error) {
@@ -129,6 +135,36 @@ export class JsonStore {
     const revision = this.getComfortProfilesRevision(vehicleId);
     const result = await this.replaceComfortProfilesIfRevision(vehicleId, profiles, revision);
     if (!result.saved) throw new Error("Comfort profile revision conflict.");
+  }
+
+  listVehicleCareRecords(vehicleId: string): VehicleCareRecord[] {
+    return this.snapshot.vehicleCareRecords
+      .filter((record) => record.vehicleId === vehicleId)
+      .sort((a, b) => Date.parse(b.performedAt) - Date.parse(a.performedAt))
+      .map((record) => structuredClone(record));
+  }
+
+  async addVehicleCareRecord(record: VehicleCareRecord): Promise<void> {
+    const validated = VehicleCareRecordSchema.parse(record);
+    await this.enqueueWrite(async () => {
+      this.snapshot.vehicleCareRecords.push(structuredClone(validated));
+      await this.persist();
+    });
+  }
+
+  listTripSummaries(vehicleId: string): TripSummary[] {
+    return this.snapshot.tripSummaries
+      .filter((trip) => trip.vehicleId === vehicleId)
+      .sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt))
+      .map((trip) => structuredClone(trip));
+  }
+
+  async addTripSummaries(items: TripSummary[]): Promise<void> {
+    const validated = items.map((item) => TripSummarySchema.parse(item));
+    await this.enqueueWrite(async () => {
+      this.snapshot.tripSummaries.push(...validated.map((item) => structuredClone(item)));
+      await this.persist();
+    });
   }
 
   listObservations(vehicleId: string): Observation[] {
@@ -225,7 +261,7 @@ export class JsonStore {
   private parseSnapshot(value: unknown): StoreSnapshot {
     if (typeof value !== "object" || value === null || !("version" in value) ||
         !("vehicles" in value) || !("observations" in value) ||
-        (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5) ||
+        (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6) ||
         !Array.isArray(value.vehicles) || !Array.isArray(value.observations)) {
       throw new Error("DriveMind data file has an unsupported or invalid format.");
     }
@@ -255,7 +291,7 @@ export class JsonStore {
       ? value.comfortProfiles.map((item) => ComfortProfileSchema.parse(item))
       : vehicles.flatMap((vehicle) => createDefaultComfortProfiles(vehicle.id));
 
-    const comfortProfileRevisions = value.version === 5 && "comfortProfileRevisions" in value && Array.isArray(value.comfortProfileRevisions)
+    const comfortProfileRevisions = value.version >= 5 && "comfortProfileRevisions" in value && Array.isArray(value.comfortProfileRevisions)
       ? value.comfortProfileRevisions.map((item) => {
           if (typeof item !== "object" || item === null || !("vehicleId" in item) || !("revision" in item)) throw new Error("Invalid stored comfort profile revision.");
           return { vehicleId: z.string().min(1).max(80).parse(item.vehicleId), revision: z.number().int().nonnegative().parse(item.revision) };
@@ -268,6 +304,13 @@ export class JsonStore {
       }
     }
 
-    return { version: 5, vehicles, observations, driverProfiles, preferenceSignals, scenarios, vehicleFeatures, comfortProfiles, comfortProfileRevisions };
+    const vehicleCareRecords = value.version >= 6 && "vehicleCareRecords" in value && Array.isArray(value.vehicleCareRecords)
+      ? value.vehicleCareRecords.map((item) => VehicleCareRecordSchema.parse(item))
+      : [];
+    const tripSummaries = value.version >= 6 && "tripSummaries" in value && Array.isArray(value.tripSummaries)
+      ? value.tripSummaries.map((item) => TripSummarySchema.parse(item))
+      : [];
+
+    return { version: 6, vehicles, observations, driverProfiles, preferenceSignals, scenarios, vehicleFeatures, comfortProfiles, comfortProfileRevisions, vehicleCareRecords, tripSummaries };
   }
 }
