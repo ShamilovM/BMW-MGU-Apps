@@ -76,9 +76,9 @@ function renderMain(ctx) {
     var cv = view.cv, p = view.p;
     cv.fillRect(64, 158, 1472, 132, p.panelAlt);
     cv.fillRect(64, 158, 5, 132, p.accent);
-    text(cv, 'ВАШ BMW', 92, 190, 13, p.dim, 'bold');
+    text(cv, 'ЦЕЛЕВОЙ ПРОФИЛЬ', 92, 190, 13, p.dim, 'bold');
     text(cv, 'BMW 330i xDrive', 92, 228, 29, p.text, 'bold');
-    text(cv, 'G20  ·  2022  ·  iDrive 7 / MGU', 94, 255, 17, p.dim);
+    text(cv, 'G20  ·  2022  ·  iDrive 7 / MGU  ·  VIN не подтверждён', 94, 255, 15, p.dim);
     var language = setting(ctx, 'language', 'ru');
     var units = setting(ctx, 'units', 'metric');
     text(cv, 'ЯЗЫК', 910, 194, 14, p.dim);
@@ -183,7 +183,7 @@ function renderHistory(ctx) {
 function renderVehicleDna(ctx) {
     var view = base(ctx, '08 / 12', 'Мой BMW · Vehicle DNA', 'Профиль автомобиля и проверка доступных возможностей.');
     var cv = view.cv, p = view.p;
-    card(cv, p, 64, 174, 470, 126, 'АВТОМОБИЛЬ', 'BMW 330i xDrive', 'G20  ·  2022  ·  рынок США', p.accent);
+    card(cv, p, 64, 174, 470, 126, 'ЭТАЛОННЫЙ ПРОФИЛЬ', 'BMW 330i xDrive', 'G20 · 2022 · рынок США · не VIN-проверен', p.accent);
     card(cv, p, 566, 174, 470, 126, 'ПЛАТФОРМА', 'iDrive 7 / MGU', 'Конфигурация мультимедийной системы', p.accent);
     card(cv, p, 1068, 174, 468, 126, 'СОВМЕСТИМОСТЬ', 'Проверка ожидается', 'VIN и комплектация ещё не подтверждены', p.warn);
     var items = [
