@@ -188,7 +188,7 @@ export class JsonStore {
 
     const vehicles = value.vehicles.map((item) => VehicleSchema.parse(item));
     const observations = value.observations.map((item) => ObservationSchema.parse(item));
-    const versionTwo = value.version === 2;
+    const versionTwo = value.version === 2 || value.version === 3;
     const driverProfiles = versionTwo && "driverProfiles" in value && Array.isArray(value.driverProfiles)
       ? value.driverProfiles.map((item) => DriverProfileSchema.parse(item))
       : [];
