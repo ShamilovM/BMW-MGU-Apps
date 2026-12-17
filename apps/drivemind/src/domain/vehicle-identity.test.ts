@@ -10,7 +10,7 @@ test("owner profile is exposed as reference data, never as verified identity", (
   assert.equal(identity.chassis, "G20");
   assert.equal(identity.hmiGeneration, "ID7");
   assert.equal(identity.vinPresent, false);
-  assert.match(identity.evidence ?? "", /автоматическая идентификация не выполнялась/i);
+  assert.match(identity.evidence ?? "", /автоматическая идентификация автомобиля не выполнялась/i);
 });
 
 test("missing vehicle identity fails closed with unknown values", () => {
