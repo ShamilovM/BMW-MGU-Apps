@@ -1,18 +1,41 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { z } from "zod";
+import { DriverProfileSchema, PreferenceSignalSchema, defaultDriverProfile, type DriverProfile, type PreferenceSignal } from "../domain/driver-profile.js";
 import { ObservationSchema, type Observation } from "../domain/observation.js";
+import { ScenarioDefinitionSchema, type ScenarioDefinition } from "../domain/scenario-engine.js";
 import { defaultVehicle, VehicleSchema, type Vehicle } from "../domain/vehicle.js";
 
+const StoredScenarioSchema = z.object({
+  vehicleId: z.string().trim().min(1).max(80),
+  scenario: ScenarioDefinitionSchema,
+}).strict();
+
+type StoredScenario = z.infer<typeof StoredScenarioSchema>;
+
 interface StoreSnapshot {
-  version: 1;
+  version: 2;
   vehicles: Vehicle[];
   observations: Observation[];
+  driverProfiles: DriverProfile[];
+  preferenceSignals: PreferenceSignal[];
+  scenarios: StoredScenario[];
 }
 
+const makeDefaultProfile = (vehicleId: string): DriverProfile => ({
+  ...defaultDriverProfile,
+  id: `driver-${vehicleId}`,
+  vehicleId,
+  preferences: [],
+});
+
 const emptySnapshot = (): StoreSnapshot => ({
-  version: 1,
+  version: 2,
   vehicles: [defaultVehicle],
   observations: [],
+  driverProfiles: [makeDefaultProfile(defaultVehicle.id)],
+  preferenceSignals: [],
+  scenarios: [],
 });
 
 export class JsonStore {
@@ -30,6 +53,9 @@ export class JsonStore {
       const raw = await readFile(this.filePath, "utf8");
       const parsed: unknown = JSON.parse(raw);
       this.snapshot = this.parseSnapshot(parsed);
+      if (typeof parsed === "object" && parsed !== null && "version" in parsed && parsed.version === 1) {
+        await this.persist();
+      }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       this.snapshot = emptySnapshot();
@@ -69,6 +95,50 @@ export class JsonStore {
     });
   }
 
+  getDriverProfile(vehicleId: string): DriverProfile {
+    const profile = this.snapshot.driverProfiles.find((item) => item.vehicleId === vehicleId);
+    return structuredClone(profile ?? makeDefaultProfile(vehicleId));
+  }
+
+  async saveDriverProfile(profile: DriverProfile): Promise<void> {
+    await this.enqueueWrite(async () => {
+      const index = this.snapshot.driverProfiles.findIndex((item) => item.vehicleId === profile.vehicleId);
+      if (index >= 0) this.snapshot.driverProfiles[index] = structuredClone(profile);
+      else this.snapshot.driverProfiles.push(structuredClone(profile));
+      await this.persist();
+    });
+  }
+
+  listPreferenceSignals(vehicleId: string): PreferenceSignal[] {
+    return this.snapshot.preferenceSignals
+      .filter((item) => item.vehicleId === vehicleId)
+      .map((item) => structuredClone(item));
+  }
+
+  async addPreferenceSignals(items: PreferenceSignal[]): Promise<void> {
+    await this.enqueueWrite(async () => {
+      this.snapshot.preferenceSignals.push(...items.map((item) => structuredClone(item)));
+      await this.persist();
+    });
+  }
+
+  listScenarios(vehicleId: string): ScenarioDefinition[] {
+    return this.snapshot.scenarios
+      .filter((item) => item.vehicleId === vehicleId)
+      .map((item) => structuredClone(item.scenario));
+  }
+
+  async saveScenarios(vehicleId: string, scenarios: ScenarioDefinition[]): Promise<void> {
+    await this.enqueueWrite(async () => {
+      this.snapshot.scenarios = this.snapshot.scenarios.filter((item) => item.vehicleId !== vehicleId);
+      this.snapshot.scenarios.push(...scenarios.map((scenario) => ({
+        vehicleId,
+        scenario: structuredClone(scenario),
+      })));
+      await this.persist();
+    });
+  }
+
   private async enqueueWrite(operation: () => Promise<void>): Promise<void> {
     const next = this.writeQueue.then(operation);
     this.writeQueue = next.catch(() => undefined);
@@ -83,13 +153,31 @@ export class JsonStore {
 
   private parseSnapshot(value: unknown): StoreSnapshot {
     if (typeof value !== "object" || value === null || !("version" in value) ||
-        !("vehicles" in value) || !("observations" in value) || value.version !== 1 ||
+        !("vehicles" in value) || !("observations" in value) ||
+        (value.version !== 1 && value.version !== 2) ||
         !Array.isArray(value.vehicles) || !Array.isArray(value.observations)) {
       throw new Error("DriveMind data file has an unsupported or invalid format.");
     }
 
     const vehicles = value.vehicles.map((item) => VehicleSchema.parse(item));
     const observations = value.observations.map((item) => ObservationSchema.parse(item));
-    return { version: 1, vehicles, observations };
+    const versionTwo = value.version === 2;
+    const driverProfiles = versionTwo && "driverProfiles" in value && Array.isArray(value.driverProfiles)
+      ? value.driverProfiles.map((item) => DriverProfileSchema.parse(item))
+      : [];
+    const preferenceSignals = versionTwo && "preferenceSignals" in value && Array.isArray(value.preferenceSignals)
+      ? value.preferenceSignals.map((item) => PreferenceSignalSchema.parse(item))
+      : [];
+    const scenarios = versionTwo && "scenarios" in value && Array.isArray(value.scenarios)
+      ? value.scenarios.map((item) => StoredScenarioSchema.parse(item))
+      : [];
+
+    for (const vehicle of vehicles) {
+      if (!driverProfiles.some((profile) => profile.vehicleId === vehicle.id)) {
+        driverProfiles.push(makeDefaultProfile(vehicle.id));
+      }
+    }
+
+    return { version: 2, vehicles, observations, driverProfiles, preferenceSignals, scenarios };
   }
 }
