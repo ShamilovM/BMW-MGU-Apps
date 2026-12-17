@@ -90,7 +90,7 @@ Demo observations are explicitly marked `simulated` and cannot authorize automat
 - `GET /api/v1/platform-compatibility` — platform profiles. The current Store catalogue declares ID7 only; ID8 is listed as not Store-eligible and not vehicle-validated.
 - `GET /api/v1/vehicles/:vehicleId/compatibility` — resolves the vehicle's `headUnit` label to ID7, ID8 or unknown. This is a conservative label parser, not hardware attestation.
 
-ID7 and ID8 are declared Store targets. Neither platform is marked vehicle-validated, and the capability list is intentionally empty until a trusted adapter verifies each signal/action on a specific vehicle and software version. Unknown platforms fail closed.
+ID7 is the only declared Store target. ID8 is recognized for diagnostics but is not Store-eligible. No platform is marked vehicle-validated, and the capability list is intentionally empty until a trusted adapter verifies each signal/action on a specific vehicle and software version. Unknown platforms fail closed.
 
 ## Vehicle DNA (read-only catalogue)
 
