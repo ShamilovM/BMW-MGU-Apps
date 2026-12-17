@@ -38,7 +38,7 @@ def main() -> int:
         for frame in frames:
             data = frame.read_bytes()
             if len(data) < 256 or data[:8] != bytes.fromhex("89504e470d0a1a0a"): raise RuntimeError("Invalid or empty PNG frame: " + frame.name)
-        print(f"PASS: {len(frames)} PNG frames captured; all eleven screens rendered.")
+        print(f"PASS: {len(frames)} PNG frames captured; all twelve screens rendered.")
         record_runtime = APP / "source" / "javascript" / "kit" / "record.js"
         probe = """const { Recorder, OP } = require(process.argv[1]);
 const recorder = new Recorder(300, 100);
