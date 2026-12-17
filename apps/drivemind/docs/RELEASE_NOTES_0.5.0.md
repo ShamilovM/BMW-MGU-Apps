@@ -7,6 +7,7 @@
 - Added Driving Experience trip-summary schema, persistence and derived distance, duration and average-speed overview.
 - Driving metrics use only trips marked quality=valid from verified_vehicle_adapter; simulated, estimated, stale, invalid and future-dated trips are excluded.
 - Added native MGU Vehicle Care and Driving Experience screens and navigation.
+- Added an opt-in BMW CBS read-only probe (service list and next-service summary); it is disabled by default and explicitly unverified on the target G20.
 - Extended offline MGU preview coverage to all eleven screens.
 - Made the CI package check derive archive names from the MGU manifest version.
 - Upgraded the direct Zod dependency to patched 4.6.7; the npm audit reports zero vulnerabilities.
