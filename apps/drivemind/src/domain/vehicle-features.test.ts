@@ -25,3 +25,20 @@ test("write verification requires a verified adapter source", () => {
 test("feature batches reject duplicate IDs", () => {
   assert.equal(VehicleFeatureBatchSchema.safeParse({ features: [base, base] }).success, false);
 });
+test("unsupported and hardware-required statuses require a source and evidence", () => {
+  for (const status of ["unsupported", "requires_hardware"] as const) {
+    assert.equal(VehicleFeatureSchema.safeParse({ ...base, status }).success, false);
+    assert.equal(VehicleFeatureSchema.safeParse({
+      ...base, status, source: "manual_review", evidence: "Reviewed against the documented vehicle configuration.",
+    }).success, true);
+  }
+});
+
+test("read verification cannot be claimed from documentation or manual review alone", () => {
+  assert.equal(VehicleFeatureSchema.safeParse({
+    ...base, status: "read_verified", source: "official_documentation", evidence: "The interface is documented.",
+  }).success, false);
+  assert.equal(VehicleFeatureSchema.safeParse({
+    ...base, status: "read_verified", source: "verified_adapter", evidence: "Read returned a valid value on the target vehicle.",
+  }).success, true);
+});
