@@ -39,6 +39,18 @@ def main() -> int:
             data = frame.read_bytes()
             if len(data) < 256 or data[:8] != bytes.fromhex("89504e470d0a1a0a"): raise RuntimeError("Invalid or empty PNG frame: " + frame.name)
         print(f"PASS: {len(frames)} PNG frames captured; all eleven screens rendered.")
+        record_runtime = APP / "source" / "javascript" / "kit" / "record.js"
+        probe = """const { Recorder, OP } = require(process.argv[1]);
+const recorder = new Recorder(300, 100);
+const width = recorder.textWidth("ЯяЁё·—", 24);
+recorder.text("ЯяЁё·—", 10, 40, 24, "#fff");
+const words = recorder.words();
+if (!(width > 0) || words[0] !== OP.RECT) {
+    throw new Error("Cyrillic text must produce bitmap rectangle commands, not missing-glyph placeholders");
+}
+console.log("PASS: Russian letters and punctuation are measured and rendered by the recorder.");
+"""
+        subprocess.run(["node", "-e", probe, str(record_runtime)], cwd=ROOT, check=True, timeout=15)
         print("NOTE: PNG existence validates rendering only; review screenshots for visual quality separately.")
     finally:
         if temporary is not None:
