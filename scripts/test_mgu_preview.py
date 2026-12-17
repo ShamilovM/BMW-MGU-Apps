@@ -8,8 +8,8 @@ DIST = ROOT / "dist"
 PREVIEW = DIST / "mgu-preview.js"
 APP = DIST / "shamilov_drivemind-preview"
 FIXTURE = ROOT / "apps/drivemind/test/fixtures/g20-id7-offline.json"
-CLICKS = ["render", "BTN_PROFILE", "render", "PROFILE_AUTOMATION", "render", "AUTOMATION_PROFILE", "render", "PROFILE_HISTORY", "render", "HISTORY_PROFILE", "render", "PROFILE_HOME", "render", "BTN_SCENARIOS", "render", "SCENARIOS_LEARNING", "render", "LEARNING_HOME", "render", "BTN_LEARNING", "render"]
-EXPECTED = {"main_gfx", "profile_gfx", "scenarios_gfx", "learning_gfx", "automation_gfx", "history_gfx"}
+CLICKS = ["render", "BTN_PROFILE", "render", "PROFILE_AUTOMATION", "render", "AUTOMATION_PROFILE", "render", "PROFILE_HISTORY", "render", "HISTORY_PROFILE", "render", "PROFILE_HOME", "render", "BTN_SCENARIOS", "render", "SCENARIOS_LEARNING", "render", "LEARNING_HOME", "render", "BTN_LEARNING", "render", "BTN_PROFILE", "render", "PROFILE_VEHICLE_DNA", "render", "VEHICLE_DNA_HOME", "render"]
+EXPECTED = {"main_gfx", "profile_gfx", "scenarios_gfx", "learning_gfx", "automation_gfx", "history_gfx", "vehicle_dna_gfx"}
 def main() -> int:
     output_arg = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
     fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
