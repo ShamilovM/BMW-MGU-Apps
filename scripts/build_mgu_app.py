@@ -15,8 +15,8 @@ import tarfile
 import tempfile
 import urllib.request
 
-DEFAULT_APP_ID = "drivemedia"
-SUPPORTED_APP_IDS = {"drivemedia", "drivemind"}
+DEFAULT_APP_ID = "drivemind"
+SUPPORTED_APP_IDS = {"drivemind"}
 TOOLKIT_REPO = "DSOGH/apps"
 TOOLKIT_COMMIT = "5e7ea82ed14a84c12ac3d8a0c6af7ffc577b4f50"
 ARCHIVE_URL = "https://codeload.github.com/{0}/tar.gz/{1}".format(TOOLKIT_REPO, TOOLKIT_COMMIT)
