@@ -130,9 +130,13 @@ function textAdvance(font, character, size) {
             if (bitmap) {
                 for (let row = 0; row < 20; row++) {
                     const mask = bitmap.rows[row];
-                    for (let column = 0; column < 20; column++) {
-                        if (mask & (1 << (19 - column))) {
-                            this.fillRect(pen + column * bitmapScale, y + (row - 15) * bitmapScale, bitmapScale, bitmapScale, c);
+                    let column = 0;
+                    while (column < 20) {
+                        while (column < 20 && !(mask & (1 << (19 - column)))) column++;
+                        const start = column;
+                        while (column < 20 && (mask & (1 << (19 - column)))) column++;
+                        if (column > start) {
+                            this.fillRect(pen + start * bitmapScale, y + (row - 15) * bitmapScale, (column - start) * bitmapScale, bitmapScale, c);
                         }
                     }
                 }
@@ -258,9 +262,13 @@ function textAdvance(font, character, size) {
                 const bitmap = CYRILLIC[code];
                 for (let row = 0; row < 20; row++) {
                     const mask = bitmap.rows[row];
-                    for (let column = 0; column < 20; column++) {
-                        if (mask & (1 << (19 - column))) {
-                            this.fillRect(pen + column * bitmapScale, y + (row - 15) * bitmapScale, bitmapScale, bitmapScale, c);
+                    let column = 0;
+                    while (column < 20) {
+                        while (column < 20 && !(mask & (1 << (19 - column)))) column++;
+                        const start = column;
+                        while (column < 20 && (mask & (1 << (19 - column)))) column++;
+                        if (column > start) {
+                            this.fillRect(pen + start * bitmapScale, y + (row - 15) * bitmapScale, (column - start) * bitmapScale, bitmapScale, c);
                         }
                     }
                 }
