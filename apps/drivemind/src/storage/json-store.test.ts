@@ -39,7 +39,7 @@ test("migrates v1 data to v6 without dropping vehicle observations", async () =>
     const store = new JsonStore(file);
     await store.init();
     const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
-    assert.equal(persisted.version, 5);
+    assert.equal(persisted.version, 6);
     assert.deepEqual(store.listObservations(defaultVehicle.id), [observation]);
     assert.equal(store.getDriverProfile(defaultVehicle.id).vehicleId, defaultVehicle.id);
   });
@@ -53,7 +53,7 @@ test("migrates v2 data to v6 and initializes an unverified Vehicle DNA catalog",
     assert.ok(store.listVehicleFeatures(defaultVehicle.id).length >= 5);
     assert.ok(store.listVehicleFeatures(defaultVehicle.id).every((feature) => feature.status === "unknown"));
     const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
-    assert.equal(persisted.version, 5);
+    assert.equal(persisted.version, 6);
   });
 });
 
@@ -78,7 +78,7 @@ test("migrates v3 data to v6 and initializes default comfort profiles", async ()
     assert.equal(store.listComfortProfiles(defaultVehicle.id).length, 6);
     assert.equal(store.listComfortProfiles(defaultVehicle.id).filter((profile) => profile.active).length, 1);
     const persisted = JSON.parse(await readFile(file, "utf8")) as { version: number };
-    assert.equal(persisted.version, 5);
+    assert.equal(persisted.version, 6);
   });
 });
 
