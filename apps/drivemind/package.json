@@ -1,18 +1,16 @@
 {
   "name": "@bmw-mgu-apps/drivemind",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Context-aware, read-only companion for BMW vehicle data.",
+  "description": "Personalized BMW MGU driver assistant with guarded scenario automation.",
   "type": "module",
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": { "node": ">=20" },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "tsx --test src/domain/insights.test.ts"
+    "test": "tsx --test src/domain/insights.test.ts src/domain/automation.test.ts"
   },
   "dependencies": {
     "fastify": "^5.2.1",
