@@ -16,7 +16,7 @@ const StoredScenarioSchema = z.object({
 type StoredScenario = z.infer<typeof StoredScenarioSchema>;
 
 interface StoreSnapshot {
-  version: 4;
+  version: 5;
   vehicles: Vehicle[];
   observations: Observation[];
   driverProfiles: DriverProfile[];
@@ -24,6 +24,7 @@ interface StoreSnapshot {
   scenarios: StoredScenario[];
   vehicleFeatures: { vehicleId: string; feature: VehicleFeature }[];
   comfortProfiles: ComfortProfile[];
+  comfortProfileRevisions: { vehicleId: string; revision: number }[];
 }
 
 const makeDefaultProfile = (vehicleId: string): DriverProfile => ({
@@ -34,7 +35,7 @@ const makeDefaultProfile = (vehicleId: string): DriverProfile => ({
 });
 
 const emptySnapshot = (): StoreSnapshot => ({
-  version: 4,
+  version: 5,
   vehicles: [defaultVehicle],
   observations: [],
   driverProfiles: [makeDefaultProfile(defaultVehicle.id)],
@@ -42,6 +43,7 @@ const emptySnapshot = (): StoreSnapshot => ({
   scenarios: [],
   vehicleFeatures: initialVehicleFeatureCatalog.map((feature) => ({ vehicleId: defaultVehicle.id, feature })),
   comfortProfiles: createDefaultComfortProfiles(defaultVehicle.id),
+  comfortProfileRevisions: [{ vehicleId: defaultVehicle.id, revision: 0 }],
 });
 
 export class JsonStore {
@@ -59,7 +61,7 @@ export class JsonStore {
       const raw = await readFile(this.filePath, "utf8");
       const parsed: unknown = JSON.parse(raw);
       this.snapshot = this.parseSnapshot(parsed);
-      if (typeof parsed === "object" && parsed !== null && "version" in parsed && typeof parsed.version === "number" && parsed.version < 4) {
+      if (typeof parsed === "object" && parsed !== null && "version" in parsed && typeof parsed.version === "number" && parsed.version < 5) {
         await this.persist();
       }
     } catch (error) {
@@ -94,12 +96,39 @@ export class JsonStore {
     return this.snapshot.comfortProfiles.filter((item) => item.vehicleId === vehicleId).map((item) => structuredClone(item));
   }
 
-  async saveComfortProfiles(vehicleId: string, profiles: ComfortProfile[]): Promise<void> {
+  getComfortProfilesRevision(vehicleId: string): number {
+    return this.snapshot.comfortProfileRevisions.find((item) => item.vehicleId === vehicleId)?.revision ?? 0;
+  }
+
+  async replaceComfortProfilesIfRevision(
+    vehicleId: string,
+    profiles: ComfortProfile[],
+    expectedRevision: number,
+  ): Promise<{ saved: true; revision: number } | { saved: false; revision: number; profiles: ComfortProfile[] }> {
+    let result: { saved: true; revision: number } | { saved: false; revision: number; profiles: ComfortProfile[] } | undefined;
     await this.enqueueWrite(async () => {
+      const currentRevision = this.getComfortProfilesRevision(vehicleId);
+      if (currentRevision !== expectedRevision) {
+        result = { saved: false, revision: currentRevision, profiles: this.listComfortProfiles(vehicleId) };
+        return;
+      }
       this.snapshot.comfortProfiles = this.snapshot.comfortProfiles.filter((item) => item.vehicleId !== vehicleId);
       this.snapshot.comfortProfiles.push(...profiles.map((profile) => structuredClone(profile)));
+      const revision = currentRevision + 1;
+      const revisionIndex = this.snapshot.comfortProfileRevisions.findIndex((item) => item.vehicleId === vehicleId);
+      if (revisionIndex >= 0) this.snapshot.comfortProfileRevisions[revisionIndex] = { vehicleId, revision };
+      else this.snapshot.comfortProfileRevisions.push({ vehicleId, revision });
       await this.persist();
+      result = { saved: true, revision };
     });
+    if (!result) throw new Error("Comfort profile update did not complete.");
+    return result;
+  }
+
+  async saveComfortProfiles(vehicleId: string, profiles: ComfortProfile[]): Promise<void> {
+    const revision = this.getComfortProfilesRevision(vehicleId);
+    const result = await this.replaceComfortProfilesIfRevision(vehicleId, profiles, revision);
+    if (!result.saved) throw new Error("Comfort profile revision conflict.");
   }
 
   listObservations(vehicleId: string): Observation[] {
@@ -196,14 +225,14 @@ export class JsonStore {
   private parseSnapshot(value: unknown): StoreSnapshot {
     if (typeof value !== "object" || value === null || !("version" in value) ||
         !("vehicles" in value) || !("observations" in value) ||
-        (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4) ||
+        (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5) ||
         !Array.isArray(value.vehicles) || !Array.isArray(value.observations)) {
       throw new Error("DriveMind data file has an unsupported or invalid format.");
     }
 
     const vehicles = value.vehicles.map((item) => VehicleSchema.parse(item));
     const observations = value.observations.map((item) => ObservationSchema.parse(item));
-    const versionTwo = value.version === 2 || value.version === 3 || value.version === 4;
+    const versionTwo = value.version === 2 || value.version === 3 || value.version === 4 || value.version === 5;
     const driverProfiles = versionTwo && "driverProfiles" in value && Array.isArray(value.driverProfiles)
       ? value.driverProfiles.map((item) => DriverProfileSchema.parse(item))
       : [];
@@ -222,9 +251,16 @@ export class JsonStore {
           ? initialVehicleFeatureCatalog.map((feature) => ({ vehicleId: vehicle.id, feature }))
           : []);
 
-    const comfortProfiles = value.version === 4 && "comfortProfiles" in value && Array.isArray(value.comfortProfiles)
+    const comfortProfiles = value.version >= 4 && "comfortProfiles" in value && Array.isArray(value.comfortProfiles)
       ? value.comfortProfiles.map((item) => ComfortProfileSchema.parse(item))
       : vehicles.flatMap((vehicle) => createDefaultComfortProfiles(vehicle.id));
+
+    const comfortProfileRevisions = value.version === 5 && "comfortProfileRevisions" in value && Array.isArray(value.comfortProfileRevisions)
+      ? value.comfortProfileRevisions.map((item) => {
+          if (typeof item !== "object" || item === null || !("vehicleId" in item) || !("revision" in item)) throw new Error("Invalid stored comfort profile revision.");
+          return { vehicleId: z.string().min(1).max(80).parse(item.vehicleId), revision: z.number().int().nonnegative().parse(item.revision) };
+        })
+      : vehicles.map((vehicle) => ({ vehicleId: vehicle.id, revision: 0 }));
 
     for (const vehicle of vehicles) {
       if (!driverProfiles.some((profile) => profile.vehicleId === vehicle.id)) {
@@ -232,6 +268,6 @@ export class JsonStore {
       }
     }
 
-    return { version: 4, vehicles, observations, driverProfiles, preferenceSignals, scenarios, vehicleFeatures, comfortProfiles };
+    return { version: 5, vehicles, observations, driverProfiles, preferenceSignals, scenarios, vehicleFeatures, comfortProfiles, comfortProfileRevisions };
   }
 }
