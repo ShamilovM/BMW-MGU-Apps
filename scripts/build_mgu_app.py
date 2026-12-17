@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build a supported BMW MGU app package with a pinned community MGU App Kit.
+"""Build a standalone BMW MGU package with a pinned community MGU App Kit.
 
-BMW's oap-sdk is proprietary and must be extracted from the owner's own
-head unit. It is intentionally not downloaded or committed here.
+BMW's OAP SDK is proprietary. It must be extracted from the owner's own
+head unit and remains local-only; it is never downloaded or committed here.
 """
 from __future__ import print_function
 
@@ -28,8 +28,7 @@ def copy_tree_from_archive(archive_bytes, destination):
         members = archive.getmembers()
         kit_members = [m for m in members if "/kit/" in m.name and m.isfile()]
         for member in kit_members:
-            parts = member.name.split("/kit/", 1)
-            relative = parts[1]
+            relative = member.name.split("/kit/", 1)[1]
             if not relative or relative.startswith("/") or ".." in relative.split("/"):
                 raise RuntimeError("Unsafe path in pinned toolkit archive: " + member.name)
             target = os.path.abspath(os.path.join(destination, relative))
@@ -61,7 +60,7 @@ def main():
     with urllib.request.urlopen(request, timeout=90) as response:
         archive_bytes = response.read()
 
-    work = tempfile.mkdtemp(prefix="drivemedia-build-")
+    work = tempfile.mkdtemp(prefix="drivemind-build-")
     try:
         toolkit = os.path.join(work, "kit")
         copy_tree_from_archive(archive_bytes, toolkit)
@@ -75,19 +74,21 @@ def main():
         shutil.copytree(sdk, os.path.join(temp_root, "oap-sdk"))
         shutil.copytree(toolkit, os.path.join(temp_root, "kit"))
 
-        subprocess.check_call([sys.executable, os.path.join(temp_root, "kit", "tools", "build.py"), app_id],
-                              cwd=temp_root)
+        subprocess.check_call(
+            [sys.executable, os.path.join(temp_root, "kit", "tools", "build.py"), app_id],
+            cwd=temp_root
+        )
 
         source_dist = os.path.join(temp_root, "dist")
         target_dist = os.path.join(root, "dist")
         os.makedirs(target_dist, exist_ok=True)
         generated = [
             filename for filename in os.listdir(source_dist)
-            if filename.startswith(app_id + "@") and filename.endswith(".tgz")
+            if filename.startswith(app_id + "@") and filename.endswith(".mgu")
         ]
         if len(generated) != 1:
             raise RuntimeError(
-                "Expected exactly one installable .tgz package for " + app_id + ", found: " + repr(generated)
+                "Expected exactly one installable .mgu package for " + app_id + ", found: " + repr(generated)
             )
         artifact = os.path.join(target_dist, generated[0])
         shutil.copy2(os.path.join(source_dist, generated[0]), artifact)
