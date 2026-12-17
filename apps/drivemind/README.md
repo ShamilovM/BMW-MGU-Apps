@@ -86,6 +86,34 @@ Each observation includes `vehicleId`, `metric`, `value`, `unit`, `observedAt` (
 
 ## Development
 
+Requirements: Node.js 20 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+The API binds to `127.0.0.1:3100` by default. Local data is stored in `data/drivemind.json`; set `DRIVEMIND_DATA_FILE` to change the path.
+
+Useful endpoints:
+
+- `GET /health`
+- `GET /api/v1/vehicles`
+- `GET /api/v1/vehicles/:vehicleId/observations`
+- `GET /api/v1/vehicles/:vehicleId/insights`
+- `POST /api/v1/observations`
+- `POST /api/v1/demo/seed/:vehicleId`
+
+Seed demo readings with:
+
+```bash
+curl -X POST http://127.0.0.1:3100/api/v1/demo/seed/g20-primary
+```
+
+Demo readings are synthetic and are always labelled `source=demo`, `quality=simulated`.
+
+Run checks with `npm run typecheck`, `npm test`, and `npm run build`.
+
 See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 DriveMind is the working product name. Trademark and package-name availability have not yet been checked.
