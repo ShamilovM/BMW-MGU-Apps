@@ -63,6 +63,17 @@ jobs:
           }
           console.log('MGU manifest OK:', m.id, m.version, names.length, 'screens, CBS read-only probe opt-in');
           NODE
+      - name: Validate release metadata consistency
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const app = require('./app.json');
+          const pkg = require('./package.json');
+          const server = fs.readFileSync('./src/server.ts', 'utf8');
+          if (app.version !== pkg.version) throw new Error('app.json and package.json versions differ');
+          if (!server.includes('version: "' + app.version + '"')) throw new Error('Core health version does not match app version');
+          console.log('Release metadata consistent:', app.id, app.version);
+          NODE
       - name: Validate native MGU navigation
         run: |
           node - <<'NODE'
