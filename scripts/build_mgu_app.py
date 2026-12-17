@@ -166,6 +166,133 @@ function textAdvance(font, character, size) {
     with open(canvas_path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(source)
 
+    record_path = os.path.join(runtime_dir, "record.js")
+    with open(record_path, "r", encoding="utf-8") as handle:
+        record_source = handle.read()
+    old_record_import = "const fonts = require('./fonts');"
+    new_record_import = old_record_import + "\nconst CYRILLIC = require('./cyrillic-bitmap.json');"
+    if record_source.count(old_record_import) != 1:
+        raise RuntimeError("Pinned App Kit recorder imports changed; refusing an unreviewed Cyrillic patch")
+    record_source = record_source.replace(old_record_import, new_record_import, 1)
+    record_helper = """
+function textAdvance(font, character, size) {
+    const code = character.codePointAt(0);
+    const glyph = font.glyphs[code];
+    if (glyph) return glyph[6] * (size / font.size);
+    const bitmap = CYRILLIC[code];
+    if (bitmap) return bitmap.advance * (size / 10);
+    const fallback = font.glyphs[63];
+    return fallback ? fallback[6] * (size / font.size) : 0;
+}
+"""
+    record_source = record_source.replace(new_record_import, new_record_import + record_helper, 1)
+
+    old_record_text = """    text(str, x, y, size, c, opts) {
+        opts = opts || {};
+        const family = opts.font || 'label';
+        const f = fonts.get(family, size * this.textScale);
+        if (!f) return 0;
+        const s = String(str), sc = size / f.size, sp = opts.spacing || 0;
+        const w = fonts.measure(f, s) * sc + sp * Math.max(0, s.length - 1);
+        let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
+        let cnt = 0;
+        const head = this.n;
+        this._grow(4 + s.length * 8);
+        const fl = this.f, u = this.u;
+        let i = head + 4;
+        for (const ch of s) {
+            const g = f.glyphs[ch.codePointAt(0)] || f.glyphs[63];
+            if (!g) continue;
+            const gx = g[0], gy = g[1], gw = g[2], gh = g[3];
+            if (gw && gh) {
+                fl[i++] = pen + g[4] * sc; fl[i++] = y + g[5] * sc; fl[i++] = gw * sc; fl[i++] = gh * sc;
+                fl[i++] = gx; fl[i++] = gy; fl[i++] = gx + gw; fl[i++] = gy + gh;
+                cnt++;
+            }
+            pen += g[6] * sc + sp;
+        }
+        if (cnt) {
+            const aid = atlasId(f, family); this.atlases.add(aid);
+            u[head] = OP.GLYPHS; u[head + 1] = aid; u[head + 2] = pack(c); u[head + 3] = cnt;
+            this.n = i;
+        }
+        return w;
+    }
+    textWidth(str, size, opts) {
+        const f = fonts.get((opts && opts.font) || 'label', size * this.textScale);
+        const s = String(str);
+        return f ? fonts.measure(f, s) * (size / f.size) + ((opts && opts.spacing) || 0) * Math.max(0, s.length - 1) : 0;
+    }"""
+    new_record_text = """    text(str, x, y, size, c, opts) {
+        opts = opts || {};
+        const family = opts.font || 'label';
+        const f = fonts.get(family, size * this.textScale);
+        if (!f) return 0;
+        const s = String(str), sc = size / f.size, bitmapScale = size / 10, sp = opts.spacing || 0;
+        let width = 0;
+        for (const ch of s) width += textAdvance(f, ch, size);
+        const w = width + sp * Math.max(0, s.length - 1);
+        let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
+        let batch = [];
+        const flushGlyphs = () => {
+            if (!batch.length) return;
+            const head = this.n;
+            this._grow(4 + batch.length * 8);
+            const fl = this.f, u = this.u;
+            let i = head + 4;
+            for (const glyph of batch) {
+                fl[i++] = glyph[0]; fl[i++] = glyph[1]; fl[i++] = glyph[2]; fl[i++] = glyph[3];
+                fl[i++] = glyph[4]; fl[i++] = glyph[5]; fl[i++] = glyph[6]; fl[i++] = glyph[7];
+            }
+            const aid = atlasId(f, family); this.atlases.add(aid);
+            u[head] = OP.GLYPHS; u[head + 1] = aid; u[head + 2] = pack(c); u[head + 3] = batch.length;
+            this.n = i;
+            batch = [];
+        };
+        for (const ch of s) {
+            const code = ch.codePointAt(0);
+            let glyph = f.glyphs[code];
+            if (!glyph && CYRILLIC[code]) {
+                flushGlyphs();
+                const bitmap = CYRILLIC[code];
+                for (let row = 0; row < 10; row++) {
+                    const mask = bitmap.rows[row];
+                    for (let column = 0; column < 12; column++) {
+                        if (mask & (1 << (11 - column))) {
+                            this.fillRect(pen + column * bitmapScale, y + (row - 8) * bitmapScale, bitmapScale, bitmapScale, c);
+                        }
+                    }
+                }
+                pen += bitmap.advance * bitmapScale + sp;
+                continue;
+            }
+            if (!glyph) glyph = f.glyphs[63];
+            if (glyph) {
+                const gw = glyph[2], gh = glyph[3];
+                if (gw && gh) batch.push([
+                    pen + glyph[4] * sc, y + glyph[5] * sc, gw * sc, gh * sc,
+                    glyph[0], glyph[1], glyph[0] + gw, glyph[1] + gh
+                ]);
+                pen += glyph[6] * sc + sp;
+            }
+        }
+        flushGlyphs();
+        return w;
+    }
+    textWidth(str, size, opts) {
+        const f = fonts.get((opts && opts.font) || 'label', size * this.textScale);
+        if (!f) return 0;
+        const s = String(str), spacing = (opts && opts.spacing) || 0;
+        let width = 0;
+        for (const ch of s) width += textAdvance(f, ch, size);
+        return width + spacing * Math.max(0, s.length - 1);
+    }"""
+    if record_source.count(old_record_text) != 1:
+        raise RuntimeError("Pinned App Kit recorder text methods changed; refusing an unreviewed Cyrillic patch")
+    record_source = record_source.replace(old_record_text, new_record_text, 1)
+    with open(record_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(record_source)
+
 def make_store_package(source_tgz, destination, needs_internet):
     """Remove BMW's proprietary SDK from the OAP package and set Store metadata."""
     removed_sdk_files = 0
