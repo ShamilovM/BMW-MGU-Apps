@@ -86,10 +86,29 @@ def make_store_package(source_tgz, destination, needs_internet):
 
 
 def enable_cyrillic_canvas_fonts(toolkit):
-    """Extend the pinned App Kit bitmap font atlas so canvas text supports Russian."""
+    """Enable Cyrillic glyphs when the build host has Pillow and a usable font.
+
+    MGU Store's minimal Python environment does not promise Pillow or system
+    fonts. Missing optional font tooling must not prevent the OAP app itself
+    from building; the App Kit's stock atlas remains as a safe fallback.
+    """
     baker = os.path.join(toolkit, "tools", "bake_fonts.py")
     if not os.path.isfile(baker):
-        raise RuntimeError("Pinned App Kit font baker is missing; cannot build Cyrillic UI fonts")
+        raise RuntimeError("Pinned App Kit font baker is missing")
+
+    # Probe the exact interpreter used for the build before invoking the baker.
+    probe = (
+        "import os; from PIL import Image, ImageDraw, ImageFont; "
+        "candidates=['/usr/share/fonts/truetype/ubuntu/Ubuntu[wdth,wght].ttf', "
+        "'/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']; "
+        "assert any(os.path.isfile(p) for p in candidates)"
+    )
+    available = subprocess.call([sys.executable, "-c", probe]) == 0
+    if not available:
+        print("WARNING: Pillow or a supported system font is unavailable; "
+              "keeping the stock App Kit font atlas so the Store build can continue.")
+        return False
+
     with open(baker, "r", encoding="utf-8") as handle:
         source = handle.read()
     old_charset = "TEXT = ''.join(chr(c) for c in range(32, 127)) + '°μ│·–—…×±²³€↑↓→←✓✕'"
@@ -98,11 +117,24 @@ def enable_cyrillic_canvas_fonts(toolkit):
                    " + '°μ│·–—…×±²³€↑↓→←✓✕'")
     if new_charset not in source:
         if old_charset not in source:
-            raise RuntimeError("Pinned App Kit font baker changed; refusing to publish without Cyrillic glyphs")
+            raise RuntimeError("Pinned App Kit font baker changed; cannot safely extend its character set")
         source = source.replace(old_charset, new_charset, 1)
-        with open(baker, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(source)
+
+    # Prefer the original Ubuntu variable font; use DejaVu Sans on minimal
+    # Linux images where the Ubuntu font package is not installed.
+    source = source.replace(
+        "FONTDIR = '/usr/share/fonts/truetype/ubuntu'",
+        "FONTDIR = '/usr/share/fonts/truetype/ubuntu' if os.path.isfile('/usr/share/fonts/truetype/ubuntu/Ubuntu[wdth,wght].ttf') else '/usr/share/fonts/truetype/dejavu'",
+        1
+    )
+    source = source.replace(
+        "'Ubuntu[wdth,wght].ttf'",
+        "'Ubuntu[wdth,wght].ttf' if os.path.isfile('/usr/share/fonts/truetype/ubuntu/Ubuntu[wdth,wght].ttf') else 'DejaVuSans.ttf'"
+    )
+    with open(baker, "w", encoding="utf-8", newline="\\n") as handle:
+        handle.write(source)
     subprocess.check_call([sys.executable, baker], cwd=toolkit)
+    return True
 
 
 def main():
