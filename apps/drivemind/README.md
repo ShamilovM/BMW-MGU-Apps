@@ -129,6 +129,7 @@ npm run build
 
 Документация:
 - [Видение продукта и каталог возможностей](docs/PRODUCT_VISION.md)
+- [Эталонная конфигурация BMW G20 330i xDrive 2022](docs/VEHICLE_PROFILE_G20.md)
 - [Архитектура](docs/ARCHITECTURE.md)
 - [API](docs/API.md)
 - [Интерфейс MGU](docs/MGU_INTERFACE.md)
